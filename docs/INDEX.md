@@ -1,0 +1,31 @@
+# 프로젝트 문서 색인
+
+[프로젝트 지침](../AGENTS.md) · [현재 상태와 다음 작업](STATUS.md) · [실행 방법과 미리보기](../README.md)
+
+## 규칙과 설계
+
+| 찾을 내용 | 원문 |
+| --- | --- |
+| main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
+| 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
+| 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |
+| 문서 추가, 폴더와 날짜, 색인 테스트 | [문서 관리](rules/documentation.md) |
+| 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
+
+## 게임과 레퍼런스
+
+| 대상 | 사용법과 확장 | 구현 근거 |
+| --- | --- | --- |
+| 자동차 | [Sunset Drive](games/sunset-drive.md) | [지형과 카메라](references/rendering.md) |
+| 비행기 | [Above the Clouds](games/above-the-clouds.md) | [구름과 시점](references/rendering.md) |
+| 까마귀 | [Crowflight](games/crowflight.md) | [동물 눈높이와 날갯짓](references/animals.md) |
+
+## 날짜별 기록
+
+| 한국 날짜 | 주제 | 당시 결정과 결과 |
+| --- | --- | --- |
+| 2026-12-24 | 동물 게임과 문서 | [까마귀, 사용자 설정, 색인 도입](history/2026/12/2026-12-24-crowflight.md) |
+| 2026-12-24 | 렌더링 | [재질 개선과 3D 월드 전환](history/2026/12/2026-12-24-graphics.md) |
+| 2026-12-24 | 개발 시작 | [자동 개선, Git 방식, 측정 오류와 복구](history/2026/12/2026-12-24-builder.md) |
+
+현재 동작은 주제별 문서에서, 도입 이유와 시행착오는 날짜별 기록에서 찾는다.

@@ -9,9 +9,11 @@
   "animal":{"view":"chase","cruise":16,"wingHz":3.2,"lift":6,"roll":0.55,"trees":1},
   "steps":[
     {"keys":[],"frames":0,"checks":[]},
-    {"keys":["ArrowRight","f"],"frames":43,"checks":[["y",">",0],["x",">",0],["z",">",0],["v",">",0],["beats",">",0]]},
+    {"keys":["ArrowRight","f"],"frames":43,"checks":[["y",">",0],["x",">",0],["z",">",0],["v",">",0]]},
     {"keys":["ArrowLeft","ArrowDown"],"frames":67,"checks":[["x","<",2],["y","<",2]]},
     {"keys":["r"],"frames":0,"checks":[["y","=",0],["x","=",0],["z","=",0],["beats","=",0]]},
+    {"keys":["f"],"frames":90,"checks":[["beats",">",0],["y",">",0]]},
+    {"keys":["r"],"frames":0,"checks":[["beats","=",0],["y","=",0]]},
     {"keys":[],"frames":240,"checks":[["score",">",0],["y","<",0]]},
     {"keys":["r"],"frames":0,"checks":[["score","=",0],["v","=",0],["z","=",0]]}
   ]

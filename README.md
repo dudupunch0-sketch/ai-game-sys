@@ -1,6 +1,18 @@
 # AI Game System · Golden Hour
 
-한국어 한 문장 또는 테스트 명세를 받아 플레이 가능한 HTML을 조립하고, Chromium에서 같은 입력을 재생한 뒤 화면과 상태를 기준으로 수정하는 빌더다. 주행과 비행 템플릿을 지원한다.
+한국어 한 문장 또는 테스트 명세를 받아 플레이 가능한 HTML을 조립하고, Chromium에서 같은 입력을 재생한 뒤 화면과 상태를 기준으로 수정하는 빌더다. 자동차, 비행기, 까마귀를 지원한다.
+
+[문서 색인](docs/INDEX.md) · [현재 상태](docs/STATUS.md) · [까마귀 설정 가이드](docs/games/crowflight.md)
+
+## Crowflight
+
+[까마귀 게임 HTML](examples/crowflight/index.html)을 내려받아 브라우저에서 연다. 날개 버튼이나 F로 날갯짓하고, ◉ 또는 V로 까마귀의 눈높이와 추적 시점을 바꾼다. 오른쪽 비행 설정에서 수치를 조절한 뒤 JSON으로 저장할 수 있다.
+
+| 추적 시점 | 까마귀 눈높이 |
+| --- | --- |
+| ![추적](docs/evidence/crowflight-start.jpg) | ![눈높이](docs/evidence/crowflight-eyes.jpg) |
+
+[선회 화면](docs/evidence/crowflight-move.jpg) · [세로 화면](docs/evidence/crowflight-mobile.jpg) · [조작과 확장 방법](docs/games/crowflight.md)
 
 ## 카메라 회전
 
@@ -21,7 +33,7 @@
 
 - [월드와 카메라](game/world.js)에서 도로와 절벽, 산, 야자수와 [탈것 메시](game/mesh.js)를 같은 원근 카메라와 깊이 버퍼로 그린다. 진행 방향에 따라 시선이 변하고 거리가 멀어질수록 대기색이 강해진다.
 - 비행 장면은 시선이 구름층을 통과하는 구간에서 밀도를 누적한다. 저사양 환경에서는 WebGL 2 성능에 따라 프레임 속도가 달라질 수 있다.
-- [참고한 소스와 선정 근거](docs/STATUS.md#참고-프로젝트-선정)를 기록했다. 다운로드한 HTML에 외부 라이브러리 설치는 필요 없다.
+- [참고한 소스와 선정 근거](docs/references/rendering.md)를 기록했다. 다운로드한 HTML에 외부 라이브러리 설치는 필요 없다.
 
 ## 한 문장으로 실행
 
@@ -29,6 +41,7 @@
 
 ```sh
 python -m builder plan --intent "왼쪽에 해가 보이는 해안도로에서 파란 자동차 운전"
+python -m builder run --intent "까마귀로 협곡을 날아가는 1인칭 게임"
 python -m builder run --intent "흰색 비행기로 구름 위를 날아"
 ```
 
@@ -40,6 +53,7 @@ plan은 실행할 명세와 계획을 runs에 저장한다. run은 명세 생성
 
 | 게임 | 키보드 | 모바일 |
 | --- | --- | --- |
+| [Crowflight](examples/crowflight/index.html) | 방향키, F 날갯짓, V 시점 | 방향 버튼, 날개, ◉ |
 | [Sunset Drive](examples/sunset-drive/index.html) | ← → 조향, ↑ ↓ 가감속 | 아래 방향 버튼 |
 | [Above the Clouds](examples/above-the-clouds/index.html) | ← → 선회, ↑ ↓ 고도, W S 가감속 | 방향 버튼과 − + |
 

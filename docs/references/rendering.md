@@ -1,0 +1,12 @@
+# 지형과 카메라 참고 자료
+
+[문서 색인](../INDEX.md) · [선정 기준](../rules/references.md) · [조사 이력](../history/2026/12/2026-12-24-graphics.md)
+
+2026-12-24 확인. 아래 날짜는 저장소 코드 변경일의 한국 시간이다.
+
+| 프로젝트 | 스타·라이선스 | 근거와 적용 |
+| --- | --- | --- |
+| Three.js | 122.3k · MIT | [12월 24일](https://github.com/mrdoob/three.js/commit/6f694ad364203de760f9bfe917970625eb2267ac) · [지형](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/webgl_geometry_terrain.html)과 [구름](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/webgl_volume_cloud.html)의 원근 투영과 밀도 적분 참고 |
+| Babylon.js | 26.8k · Apache-2.0 | [12월 24일](https://github.com/BabylonJS/Babylon.js/commit/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece) · [추적 카메라](https://github.com/BabylonJS/Babylon.js/blob/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece/packages/dev/core/src/Cameras/followCamera.pure.ts)의 회전 반경과 지연 추적 참고 |
+
+[현재 렌더러](../../game/world.js)는 직접 작성한 코드로 동작한다. 두 엔진이나 외부 모델을 배포 파일에 포함하지 않는다.
