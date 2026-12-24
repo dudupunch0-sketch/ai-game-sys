@@ -1,0 +1,31 @@
+name: Browser replay
+on:
+  push:
+    branches: [builder/webgl-loop]
+    paths: ["builder/**", "game/**", "examples/**", "tests/**", ".github/workflows/browser.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
+      - run: python -m builder run --spec examples/sunset-drive/spec.json
+      - if: always()
+        run: python -m builder run --spec examples/above-the-clouds/spec.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay
+          path: runs

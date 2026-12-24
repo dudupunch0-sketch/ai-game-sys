@@ -1,0 +1,17 @@
+// Only the trusted, bundled renderer runs on the host.
+const fs=require('node:fs'),{createCanvas}=require('@napi-rs/canvas')
+const {config,steps}=JSON.parse(fs.readFileSync(0,'utf8'))
+const canvas=createCanvas(960,540)
+const game=require('../game/scene.js').createGame(canvas,config)
+let states=[game.state()]
+for(const {keys,frames} of steps){
+  keys.forEach(k=>game.key(k,true))
+  for(let i=0;i<frames;i++)game.tick(1/60)
+  keys.forEach(k=>game.key(k,false))
+  states.push(game.state())
+  if(states.length<=3){
+    game.draw()
+    fs.writeFileSync(states.length===2?'start.png':'move.png',canvas.toBuffer('image/png'))
+  }
+}
+console.log(JSON.stringify(states))
