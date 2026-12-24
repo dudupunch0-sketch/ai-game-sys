@@ -29,6 +29,8 @@ plan은 실행할 명세와 계획을 runs에 저장한다. run은 명세 생성
 | ![주행 전](docs/evidence/sunset-drive-1.jpg) | ![주행 후](docs/evidence/sunset-drive-2.jpg) |
 | ![비행 전](docs/evidence/above-the-clouds-1.jpg) | ![비행 후](docs/evidence/above-the-clouds-2.jpg) |
 
+[도로 조향](docs/evidence/sunset-drive-turn.jpg) · [충돌 순간](docs/evidence/impact.jpg) · [비행 선회](docs/evidence/above-the-clouds-turn.jpg) · [실행 로그](docs/evidence/webgl.json)
+
 ## 재현
 
 Python 3.12, Node.js 22 이상을 권장한다. Node는 HTML 내부 JavaScript의 구문 검사에 사용한다. 아래는 Linux와 macOS용 예시다.

@@ -10,10 +10,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def build(out, config):
     scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','scene.js'))
-    template = (ROOT/'game/player.html').read_text()
+    template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))
-    (out/'index.html').write_text(html)
+    (out/'index.html').write_text(html,encoding='utf-8',newline='\n')
     return html.split('<script>')[1].split('</script>')[0]
 
 
