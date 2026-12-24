@@ -421,6 +421,8 @@ function createGame(canvas, cfg) {
         poly(col,p(l),[L[0],L[1]-.7],[R[0],R[1]-.7],p(r))
       }
       const distance=a-z+8
+      // The next strip still covers the bottom edge at this near plane.
+      if(distance<1.5)continue
       c.globalAlpha=clamp((196-distance)/74,0,1)
       strip('#c5794d',-6.7,-5.14)
       strip('#c5794d',5.14,19)
@@ -475,13 +477,13 @@ function createGame(canvas, cfg) {
       if(i%3===0){
         poly('#322035',p(-5.92),p(-5.72),p(-5.72,1),p(-5.92,1))
         poly('#fff0bd',p(-5.92,.82),p(-5.72,.82),p(-5.72,1),p(-5.92,1))
-        if(sunLeft)poly('#27183565',p(-5.7),p(-5.9),point(a-1.6,-3.2),point(a-1.6,-2.9))
+        if(sunLeft && distance>2)poly('#27183565',p(-5.7),p(-5.9),point(a-1.6,-3.2),point(a-1.6,-2.9))
       }
       poly('#48384a',p(-5.85,.46),q(-5.85,.46),q(-5.85,.76),p(-5.85,.76))
       poly('#ffe6a5',p(-5.85,.76),q(-5.85,.76),q(-5.85,.83),p(-5.85,.83))
       if(i%13===6 || i%17===9){
         const l=i%13===6?-6.3:6.2,h=6.5+rand(i)*3.4
-        if(l<0 && sunLeft)poly('#20172c70',p(l),p(l+.39),point(a-6,5.1),point(a-6,4.35))
+        if(l<0 && sunLeft && distance>6.5)poly('#20172c70',p(l),p(l+.39),point(a-6,5.1),point(a-6,4.35))
         palm(a,l,h,i)
       }
       if(i%12===4){
