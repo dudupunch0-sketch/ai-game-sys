@@ -18,8 +18,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
-          pip install pillow playwright
+          pip install -r requirements.txt
           python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
       - run: python -m builder run --spec examples/sunset-drive/spec.json
       - if: always()
         run: python -m builder run --spec examples/above-the-clouds/spec.json
