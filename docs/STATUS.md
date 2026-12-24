@@ -30,3 +30,6 @@
 
 ## 최종 확인
 [통합 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51514495467)에서 단위 테스트와 두 Chromium 재생이 모두 성공했다. README 상대 링크와 저장소의 JPG 원본 일치도 확인했다.
+
+## 개발 방식 변경
+사용자 요청에 따라 PR 승인 없이 main에 직접 반영한다. main에 푸시할 때마다 단위 테스트와 두 게임의 Chromium 재생 검사를 실행한다. 검증 결과는 각 커밋의 [Actions 기록](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml?query=branch%3Amain)에서 확인할 수 있다.
