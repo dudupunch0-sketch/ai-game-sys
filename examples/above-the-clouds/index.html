@@ -176,7 +176,9 @@ function createVehicleRenderer(flight,paint,sun) {
       float shine=pow(max(dot(N,H),0.),38.);
       vec3 value=tint*(vec3(.63,.56,.66)+amber*ndl*.68+max(N.y,0.)*.26);
       if(matId==1.){
-        value=mix(vec3(.048,.055,.13),sky,.29+.5*rim);
+        float band=smoothstep(.11,.30,pos.y+.08*pos.x);
+        value=mix(vec3(.048,.055,.13),sky,.28+.5*rim);
+        value+=vec3(.26,.12,.11)*band;
         value+=amber*.21*smoothstep(.66,.91,reflection.y)+shine;
       }else if(matId==2.){
         value=tint*(.6+.55*ndl)+rim*.08;
@@ -244,7 +246,7 @@ function atmosphere(surface,seed,flight,sun){
     const ratio=W/H
     if(aspect===ratio){ctx.drawImage(panorama,0,0,W,H);return}
     aspect=ratio
-    const w=min(1450,max(540,Math.round(820*ratio))),height=Math.round(w/ratio)
+    const w=min(1450,max(420,Math.round(750*ratio))),height=Math.round(w/ratio)
     panorama=tile(w,height)
     const line=h/H,sy=line-(flight?.132:.087),radius=min(.057,ratio*.101)
     const hills=[]
@@ -278,9 +280,9 @@ function atmosphere(surface,seed,flight,sun){
         if(flight){r=247-177*f;g=173-161*f;b=129+46*f}
       }
       for(let l=0;l<5;l++){
-        const base=line+(flight?.014:.009)*l
+        const base=line+(flight?.014:.009)*l+.014*noise(u*11,l+10)
         const height=hills[i][l]
-        if(v>base || v<base-height || height<.004 || (flight && l>1))continue
+        if(v>base || v<base-height || height<.004 || (flight && l>2))continue
         const haze=(1-l*.16),face=fractal(u*32+v*14,v*5+l)*19
         r=28+146*haze+shine*92+face
         g=35+70*haze+shine*61+face*.55
@@ -403,22 +405,26 @@ function createGame(canvas, cfg) {
       const p=(w,y)=>point(a,l+w,y),lean=.4+rand(n)*.84
       poly('#342036',p(-.18,0),p(.16,0),p(lean+.08,h),p(lean-.1,h))
       poly('#a55744',p(-.18,0),p(-.13,0),p(lean-.075,h),p(lean-.1,h))
-      for(let j=0;j<18;j++){
+      for(let j=0;j<(a-z>65?9:18);j++){
         const span=cos(j*2.4)*(1.9+rand(j+n)*1.48),rise=sin(j*2.4)*1.5
-        for(let t=0;t<10;t++){
-          const f=t/10,g=f+.1
+        for(let t=0;t<10;t+=a-z>65?2:1){
+          const f=t/10,g=f+(a-z>65?.2:.1)
           const leaf=(u,b)=>p(lean+span*u,h+rise*u+4.1*u*(1-u)-1.1*u*u-b)
           poly(j%3?'#201d32':'#493043',leaf(f,0),leaf(g,0),leaf(g+.03,(1-g)*(.59+rand(j+t)*.42)),leaf(f,.08))
         }
       }
     }
-    for(let i=Math.floor(z/3)+93;i>=Math.floor(z/3)-2;i--){
+    for(let i=Math.floor(z/3)+65;i>=Math.floor(z/3)-2;i--){
       const a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
-      const strip=(col,l,r)=>poly(col,p(l),point(b+.18,l),point(b+.18,r),p(r))
+      const strip=(col,l,r)=>{
+        const L=q(l),R=q(r)
+        poly(col,p(l),[L[0],L[1]-.7],[R[0],R[1]-.7],p(r))
+      }
       const distance=a-z+8
-      c.globalAlpha=clamp((281-distance)/126,0,1)
-      strip('#c5794d',-6.7,19)
-      poly(shade,p(-5.15),q(-5.15),q(5.15),p(5.15));strip(shade,-5.15,5.15)
+      c.globalAlpha=clamp((196-distance)/74,0,1)
+      strip('#c5794d',-6.7,-5.14)
+      strip('#c5794d',5.14,19)
+      strip(shade,-5.15,5.15)
       for(const s of [-1,1]){
         strip('#181a2c33',s*1.45,s*1.94)
         strip('#181a2c33',s*3.14,s*3.58)
@@ -426,8 +432,8 @@ function createGame(canvas, cfg) {
         strip('#342839',s*4.94,s*5.2)
         strip('#f8b043',s*.064,s*.14)
       }
-      if(distance<80){
-        for(let m=0;m<65;m++){
+      if(distance<30){
+        for(let m=0;m<32;m++){
           const k=i*143+m,l=rand(k)*10-5,t=a+rand(k+78)*2.97
           const r=point(t,l),s=point(t+.026+rand(k+3)*.12,l+.007)
           poly(m%2?'#ffe4ae14':'#100e2621',r,[r[0]+1,r[1]],s)
@@ -448,18 +454,19 @@ function createGame(canvas, cfg) {
       poly(light>.63?'#7b4345':'#bd714e',M,B,C)
       poly(hp>hq?'#e99e5d':'#ae6047',D,M,C)
       poly(light>.46?'#743d40':'#472e3c',A,B,M)
-      if(distance<135){
-        for(let t=0;t<22;t++){
+      if(distance<58){
+        for(let t=0;t<(distance<30?15:6);t++){
           const k=i*31+t,l=5.25+rand(k)*1.75,d=a+rand(k+66)*3
           const h=.13+rand(k+14)*.78
           poly(['#6c383d','#a4512d','#faac48','#ffe182'][t%4],point(d,l),point(d,l+.17),point(d,l-.19,h))
-          if(t%4===0){
+          if(t%5===0){
             for(let j=0;j<4;j++){
               let r=.11+rand(k+j)*.28
               let [px,py]=point(d,l+(j-2)*.19,r)
               let size=F*r/(d-z+8)
               oval(j%2?'#2c2632':'#563437',px,py,size,size*1.27)
-              oval('#a96436',px-size*.18,py-size*.78,size*.77,size*.47)
+              oval('#93512c',px-size*.16,py-size*.72,size*.81,size*.56)
+              oval('#d49040',px-size*.31,py-size*.98,size*.57,size*.31)
             }
             
           }
@@ -498,16 +505,19 @@ function createGame(canvas, cfg) {
     c.globalCompositeOperation='screen';rect(light,0,0,W,H);c.globalCompositeOperation='source-over'
   }
   function clouds(){
-    for(let i=Math.floor(z/32)+35;i>=Math.floor(z/32)-1;i--){
+    const haze=gradient(horizon-H*.066,horizon+H*.18,'#ffcb9400','#ffd298bb','#ffd9a600')
+    rect(haze,0,horizon-H*.066,W,H*.25)
+    for(let i=Math.floor(z/32)+19;i>=Math.floor(z/32)-1;i--){
       const d=i*32-z+44
       if(d<12)continue
       const k=F/d
-      c.globalAlpha=min(1,(1170-d)/640)*min(1,(d-12)/32)
-      for(let j=Math.round(camera/86)-9;j<=Math.round(camera/86)+9;j++){
+      c.globalAlpha=min(1,(650-d)/250)*min(1,(d-12)/32)
+      const count=Math.min(9,Math.ceil(W*.52/k/86)+2)
+      for(let j=Math.round(camera/86)-count;j<=Math.round(camera/86)+count;j++){
         const n=i*47+j, cx=W/2-F*look*.096+(j*86+rand(n)*62-camera)*k
         const cy=horizon+(y-32*rand(n+90))*k
         const w=(96+rand(n+32)*98)*k
-        if(cx<-w||cx>W+w||cy>H+w*.41)continue
+        if(cx<-w*.5||cx>W+w*.5||cy>H+w*.32)continue
         c.drawImage(air.clouds[Math.floor(rand(n+17)*air.clouds.length)],cx-w*.5,cy-w*.32,w,w*.52)
       }
     }

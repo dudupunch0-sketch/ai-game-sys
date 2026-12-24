@@ -30,7 +30,7 @@ function atmosphere(surface,seed,flight,sun){
     const ratio=W/H
     if(aspect===ratio){ctx.drawImage(panorama,0,0,W,H);return}
     aspect=ratio
-    const w=min(1450,max(540,Math.round(820*ratio))),height=Math.round(w/ratio)
+    const w=min(1450,max(420,Math.round(750*ratio))),height=Math.round(w/ratio)
     panorama=tile(w,height)
     const line=h/H,sy=line-(flight?.132:.087),radius=min(.057,ratio*.101)
     const hills=[]
@@ -64,9 +64,9 @@ function atmosphere(surface,seed,flight,sun){
         if(flight){r=247-177*f;g=173-161*f;b=129+46*f}
       }
       for(let l=0;l<5;l++){
-        const base=line+(flight?.014:.009)*l
+        const base=line+(flight?.014:.009)*l+.014*noise(u*11,l+10)
         const height=hills[i][l]
-        if(v>base || v<base-height || height<.004 || (flight && l>1))continue
+        if(v>base || v<base-height || height<.004 || (flight && l>2))continue
         const haze=(1-l*.16),face=fractal(u*32+v*14,v*5+l)*19
         r=28+146*haze+shine*92+face
         g=35+70*haze+shine*61+face*.55

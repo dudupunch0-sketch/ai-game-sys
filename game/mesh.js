@@ -161,7 +161,9 @@ function createVehicleRenderer(flight,paint,sun) {
       float shine=pow(max(dot(N,H),0.),38.);
       vec3 value=tint*(vec3(.63,.56,.66)+amber*ndl*.68+max(N.y,0.)*.26);
       if(matId==1.){
-        value=mix(vec3(.048,.055,.13),sky,.29+.5*rim);
+        float band=smoothstep(.11,.30,pos.y+.08*pos.x);
+        value=mix(vec3(.048,.055,.13),sky,.28+.5*rim);
+        value+=vec3(.26,.12,.11)*band;
         value+=amber*.21*smoothstep(.66,.91,reflection.y)+shine;
       }else if(matId==2.){
         value=tint*(.6+.55*ndl)+rim*.08;
