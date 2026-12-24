@@ -12,7 +12,7 @@ COLORS = {
     '#28d59d': ('초록', '녹색', '민트', 'green'),
 }
 KEYS = {'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'w', 's', 'r'}
-FIELDS = {'x', 'y', 'z', 'v', 'bank'}
+FIELDS = {'x', 'y', 'z', 'v', 'bank', 'hits'}
 
 
 def select(intent, catalog=EXAMPLES):

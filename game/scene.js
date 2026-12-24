@@ -4,10 +4,10 @@ function createGame(canvas, cfg) {
   const fly=cfg.mode==='flight', keys=new Set()
   const renderMesh=typeof createVehicleRenderer==='function'
     ?createVehicleRenderer(fly,cfg.paint||'#ff3529'):null
-  let x,y,z,v,bank,camera,W,H,horizon,F
-  function reset(){x=z=bank=camera=0;y=fly?80:0;v=18;keys.clear()}
+  let x,y,z,v,bank,camera,W,H,horizon,F,impact,hits,look
+  function reset(){x=z=bank=camera=impact=hits=look=0;y=fly?80:0;v=18;keys.clear()}
   reset()
-  const state=()=>({x,y,z,v,bank})
+  const state=()=>({x,y,z,v,bank,hits})
   function key(k,down){
     if(k==='r' && down)reset()
     else if(down)keys.add(k)
@@ -19,12 +19,23 @@ function createGame(canvas, cfg) {
     bank+=(axis('ArrowRight','ArrowLeft')-bank)*(1-Math.exp(-6*dt))
     v=clamp(v+dt*(12*clamp(axis('w','s')+(fly?0:axis('ArrowUp','ArrowDown')),-1,1)),0,52)
     if(fly)y=clamp(y+dt*axis('ArrowUp','ArrowDown')*18,25,155)
-    x+=bank*dt*(fly?18:v*.26)
+    impact=Math.max(0,impact-dt)
+    const steering=impact>0 ? -Math.sign(x)*.65 : bank
+    x+=steering*dt*(fly?18:v*.26)
     if(!fly){
       if(abs(x)>4.2)v=max(0,v-24*dt)
-      x=clamp(x,-5,5)
+      // Barrier at 5.8 m minus half the vehicle width. A short rebound
+      // prevents a held key from applying the penalty every frame.
+      if(abs(x)>=4.85 && impact===0){
+        hits++
+        impact=.36
+        v*=.62
+        bank=-Math.sign(x)*.45
+      }
+      x=clamp(x,-4.85,4.85)
     }
     z+=v*dt
+    look+=(bank-look)*(1-Math.exp(-3*dt))
     camera+=(x-camera)*(1-Math.exp(-4*dt))
   }
   function poly(fill,...pts){
@@ -71,7 +82,7 @@ function createGame(canvas, cfg) {
   }
   const road=t=>14*sin(t/62)+6*sin(t/31)
   function coast(){
-    const origin=road(z),heading=(road(z+26)-origin)/26
+    const origin=road(z),heading=(road(z+26)-origin)/26+.052*look
     function point(t,l,h=0){
       const d=t-z+8
       return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.5-h)/d]
@@ -108,7 +119,7 @@ function createGame(canvas, cfg) {
       const d=i*10-z+18, k=F/d
       c.globalAlpha=min(1,(720-d)/430)
       for(let j=Math.round(camera/49)-4;j<=Math.round(camera/49)+4;j++){
-        let n=i*23+j, cx=W/2+(j*49+rand(n)*26-camera)*k,
+        let n=i*23+j, cx=W/2-F*look*.096+(j*49+rand(n)*26-camera)*k,
             cy=horizon+(y-45*rand(n+90))*k
         if(cx<-45*k||cx>W+45*k||cy>H+35*k)continue
         for(let t=0;t<6;t++){
@@ -124,6 +135,11 @@ function createGame(canvas, cfg) {
     let s=min(W,H*1.65)*cfg.scale/200
     c.scale(s,s)
     if(!fly)oval('#201628aa',0,39,110,16)
+    if(fly){
+      c.shadowColor='#261439de'
+      c.shadowBlur=2.5
+      c.shadowOffsetY=1.5
+    }
     if(renderMesh && renderMesh(c,bank)){c.restore();return}
     c.rotate(bank*(fly?.39:.044))
     const red=cfg.paint||'#ff3529',dark='#221f39',gold='#ffcb72'
@@ -160,6 +176,12 @@ function createGame(canvas, cfg) {
     c.textAlign='right';c.font='bold 23px monospace'
     c.fillText(Math.round(v*3.6)+' km/h',W-pad,40)
     c.font='bold 14px monospace';c.fillText(fly?'ALT '+Math.round(y)+' m':(z/1000).toFixed(2)+' km',W-pad,64)
+    if(impact>0){
+      c.fillStyle='#381727df'
+      c.fillRect(W/2-63,H*.18,126,30)
+      c.fillStyle='#ffce83';c.textAlign='center'
+      c.fillText('GUARDRAIL',W/2,H*.18+20)
+    }
     c.restore()
   }
   return {key,tick,state,draw,renderer:renderMesh?'webgl2':'canvas'}

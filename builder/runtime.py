@@ -53,6 +53,8 @@ def browser(data):
                 page.keyboard.up(k)
             if i < 2:
                 capture(['start','move'][i])
+            elif states[-1].get('hits',0)>states[-2].get('hits',0):
+                page.screenshot(path='impact.jpg',quality=92)
         page.set_viewport_size({'width':390,'height':844})
         page.keyboard.down("ArrowRight")
         page.evaluate("game.tick(.1)")
