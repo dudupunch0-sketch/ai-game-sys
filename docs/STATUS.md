@@ -78,3 +78,13 @@
 
 ## 월드 공간 렌더링
 기존 캔버스 배경에 별도 차량 렌더를 붙이면 시점 회전과 가림 관계가 일치하지 않았다. WebGL 2에서는 동일한 눈 위치, 방향, 원근 투영, 깊이 버퍼로 차량과 도로·지형을 그린다. 비행 배경은 월드 좌표에서 구름층을 따라 빛과 밀도를 누적한다. 화면 드래그나 Q/E로 측면을 확인할 수 있다. Node의 2D 대체 경로는 이전 렌더러를 유지한다.
+
+### 참고 프로젝트 선정
+2026년 12월 24일 기준 GitHub 스타 3천 이상, 10월 24일 이후 코드 변경을 확인한 저장소로 한정했다. 스타 수는 GitHub 표시값이고 날짜는 한국 시간이다. 최근 활동은 저장소 기준으로 확인했으며 참고 파일 자체의 변경일과는 구분한다.
+
+| 프로젝트 | 스타 | 코드 변경 확인 | 참고 파일과 적용 |
+| --- | ---: | --- | --- |
+| [Three.js](https://github.com/mrdoob/three.js) | 122.3k | [12월 24일](https://github.com/mrdoob/three.js/commit/6f694ad364203de760f9bfe917970625eb2267ac) | [지형 메시·안개](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/webgl_geometry_terrain.html), [구름 밀도 적분](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/webgl_volume_cloud.html)을 검토했다. 원근 투영, 거리별 대기색, 월드 좌표의 3D 노이즈를 적용했다. |
+| [Babylon.js](https://github.com/BabylonJS/Babylon.js) | 26.8k | [12월 24일](https://github.com/BabylonJS/Babylon.js/commit/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece) | [추적 카메라](https://github.com/BabylonJS/Babylon.js/blob/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece/packages/dev/core/src/Cameras/followCamera.pure.ts)의 목표 위치, 회전 반경, 지연 추적을 살폈다. 도로 접선과 조향 지연으로 카메라를 움직이고 사용자가 회전할 수 있게 했다. |
+
+외부 엔진이나 에셋을 추가하지 않고 WebGL 2로 직접 작성했다. [첫 재생](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51527078527)에서 동일한 순간의 측면 시점을 확인했다. 바다를 더 노출하도록 초반 커브를 바꾸고, 그림자를 노면에 밀착시키고, 구름층을 낮춰 산의 사면을 드러냈다. 시뮬레이션 정지 중 카메라를 돌리는 미리보기 검증을 추가했다.

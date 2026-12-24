@@ -123,7 +123,7 @@ function vehicleMesh(flight,paint) {
 
 
 // Right = +X, up = +Y, road progress = +Z. World units are metres.
-const routeX=t=>19*Math.sin(t/58)+8*Math.sin(t/28)
+const routeX=t=>-16*Math.sin(t/61)-7*Math.sin(t/26)
 const routeY=t=>2.9*Math.sin(t/45+2)+1.15*Math.cos(t/19)
 const routeAngle=t=>Math.atan((routeX(t+1)-routeX(t-1))*.5)
 function landscape(seed,flight,chunk,lane,relief){
@@ -156,13 +156,13 @@ function landscape(seed,flight,chunk,lane,relief){
       const row=[],f=ring/6
       for(let k=0;k<17;k++){
         const a=k*2*PI/17
-        const radius=r*(1-f)*(.73+rand(key+k)*.37)
-        const y=-39+h*(f+(1-f)*rand(key+ring*37+k)*.19)
+        const radius=r*Math.pow(1-f,.75)*(.64+rand(key+k)*.48)
+        const y=-39+h*(f+(1-f)*rand(key+ring*37+k)*.24-.19*f*(1-f)*sin(k*3.1+key))
         row.push([x+cos(a)*radius+f*r*.16,y,z+sin(a)*radius])
       }
       if(prev)for(let k=0;k<17;k++){
         const j=(k+1)%17
-        const col=flight&&ring>4?0xffe6cd:ring<3?0x463f59:0x956579
+        const col=flight&&ring>4?0xffe6cd:ring<3?0x463f59:0x855677
         quad(prev[k],prev[j],row[j],row[k],col,8)
       }
       prev=row
@@ -173,14 +173,14 @@ function landscape(seed,flight,chunk,lane,relief){
       const n=i*43+j
       // Keep a navigable central valley. Summits remain below the flight path.
       const x=j*143+sin(i*1.6)*43
-      const height= j===0?53:104+rand(n+11)*96
-      peak(x,i*135+rand(n+8)*62,100+rand(n)*80,height,n)
+      const height= j===0?53:133+rand(n+11)*69
+      peak(x,i*135+rand(n+8)*62,131+rand(n)*80,height,n)
     }
     return new Float32Array(data)
   }
   for(let i=chunk-1;i<chunk+8;i++){
-    peak(-115-rand(i+55)*142,i*104,88+rand(i)*68,50+rand(i+3)*43,i)
-    peak(116,i*104,96,75+rand(i+72)*68,i+9)
+    peak(-115-rand(i+55)*142,i*104,88+rand(i)*68,44+rand(i+3)*26,i)
+    peak(131,i*104,113,74+rand(i+72)*43,i+9)
   }
   const start=chunk*104-48
   for(let t=start;t<start+480;t+=2){
@@ -263,6 +263,8 @@ function createWorld(cfg){
     precision highp float;
     uniform mat3 view;
     uniform vec3 eye,light;
+    uniform vec3 car;
+    uniform float heading;
     uniform vec2 lens;
     uniform highp sampler3D field;
     uniform float clockZ;
@@ -281,7 +283,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -310,20 +312,21 @@ function createWorld(cfg){
       if(ray.y<.03){
         // Intersect a bounded cloud deck, then integrate density in world space.
         float down=max(.001,-ray.y);
-        float nearD=max(0.,(eye.y-168.)/down);
-        float farD=min(1320.,(eye.y-70.)/down);
+        float nearD=max(0.,(eye.y-139.)/down);
+        float farD=min(1320.,(eye.y-45.)/down);
         vec4 fog=vec4(0.);
-        float stepD=max(1.,(farD-nearD)/26.);
+        float stepD=max(1.,(farD-nearD)/32.);
+        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         bool found=false;
-        for(int i=0;i<26;i++){
-          float d=nearD+(float(i)+.5)*stepD;
+        for(int i=0;i<32;i++){
+          float d=nearD+(float(i)+jitter)*stepD;
           if(d>=farD || fog.a>.987)break;
           vec3 p=eye+ray*d;
           vec3 q=p*vec3(.017,.024,.017);
           float n=billow(q);
-          float density=n-.31-abs(p.y-110.)*.009;
+          float density=n-.31-abs(p.y-80.)*.009;
           if(density<.0)continue;
-          float highlight=clamp((n-noise3(q+light*.47))*.86+.49+(p.y-120.)*.011,0.,1.);
+          float highlight=clamp((n-noise3(q+light*.47))*.86+.49+(p.y-90.)*.011,0.,1.);
           vec3 col=mix(vec3(.34,.29,.54),vec3(1.,.69,.52),smoothstep(.0,.72,highlight));
           col=mix(col,vec3(1.,.97,.78),smoothstep(.61,1.,highlight));
           col=mix(col,vec3(1.,.73,.55),smoothstep(280.,1200.,d)*.68);
@@ -391,6 +394,8 @@ function createWorld(cfg){
       else if(matId==5.)value+=env*(.08+.32*rim)+amber*(.72*shine+.08*max(0.,N.y));
       else if(matId==7.){
         value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
+        float wear=abs(abs(fract((pos.x-(-16.*sin(pos.z/61.)-7.*sin(pos.z/26.)))/4.9)*4.9-2.45)-.94);
+        value*=.83+.17*smoothstep(.04,.41,wear);
         value+=amber*.21*pow(max(dot(reflection,light),0.),15.);
       }else if(matId==9.)value=tint;
       if(matId>=6.){
@@ -398,6 +403,13 @@ function createWorld(cfg){
         float k=dist*${flight?'0.00165':'0.0059'};
         vec3 haze=mix(vec3(.84,.53,.53),vec3(1.,.76,.45),pow(max(0.,dot(-V,light)),6.));
         value=mix(value,haze,1.-exp(-k*k));
+      }
+      if(matId>=6. && matId<8. && abs(pos.y-car.y)<1.5){
+        vec2 r=vec2(cos(heading),-sin(heading));
+        vec2 d=(pos-car).xz;
+        vec2 coords=vec2(dot(d,r),dot(d,vec2(-r.y,r.x)));
+        float shadow=length((coords+vec2(-.26,.35))/vec2(1.38,2.12));
+        value*=.31+.69*smoothstep(.68,1.1,shadow);
       }
       rgba=vec4(value,1.);
     }`)
@@ -419,8 +431,6 @@ function createWorld(cfg){
     return {vao,buffer,count:data.length/7}
   }
   const vehicle=mesh(vehicleMesh(flight,cfg.paint||'#ff3529'))
-  const shadow=mesh(new Float32Array([[-1,0,-1.47],[-1,0,1.54],[1,0,1.54],[-1,0,-1.47],[1,0,1.54],[1,0,-1.47]]
-      .flatMap(p=>[...p,.074,.057,.107,9])))
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -442,13 +452,16 @@ function createWorld(cfg){
     const distance=2.03*size*focal/(min(W,H*1.65)*cfg.scale)+(flight?0:1.15)
     const yaw=flight?look*.23:routeAngle(z)
     const a=yaw+orbit+(flight?-.075:.065)*look
+    const bodyYaw=yaw+bank*(flight?.18:.16)
     const height=flight?y+145:routeY(z)+.55
     const target=[(flight?0:routeX(z))+x,height,z]
     const lag=max(-size,min(size,(camera-x)*.56))
     const pitch=atan((flight?.135:.094)*H/focal)
     const lift=distance*(flight?.245:.32)
     const eye=[target[0]-sin(a)*distance+lag,height+lift,z-cos(a)*distance]
-    const ca=cos(a),sa=sin(a),cp=cos(pitch),sp=sin(pitch)
+    if(!flight)eye[0]=Math.max(routeX(eye[2])-5.45,Math.min(routeX(eye[2])+5.45,eye[0]))
+    const aim=flight?a:Math.atan2(target[0]-eye[0]+lag, target[2]-eye[2])
+    const ca=cos(aim),sa=sin(aim),cp=cos(pitch),sp=sin(pitch)
     const view=[ca,sa*sp,sa*cp,0,cp,-sp,-sa,ca*sp,ca*cp]
     const az=(flight?0:routeAngle(0))+atan((cfg.sun-.5)*1.54)
     const elev=flight?.138:.088
@@ -460,6 +473,7 @@ function createWorld(cfg){
       gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light)
       gl.uniform2f(u.lens,2*focal/W,2*focal/H)
       gl.uniform1f(u.clockZ,z)
+      gl.uniform3fv(u.car,target);gl.uniform1f(u.heading,yaw)
     }
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     use(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
@@ -472,8 +486,7 @@ function createWorld(cfg){
     }
     draw(ground,identity,[0,0,0])
     if(show){
-      if(!flight)draw(shadow,rotate(yaw,0,1),[target[0],height-.49,z])
-      draw(vehicle,rotate(yaw+bank*(flight?.18:.16),-bank*(flight?.43:.034),size),target)
+      draw(vehicle,rotate(bodyYaw,-bank*(flight?.43:.034),size),target)
     }
     ctx.drawImage(layer,0,0)
   }
@@ -860,7 +873,7 @@ function createGame(canvas, cfg) {
 }
 if(typeof module!=='undefined')module.exports={createGame}
 
-const config={"mode": "drive", "title": "Sunset Drive", "scale": 0.19602000000000006, "seed": 87, "paint": "#ff3529", "sun": 0.217, "relief": 0.84}
+const config={"mode": "drive", "title": "Sunset Drive", "scale": 0.22275000000000006, "seed": 87, "paint": "#ff3529", "sun": 0.217, "relief": 0.84}
 const surface=document.querySelector('canvas'), game=createGame(surface,config)
 document.title=config.title
 function resize(){

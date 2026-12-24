@@ -1,0 +1,49 @@
+"""Capture a fixed-time orbit directly from the two playable HTML pages."""
+import base64
+import io
+import math
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright
+
+from .runtime import ROOT
+
+
+def capture(browser, source, target):
+    page = browser.new_page(viewport={'width': 576, 'height': 324})
+    html = source.read_text(encoding='utf-8')
+    page.route('**/*', lambda route: route.fulfill(content_type='text/html', body=html)
+               if route.request.url == 'https://game.invalid/' else route.abort())
+    page.goto('https://game.invalid/#test')
+    if page.evaluate('game.renderer') != 'webgl2':
+        raise RuntimeError('WebGL 2 required for orbit preview')
+    initial = page.evaluate('game.state()')
+    frames = []
+    for i in range(40):
+        yaw = .61 * math.sin(2 * math.pi * i / 40)
+        encoded = page.evaluate('''angle => {
+            game.turnView(angle)
+            game.draw()
+            return surface.toDataURL().split(',')[1]
+        }''', yaw)
+        frame = Image.open(io.BytesIO(base64.b64decode(encoded))).convert('RGB')
+        frames.append(frame)
+    if page.evaluate('game.state()') != initial:
+        raise RuntimeError('simulation advanced during orbit')
+    diff = ImageChops.difference(frames[10], frames[30]).convert('L')
+    if ImageStat.Stat(diff).mean[0] < 5:
+        raise RuntimeError('camera did not change the view')
+    frames[0].save(target, save_all=True, append_images=frames[1:],
+                   duration=75, loop=0, quality=74, method=4)
+    page.close()
+
+
+if __name__ == '__main__':
+    dest = ROOT/'runs'/'previews'
+    dest.mkdir(exist_ok=True, parents=True)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for source in sorted((ROOT/'examples').glob('*/index.html')):
+            capture(browser, source, dest/(source.parent.name+'.webp'))
+        browser.close()
