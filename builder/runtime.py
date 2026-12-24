@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(out, config):
-    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','scene.js'))
+    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','atmosphere.js','scene.js'))
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))

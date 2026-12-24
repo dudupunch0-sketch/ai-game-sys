@@ -6,9 +6,9 @@
 body{margin:0;background:#292239;color:ivory;touch-action:none;user-select:none;font:600 13px sans-serif}
 canvas{display:block;width:100vw;height:100dvh}
 nav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;gap:5px}
-button{color:inherit;font:bold 18px sans-serif;background:#23183299;border:1px solid #fff7;border-radius:15px;min-width:40px;height:48px;flex:1;max-width:62px;touch-action:none}
+button{color:inherit;font:bold 18px sans-serif;background:#11172a80;border:1px solid #fff6;border-radius:28px;min-width:40px;height:48px;flex:1;max-width:48px;touch-action:none}
 button:active{background:#f96}
-span{margin:auto;background:#251931ac;padding:8px 12px;border-radius:14px;text-shadow:0 1px 4px black}
+span{margin:auto;background:#16172799;padding:8px 12px;border-radius:14px;text-shadow:0 1px 4px black}
 @media(max-width:700px),(pointer:coarse){span{font-size:0;padding:0}nav{left:2%;right:2%;gap:2px}button{min-width:0}}
 </style>
 <canvas></canvas><nav></nav>
@@ -16,9 +16,12 @@ span{margin:auto;background:#251931ac;padding:8px 12px;border-radius:14px;text-s
 // Low-poly local space: +Y up, +Z forward. All geometry is built once.
 function vehicleMesh(flight,paint) {
   const data=[]
+  const dark='#151729',ivory='#ffe3aa',glass='#303459'
+  const rubber='#12111b',chrome='#b5adb3',lamp='#ff4434'
+  const material=hex=>hex===glass?1:hex===rubber?2:hex===chrome?3:hex===lamp?4:hex===paint?5:0
   function face(hex,light,a,b,c,d) {
     const rgb=hex.slice(1).match(/../g).map(v=>Math.min(1,light*parseInt(v,16)/255))
-    for(const p of d?[a,b,c,a,c,d]:[a,b,c])data.push(...p,...rgb)
+    for(const p of d?[a,b,c,a,c,d]:[a,b,c])data.push(...p,...rgb,material(hex))
   }
   // Connect successive horizontal profiles, shading the four sides separately.
   function hull(color,sections) {
@@ -37,36 +40,59 @@ function vehicleMesh(flight,paint) {
   function box(col,x,y,z,w,h,d) {
     const start=data.length
     hull(col,[z-d/2,z+d/2].map(t=>[t,w/2,y-h/2,y+h/2]))
-    for(let i=start;i<data.length;i+=6)data[i]+=x
+    for(let i=start;i<data.length;i+=7)data[i]+=x
   }
-  const dark='#1c1931',ivory='#fff3bc',glass='#343055'
+  // Varying elliptical profiles cut across the forward or wheel axis.
+  function lathe(col,x,y,z,rings,axle=false,steps=20){
+    let last
+    for(const [offset,w,h=w] of rings){
+      const ring=Array.from({length:steps},(_,i)=>{
+        const a=i*Math.PI*2/steps, u=Math.cos(a)*w, v=Math.sin(a)*h
+        return axle?[x+offset,y+v,z+u]:[x+u,y+v,z+offset]
+      })
+      if(last)for(let i=0;i<steps;i++){
+        const j=(i+1)%steps
+        face(col,1,last[i],last[j],ring[j],ring[i])
+      }
+      last=ring
+    }
+  }
   if(!flight){
-    for(const side of [-1,1])for(const z of [-.95,1.1])
-      box(dark,.74*side,-.27,z,.31,.51,.57)
-    hull(paint,[[-1.35,.83,-.32,.07],[-1.2,.94,-.32,.16],
+    for(const side of [-1,1])for(const z of [-.95,1.1]){
+      lathe(rubber,.76*side,-.257,z,[[-.161,0],[-.161,.225],[-.125,.284],[.125,.284],[.161,.225],[.161,0]],true)
+      lathe(chrome,.93*side,-.257,z,[[-.016,0],[-.016,.16],[.016,.16],[.016,0]],true)
+    }
+    hull(paint,[[-1.39,.78,-.28,.06],[-1.34,.91,-.33,.11,.85],[-1.18,.94,-.32,.16,.84],
                 [.74,.9,-.33,.13],[1.57,.81,-.26,-.03]])
     hull(glass,[[-1.03,.76,.157,.16],[-.24,.74,.15,.51,.60],
                 [.51,.74,.14,.51,.59],[1.02,.74,.12,.14]])
     box(paint,0,.524,.14,1.23,.052,.83)
-    box(dark,0,-.086,-1.365,1.61,.19,.048)
+    box(dark,0,-.086,-1.402,1.61,.19,.048)
     box(dark,0,-.312,-1.375,1.52,.087,.07)
-    box(ivory,0,-.124,-1.398,.31,.129,.025)
+    box(ivory,0,-.124,-1.445,.31,.129,.025)
     for(const s of [-1,1]){
       face(paint,1.2,[s*.71,.17,-1.06],[s*.8,.17,-1.06],
            [s*.63,.55,-.28],[s*.56,.55,-.28])
-      for(let i=0;i<3;i++)box('#ff5942',s*(.39+i*.14),-.064,-1.4,.105,.11,.02)
-      box('#c7bfd0',s*.61,-.32,-1.42,.14,.06,.07)
+      for(let i=0;i<2;i++){
+        lathe(lamp,s*(.44+i*.218),-.077,-1.439,[[0,0],[0,.081],[.01,.085]])
+        lathe('#a8141c',s*(.44+i*.218),-.077,-1.443,[[0,0],[0,.048]])
+      }
+      for(let j=0;j<5;j++)box(dark,s*(.235+j*.057),-.288,-1.399,.023,.096,.068)
+      lathe(chrome,s*.55,-.327,-1.45,[[0,.065],[.12,.065]])
+      lathe(rubber,s*.55,-.327,-1.451,[[0,0],[0,.048]])
+      box(chrome,s*.81,-.231,-1.37,.09,.035,.038)
       box(paint,s*.96,.17,.46,.19,.08,.11)
       box(dark,s*.58,.19,-1.21,.04,.11,.06)
     }
     box(paint,0,.25,-1.22,1.74,.045,.14)
-    box('#ffa96a',0,.078,-1.36,1.62,.022,.023)
+    box(chrome,0,.078,-1.376,1.6,.019,.027)
+    for(let i=0;i<4;i++)box(dark,0,.21+i*.049,-.939+i*.111,1.29-i*.036,.014,.036)
+    box(lamp,0,.227,-1.3,.46,.044,.022)
   }else{
     // Tapered fuselage, canopy, wings, nacelles and tail surfaces.
-    hull(paint,[[-.88,.028,-.04,.032],[-.28,.105,-.094,.106,.08],
-                [.42,.126,-.111,.126,.081],[.73,.063,-.056,.064]])
-    hull(glass,[[-.3,.062,.078,.09],[.063,.087,.08,.21,.053],
-                [.29,.085,.08,.191,.05],[.48,.06,.084,.09]])
+    lathe(paint,0,0,0,[[-.93,0],[-.8,.039,.049],[-.21,.116,.129],[.31,.131,.139],[.61,.09],[.74,0]])
+    lathe(glass,0,.098,0,[[-.34,0],[.01,.099,.131],[.23,.095,.12],[.48,0]])
+    lathe(chrome,0,.098,0,[[.11,.102,.132],[.127,.102,.132]])
     for(const s of [-1,1]){
       const chord=(x,y,a,b)=>[[x*s,y,a],[x*s,y,b],[x*s,y-.042,b],[x*s,y-.042,a]]
       let prev=chord(.04,.017,-.184,.34)
@@ -80,9 +106,12 @@ function vehicleMesh(flight,paint) {
         prev=next
       }
       face(paint,1,[0,.036,-.82],[s*.39,.078,-.78],[s*.39,.078,-.69],[0,.04,-.50])
-      box(dark,.39*s,-.026,.161,.135,.14,.39)
-      box(paint,.39*s,-.024,.316,.147,.154,.115)
-      box(ivory,.39*s,-.018,-.045,.095,.08,.022)
+      const engine=.39*s
+      lathe(paint,engine,-.023,0,[[-.165,0],[-.1,.066],[.13,.091],[.36,.086],[.42,0]])
+      lathe(chrome,engine,-.023,0,[[.32,.09],[.358,.09]])
+      lathe(dark,engine,-.023,0,[[-.155,0],[-.155,.043],[-.10,.05]])
+      box(lamp,1.027*s,.11,.15,.033,.02,.045)
+      face(dark,1,[s*.52,.061,.01],[s*.93,.101,.092],[s*.93,.101,.098],[s*.52,.061,.017])
     }
     for(const s of [-1,1])
       face(ivory,s>0?.76:1,[s*.016,.01,-.86],[s*.016,.282,-.829],
@@ -92,7 +121,7 @@ function vehicleMesh(flight,paint) {
   return new Float32Array(data)
 }
 
-function createVehicleRenderer(flight,paint) {
+function createVehicleRenderer(flight,paint,sun) {
   if(typeof document==='undefined')return null
   const layer=document.createElement('canvas')
   layer.width=layer.height=512
@@ -110,6 +139,9 @@ function createVehicleRenderer(flight,paint) {
   shader(gl.VERTEX_SHADER,`#version 300 es
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 color;
+    layout(location=2) in float kind;
+    flat out float matId;
+    out vec3 pos;
     uniform vec3 view;
     out vec3 tint;
     mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -120,41 +152,194 @@ function createVehicleRenderer(flight,paint) {
       p.yz=turn(-view.z)*p.yz;
       float depth=6.0+p.z;
       gl_Position=vec4(4.5*p.xy,1.5*p.z,depth);
-      tint=color;
+      tint=color;pos=p;matId=kind;
     }`)
   shader(gl.FRAGMENT_SHADER,`#version 300 es
-    precision mediump float;
+    precision highp float;
+    in vec3 pos;
+    flat in float matId;
+    uniform float sunSide;
     in vec3 tint;
     out vec4 rgba;
-    void main(){rgba=vec4(tint,1.0);}`)
+    void main(){
+      vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
+      vec3 V=normalize(vec3(0.,0.,-6.)-pos);
+      if(dot(N,V)<0.)N=-N;
+      vec3 L=normalize(vec3(sunSide,.43,.79));
+      vec3 H=normalize(V+L);
+      float ndl=max(dot(N,L),0.);
+      float rim=pow(1.-max(dot(N,V),0.),3.);
+      vec3 amber=vec3(1.,.71,.38);
+      vec3 reflection=reflect(-V,N);
+      vec3 sky=mix(vec3(.10,.09,.18),vec3(.98,.56,.35),smoothstep(-.3,.18,reflection.y));
+      sky=mix(sky,vec3(.25,.42,.69),smoothstep(.2,1.,reflection.y));
+      float shine=pow(max(dot(N,H),0.),38.);
+      vec3 value=tint*(vec3(.63,.56,.66)+amber*ndl*.68+max(N.y,0.)*.26);
+      if(matId==1.){
+        value=mix(vec3(.048,.055,.13),sky,.29+.5*rim);
+        value+=amber*.21*smoothstep(.66,.91,reflection.y)+shine;
+      }else if(matId==2.){
+        value=tint*(.6+.55*ndl)+rim*.08;
+      }else if(matId==3.){
+        value=sky*.86+.19+shine;
+      }else if(matId==4.){
+        value=vec3(1.,.25,.09)+amber*.3;
+      }else if(matId==5.){
+        value+=sky*(.08+.32*rim)+amber*(.7*shine+.08*max(0.,N.y));
+      }
+      rgba=vec4(value,1.);
+    }`)
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   const vertices=vehicleMesh(flight,paint)
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
   gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW)
-  for(let i=0;i<2;i++){
+  for(let i=0;i<3;i++){
     gl.enableVertexAttribArray(i)
-    gl.vertexAttribPointer(i,3,gl.FLOAT,false,24,i*12)
+    gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12)
   }
+  gl.uniform1f(gl.getUniformLocation(program,'sunSide'),(sun-.5)*2.7)
   gl.enable(gl.DEPTH_TEST)
   const view=gl.getUniformLocation(program,'view')
   return (ctx,bank)=>{
     if(gl.isContextLost())return false
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.uniform3f(view,flight?-bank*.39:-bank*.025,-bank*(flight?.14:.18),flight?.28:.21)
-    gl.drawArrays(gl.TRIANGLES,0,vertices.length/6)
+    gl.drawArrays(gl.TRIANGLES,0,vertices.length/7)
     ctx.drawImage(layer,-130,-130,260,260)
     return true
   }
 }
 
+// Deterministic sky and sculpted cloud tiles. Generate once, never per frame.
+function atmosphere(surface,seed,flight,sun){
+  const {sin,cos,floor,min,max,exp,sqrt,abs,pow}=Math
+  const sat=x=>min(1,max(0,x))
+  function tile(w,h){
+    const a=typeof document==='undefined'?new surface.constructor(w,h):document.createElement('canvas')
+    a.width=w;a.height=h
+    return a
+  }
+  let state=seed|0
+  const random=()=>((state=Math.imul(1664525,state)+1013904223|0)>>>0)/4294967296
+  const samples=Float32Array.from({length:65536},random)
+  const mix=(a,b,f)=>a+(b-a)*f
+  function noise(x,y){
+    let i=floor(x),j=floor(y),a=x-i,b=y-j
+    a=a*a*(3-2*a);b=b*b*(3-2*b)
+    const n=(u,v)=>samples[(u&255)+((v&255)<<8)]
+    return mix(mix(n(i,j),n(i+1,j),a),mix(n(i,j+1),n(i+1,j+1),a),b)
+  }
+  function fractal(x,y){
+    return .51*noise(x,y)+.26*noise(2.1*x,2.1*y)+.14*noise(4.4*x,4.4*y)+.09*noise(9*x,9*y)
+  }
+  function paint(a,fn){
+    const ctx=a.getContext('2d'),im=ctx.createImageData(a.width,a.height)
+    for(let j=0,k=0;j<a.height;j++)for(let i=0;i<a.width;i++,k+=4)fn(im.data,k,i,j)
+    ctx.putImageData(im,0,0)
+  }
+  let panorama,aspect
+  function sky(ctx,W,H,h){
+    const ratio=W/H
+    if(aspect===ratio){ctx.drawImage(panorama,0,0,W,H);return}
+    aspect=ratio
+    const w=min(1450,max(540,Math.round(820*ratio))),height=Math.round(w/ratio)
+    panorama=tile(w,height)
+    const line=h/H,sy=line-(flight?.132:.087),radius=min(.057,ratio*.101)
+    const hills=[]
+    for(let i=0;i<w;i++){
+      const u=i/w
+      hills.push(Array.from({length:5},(_,j)=>{
+        const slope=sat((abs(u-sun)-.062)*4.1)
+        return (fractal(u*6+14,j*3.23)+.22*noise(u*76,j)+.05*noise(u*256,j))*
+          (.23-j*.032)*slope
+      }))
+    }
+    paint(panorama,(p,k,i,j)=>{
+      const u=i/w,v=j/height,dx=(u-sun)*ratio,dy=v-sy
+      const dist=sqrt(dx*dx+dy*dy),t=sat(v/line)
+      const light=exp(-dist*4.6),hot=exp(-dist*14),shine=exp(-abs(dx)*4)
+      let r=42+218*pow(t,1.24),g=68+92*t,b=119+11*t
+      const n=fractal(u*4+v*2,v*22+6)
+      const streak=sat((n+.10*noise(u*35,v*210)-.59)*7)*sat((line-v)*9)
+      r+=streak*(94-40*t);g+=streak*39;b+=streak*21
+      r+=160*light+100*hot;g+=100*light+100*hot;b+=25*light+94*hot
+      if(dist<radius){r=255;g=255;b=221+31*(1-dist/radius)}
+      if(v>line){
+        const f=v-line
+        const wave=fractal(15*u/(f+.13),3/(f+.04))-.5
+        const path=exp(-abs(dx+wave*(.05+f))*(21/(1+f*4)))
+        const spark=sat((wave+.5)*5-2.2)*path
+        const fade=exp(-f*7)
+        r=24+fade*145+wave*45+path*126+spark*168
+        g=58+fade*76+wave*37+path*77+spark*137
+        b=94+fade*49+wave*37+path*12+spark*80
+        if(flight){r=247-177*f;g=173-161*f;b=129+46*f}
+      }
+      for(let l=0;l<5;l++){
+        const base=line+(flight?.014:.009)*l
+        const height=hills[i][l]
+        if(v>base || v<base-height || height<.004 || (flight && l>1))continue
+        const haze=(1-l*.16),face=fractal(u*32+v*14,v*5+l)*19
+        r=28+146*haze+shine*92+face
+        g=35+70*haze+shine*61+face*.55
+        b=66+63*haze+shine*29+face*.48
+      }
+      let grain=(random()-.5)*3
+      p[k]=r+grain;p[k+1]=g+grain;p[k+2]=b+grain;p[k+3]=255
+    })
+    ctx.drawImage(panorama,0,0,W,H)
+  }
+
+  // A height field made of overlapping lobes provides consistent light and occlusion.
+  function cumulus(index){
+    const w=384,h=200,tileImage=tile(w,h),depth=new Float32Array(w*h)
+    for(let i=0;i<62;i++){
+      const u=random()*2-1, size=(1-abs(u)*.65)
+      const r=(i<13?40+random()*29:9+random()*24)*size
+      const x=w*.5+u*149,y=131-r*(.25+random()*.81)+random()*19
+      for(let j=max(0,floor(y-r));j<min(h,y+r);j++)for(let a=max(0,floor(x-r));a<min(w,x+r);a++){
+        const d=r*r-(x-a)**2-(y-j)**2
+        if(d>0)depth[j*w+a]=max(depth[j*w+a],sqrt(d))
+      }
+    }
+    const left=sun<.5?-1:1
+    paint(tileImage,(p,k,i,j)=>{
+      const n=fractal(i*.036,j*.047+index*19)-.5
+      const x=floor(i+n*16),y=floor(j+n*15+7*noise(i*.12,j*.1))
+      if(x<2||x>=w-2||y<2||y>=h-2)return
+      const q=y*w+x,d=depth[q]
+      if(!d)return
+      const nx=(depth[q-2]-depth[q+2])*.25,ny=(depth[q-2*w]-depth[q+2*w])*.25
+      const diffuse=(nx*left*.65-ny*.74+.14)/sqrt(1+nx*nx+ny*ny)
+      const f=sat(1.24-y*.0068+diffuse*.43+n*.48),rim=exp(-d*.08)*sat(1.6-y*.01)
+      p[k]=100+205*f+rim*80;p[k+1]=82+154*f+rim*56;p[k+2]=133+53*f+rim*43
+      p[k+3]=255*sat(d*.23)*sat((h-14-j)/36)*sat(min(i,w-i)/22)
+    })
+    return tileImage
+  }
+  const clouds=flight?Array.from({length:6},(_,i)=>cumulus(i)):[]
+  const grain=tile(192,192)
+  paint(grain,(p,k)=>{p[k]=p[k+1]=p[k+2]=random()*255;p[k+3]=9})
+  const pattern=surface.getContext('2d').createPattern(grain,'repeat')
+  function finish(c,W,H){
+    c.fillStyle=pattern;c.fillRect(0,0,W,H)
+    const glow=c.createRadialGradient(W*.5,H*.45,0,W*.5,H*.45,Math.hypot(W,H)*.57)
+    glow.addColorStop(.48,'#15162b00');glow.addColorStop(1,'#0b102859')
+    c.fillStyle=glow;c.fillRect(0,0,W,H)
+  }
+  return {sky,clouds,finish}
+}
+if(typeof module!=='undefined')module.exports=atmosphere
+
 // World units are metres. Positive z points into the landscape.
 function createGame(canvas, cfg) {
   const c=canvas.getContext('2d'), {sin,cos,PI,abs,min,max}=Math
   const fly=cfg.mode==='flight', keys=new Set()
+  const air=(typeof atmosphere==='function'?atmosphere:require('./atmosphere.js'))(canvas,cfg.seed,fly,cfg.sun)
   const renderMesh=typeof createVehicleRenderer==='function'
-    ?createVehicleRenderer(fly,cfg.paint||'#ff3529'):null
+    ?createVehicleRenderer(fly,cfg.paint||'#ff3529',cfg.sun):null
   let x,y,z,v,bank,camera,W,H,horizon,F,impact,hits,look
   function reset(){x=z=bank=camera=impact=hits=look=0;y=fly?80:0;v=18;keys.clear()}
   reset()
@@ -204,88 +389,138 @@ function createGame(canvas, cfg) {
     return g
   }
   const rand=i=>{let a=sin(i*127.1+cfg.seed)*43758.545;return a-Math.floor(a)}
-  function sky(){
-    rect(gradient(0,horizon,'#554a89','#d96c85','#ffa365','#ffe69d'),0,0,W,horizon+2)
-    const sx=W*cfg.sun-bank*W*.025,sy=horizon-H*.102
-    let g=c.createRadialGradient(sx,sy,0,sx,sy,H*.49)
-    g.addColorStop(0,'#fff594');g.addColorStop(1,'#ff913000')
-    rect(g,0,0,W,horizon)
-    oval('#fffac1',sx,sy,H*.081)
-    for(let i=0;i<20;i++){
-      const a=rand(i)*W,b=horizon*(.24+.68*rand(i+20))
-      poly('#ffe3af55',[a-85,b],[a+60,b],[a+12,b-2],[a-25,b-3])
-    }
-    rect(gradient(horizon,H,'#ffd085',fly?'#dd8f91':'#986097',fly?'#856399':'#28426b'),0,horizon,W,H)
-    for(let j=0;j<3;j++){
-      const base=horizon+j*H*.017
-      let p=[[0,base+2]]
-      for(let i=0;i<=40;i++){
-        let u=i/40
-        p.push([u*W,base-H*(.024+rand(j*60+i)*.088)*(1-abs(u-cfg.sun)*.3)*min(1,abs(u-cfg.sun)*6)])
-      }
-      poly(['#eb927a','#c56d79','#945374'][j],...p,[W,base+2])
-    }
-    if(!fly)for(let i=0;i<235;i++){
-      let t=(rand(i)+z*.0007)%1
-      rect(i%3?'#ffdaa888':'#fff6b4',sx+(rand(i+44)-.5)*(.08+t*.39)*W,
-        horizon+H*(.04+t*.54),2+rand(i+33)*46,1+t*2)
-    }
-  }
-  const road=t=>14*sin(t/62)+6*sin(t/31)
+  const road=t=>19*sin(t/58)+8*sin(t/28)
   function coast(){
-    const origin=road(z),heading=(road(z+26)-origin)/26+.052*look
+    const origin=road(z),heading=(road(z+29)-origin)/29+.052*look
+    const sunLeft=cfg.sun<.5
     function point(t,l,h=0){
       const d=t-z+8
-      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.5-h)/d]
+      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.35-h)/d]
     }
-    for(let i=Math.floor(z/3)+105;i>=Math.floor(z/3)-2;i--){
-      let a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
-      const strip=(col,l,r)=>poly(col,p(l),q(l),q(r),p(r))
-      c.globalAlpha=min(1,(z+319-a)/130)
-      strip('#be6960',-6.6,18)
-      strip(i%2?'#433950':'#463b52',-5,5)
-      for(let s of [-1,1]){
-        strip('#ffd8ad',4.64*s,4.73*s)
-        strip(i%4<2?'#e06050':'#ffe2b6',4.9*s,5.28*s)
+    const cliff=i=>cfg.relief*(5.5+3.3*sin(i*.27)+1.8*sin(i*.73)+rand(i)*1.6)
+    const shade=gradient(horizon,H,'#ce9182','#695064','#373345','#242436')
+    function palm(a,l,h,n){
+      const p=(w,y)=>point(a,l+w,y),lean=.4+rand(n)*.84
+      poly('#342036',p(-.18,0),p(.16,0),p(lean+.08,h),p(lean-.1,h))
+      poly('#a55744',p(-.18,0),p(-.13,0),p(lean-.075,h),p(lean-.1,h))
+      for(let j=0;j<18;j++){
+        const span=cos(j*2.4)*(1.9+rand(j+n)*1.48),rise=sin(j*2.4)*1.5
+        for(let t=0;t<10;t++){
+          const f=t/10,g=f+.1
+          const leaf=(u,b)=>p(lean+span*u,h+rise*u+4.1*u*(1-u)-1.1*u*u-b)
+          poly(j%3?'#201d32':'#493043',leaf(f,0),leaf(g,0),leaf(g+.03,(1-g)*(.59+rand(j+t)*.42)),leaf(f,.08))
+        }
       }
-      if(i%3===0)strip('#ffcb76',-.075,.075)
-      const cliff=n=>cfg.relief*(4+2.6*sin(n*.21)+rand(n)*1.2)
-      poly(i%2?'#8f4357':'#a44e55',p(6),q(6),q(11,cliff(i+1)),p(11,cliff(i)))
-      poly('#613651',p(11,cliff(i)),q(11,cliff(i+1)),q(46,14),p(46,14))
-      if(i%3===0)poly('#332845',p(-5.9),p(-5.72),p(-5.72,1),p(-5.9,1))
-      poly('#ffd29b',p(-5.9,.7),q(-5.9,.7),q(-5.9,.82),p(-5.9,.82))
-      if(i%9===4 || i%10===3){
-        const l=i%9===4?-6.2:6.6,h=6+rand(i)*3
-        poly('#38223e',p(l-.16),p(l+.16),p(l+.68,h),p(l+.55,h))
-        for(let j=0;j<9;j++){
-          let u=cos(j*2.4)*2.35,d=sin(j*2.4)*1.55
-          poly('#32203e',p(l+.6,h),p(l+.6+u*.55,h+d*.6+.55),p(l+.6+u,h+d-.55),p(l+.6+u*.48,h+d*.42))
+    }
+    for(let i=Math.floor(z/3)+93;i>=Math.floor(z/3)-2;i--){
+      const a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
+      const strip=(col,l,r)=>poly(col,p(l),point(b+.18,l),point(b+.18,r),p(r))
+      const distance=a-z+8
+      c.globalAlpha=clamp((281-distance)/126,0,1)
+      strip('#c5794d',-6.7,19)
+      poly(shade,p(-5.15),q(-5.15),q(5.15),p(5.15));strip(shade,-5.15,5.15)
+      for(const s of [-1,1]){
+        strip('#181a2c33',s*1.45,s*1.94)
+        strip('#181a2c33',s*3.14,s*3.58)
+        strip('#fff2c7',s*4.66,s*4.75)
+        strip('#342839',s*4.94,s*5.2)
+        strip('#f8b043',s*.064,s*.14)
+      }
+      if(distance<80){
+        for(let m=0;m<65;m++){
+          const k=i*143+m,l=rand(k)*10-5,t=a+rand(k+78)*2.97
+          const r=point(t,l),s=point(t+.026+rand(k+3)*.12,l+.007)
+          poly(m%2?'#ffe4ae14':'#100e2621',r,[r[0]+1,r[1]],s)
+        }
+      }
+      // Slabs split into irregular facets and a sunlit shoulder.
+      const hp=cliff(i),hq=cliff(i+1)
+      const toe=n=>5.85+rand(n+57)*1.65
+      const A=p(toe(i)),B=q(toe(i+1)),C=q(11,hq),D=p(11,hp)
+      const M=point(a+3*rand(i+40),7.6+rand(i+92)*2.4,(.29+.4*rand(i+11))*hp)
+      const E=p(17,hp+rand(i+1)*3.4),G=q(17,hq+rand(i+2)*3.4)
+      poly('#9e5346',A,B,C,D)
+      poly('#75414a',D,C,G,E)
+      poly('#452c40',D,C,G)
+      poly('#b86a50',D,G,E)
+      const light=rand(i+5)
+      poly(light>.54?'#df8b56':'#924b45',A,M,D)
+      poly(light>.63?'#7b4345':'#bd714e',M,B,C)
+      poly(hp>hq?'#e99e5d':'#ae6047',D,M,C)
+      poly(light>.46?'#743d40':'#472e3c',A,B,M)
+      if(distance<135){
+        for(let t=0;t<22;t++){
+          const k=i*31+t,l=5.25+rand(k)*1.75,d=a+rand(k+66)*3
+          const h=.13+rand(k+14)*.78
+          poly(['#6c383d','#a4512d','#faac48','#ffe182'][t%4],point(d,l),point(d,l+.17),point(d,l-.19,h))
+          if(t%4===0){
+            for(let j=0;j<4;j++){
+              let r=.11+rand(k+j)*.28
+              let [px,py]=point(d,l+(j-2)*.19,r)
+              let size=F*r/(d-z+8)
+              oval(j%2?'#2c2632':'#563437',px,py,size,size*1.27)
+              oval('#a96436',px-size*.18,py-size*.78,size*.77,size*.47)
+            }
+            
+          }
+        }
+      }
+      if(i%3===0){
+        poly('#322035',p(-5.92),p(-5.72),p(-5.72,1),p(-5.92,1))
+        poly('#fff0bd',p(-5.92,.82),p(-5.72,.82),p(-5.72,1),p(-5.92,1))
+        if(sunLeft)poly('#27183565',p(-5.7),p(-5.9),point(a-1.6,-3.2),point(a-1.6,-2.9))
+      }
+      poly('#48384a',p(-5.85,.46),q(-5.85,.46),q(-5.85,.76),p(-5.85,.76))
+      poly('#ffe6a5',p(-5.85,.76),q(-5.85,.76),q(-5.85,.83),p(-5.85,.83))
+      if(i%13===6 || i%17===9){
+        const l=i%13===6?-6.3:6.2,h=6.5+rand(i)*3.4
+        if(l<0 && sunLeft)poly('#20172c70',p(l),p(l+.39),point(a-6,5.1),point(a-6,4.35))
+        palm(a,l,h,i)
+      }
+      if(i%12===4){
+        const pole=(l,h)=>point(a,6.2+l,h)
+        poly('#332236',pole(-.115,0),pole(.115,0),pole(.085,8),pole(-.085,8))
+        poly('#362235',pole(-1.1,7.4),pole(1.1,7.4),pole(1.1,7.55),pole(-1.1,7.55))
+        for(const side of [-.91,.91]){
+          c.strokeStyle='#301c32';c.lineWidth=1;c.beginPath()
+          for(let t=0;t<=16;t++){
+            const u=t/16
+            c.lineTo(...point(a+36*u,6.2+side,7.6-4*u*(1-u)))
+          }
+          c.stroke()
         }
       }
     }
     c.globalAlpha=1
+    const sx=W*cfg.sun
+    const light=c.createRadialGradient(sx,horizon-H*.087,0,sx,horizon-H*.087,H*.52)
+    light.addColorStop(0,'#ffdc90a8');light.addColorStop(1,'#ff9d3800')
+    c.globalCompositeOperation='screen';rect(light,0,0,W,H);c.globalCompositeOperation='source-over'
   }
   function clouds(){
-    for(let i=Math.floor(z/10)+70;i>=Math.floor(z/10);i--){
-      const d=i*10-z+18, k=F/d
-      c.globalAlpha=min(1,(720-d)/430)
-      for(let j=Math.round(camera/49)-4;j<=Math.round(camera/49)+4;j++){
-        let n=i*23+j, cx=W/2-F*look*.096+(j*49+rand(n)*26-camera)*k,
-            cy=horizon+(y-45*rand(n+90))*k
-        if(cx<-45*k||cx>W+45*k||cy>H+35*k)continue
-        for(let t=0;t<6;t++){
-          let r=(7+rand(n*7+t)*12)*k,b=cy-r*.55
-          oval(gradient(b-r,b+r,'#fff8cf','#ffd7ad','#c88aa4','#83619b'),cx+(t-3)*7*k,b,r*1.25,r)
-        }
+    for(let i=Math.floor(z/32)+35;i>=Math.floor(z/32)-1;i--){
+      const d=i*32-z+44
+      if(d<12)continue
+      const k=F/d
+      c.globalAlpha=min(1,(1170-d)/640)*min(1,(d-12)/32)
+      for(let j=Math.round(camera/86)-9;j<=Math.round(camera/86)+9;j++){
+        const n=i*47+j, cx=W/2-F*look*.096+(j*86+rand(n)*62-camera)*k
+        const cy=horizon+(y-32*rand(n+90))*k
+        const w=(96+rand(n+32)*98)*k
+        if(cx<-w||cx>W+w||cy>H+w*.41)continue
+        c.drawImage(air.clouds[Math.floor(rand(n+17)*air.clouds.length)],cx-w*.5,cy-w*.32,w,w*.52)
       }
     }
     c.globalAlpha=1
   }
   function vehicle(){
-    c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*.756)
+    c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*(fly?.63:.731))
     let s=min(W,H*1.65)*cfg.scale/200
     c.scale(s,s)
-    if(!fly)oval('#201628aa',0,39,110,16)
+    if(!fly){
+      oval('#0b0c1dd9',0,52,107,16)
+      oval('#100f20a8',0,49,92,10)
+    }
     if(fly){
       c.shadowColor='#261439de'
       c.shadowBlur=2.5
@@ -318,12 +553,15 @@ function createGame(canvas, cfg) {
   }
   function draw(show=true){
     W=canvas.width;H=canvas.height;F=min(W*.87,H*1.12);horizon=H*.425
-    sky();fly?clouds():coast();if(show)vehicle()
+    air.sky(c,W,H,horizon)
+    fly?clouds():coast()
+    if(show)vehicle()
+    air.finish(c,W,H)
     const pad=min(32,W*.05)
     c.save();c.fillStyle='#fff8df';c.shadowColor='#24152e';c.shadowBlur=6
-    c.font='bold 12px sans-serif';c.fillText(fly?'02   /   CLOUDLINE':'01   /   PACIFIC',pad,35)
-    c.font='italic bold '+min(32,W/19)+'px sans-serif'
-    c.fillText(cfg.title,pad,70)
+    c.font='bold 12px sans-serif';c.fillStyle='#ffdb9a';c.fillText(fly?'02    /    CLOUDLINE':'01    /    PACIFIC',pad,32);c.fillStyle='#fff8df'
+    c.font='bold '+min(23,W/22)+'px sans-serif'
+    c.fillText(cfg.title.toUpperCase(),pad,61)
     c.textAlign='right';c.font='bold 23px monospace'
     c.fillText(Math.round(v*3.6)+' km/h',W-pad,40)
     c.font='bold 14px monospace';c.fillText(fly?'ALT '+Math.round(y)+' m':(z/1000).toFixed(2)+' km',W-pad,64)

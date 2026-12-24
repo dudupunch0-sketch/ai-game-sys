@@ -2,8 +2,9 @@
 function createGame(canvas, cfg) {
   const c=canvas.getContext('2d'), {sin,cos,PI,abs,min,max}=Math
   const fly=cfg.mode==='flight', keys=new Set()
+  const air=(typeof atmosphere==='function'?atmosphere:require('./atmosphere.js'))(canvas,cfg.seed,fly,cfg.sun)
   const renderMesh=typeof createVehicleRenderer==='function'
-    ?createVehicleRenderer(fly,cfg.paint||'#ff3529'):null
+    ?createVehicleRenderer(fly,cfg.paint||'#ff3529',cfg.sun):null
   let x,y,z,v,bank,camera,W,H,horizon,F,impact,hits,look
   function reset(){x=z=bank=camera=impact=hits=look=0;y=fly?80:0;v=18;keys.clear()}
   reset()
@@ -53,88 +54,138 @@ function createGame(canvas, cfg) {
     return g
   }
   const rand=i=>{let a=sin(i*127.1+cfg.seed)*43758.545;return a-Math.floor(a)}
-  function sky(){
-    rect(gradient(0,horizon,'#554a89','#d96c85','#ffa365','#ffe69d'),0,0,W,horizon+2)
-    const sx=W*cfg.sun-bank*W*.025,sy=horizon-H*.102
-    let g=c.createRadialGradient(sx,sy,0,sx,sy,H*.49)
-    g.addColorStop(0,'#fff594');g.addColorStop(1,'#ff913000')
-    rect(g,0,0,W,horizon)
-    oval('#fffac1',sx,sy,H*.081)
-    for(let i=0;i<20;i++){
-      const a=rand(i)*W,b=horizon*(.24+.68*rand(i+20))
-      poly('#ffe3af55',[a-85,b],[a+60,b],[a+12,b-2],[a-25,b-3])
-    }
-    rect(gradient(horizon,H,'#ffd085',fly?'#dd8f91':'#986097',fly?'#856399':'#28426b'),0,horizon,W,H)
-    for(let j=0;j<3;j++){
-      const base=horizon+j*H*.017
-      let p=[[0,base+2]]
-      for(let i=0;i<=40;i++){
-        let u=i/40
-        p.push([u*W,base-H*(.024+rand(j*60+i)*.088)*(1-abs(u-cfg.sun)*.3)*min(1,abs(u-cfg.sun)*6)])
-      }
-      poly(['#eb927a','#c56d79','#945374'][j],...p,[W,base+2])
-    }
-    if(!fly)for(let i=0;i<235;i++){
-      let t=(rand(i)+z*.0007)%1
-      rect(i%3?'#ffdaa888':'#fff6b4',sx+(rand(i+44)-.5)*(.08+t*.39)*W,
-        horizon+H*(.04+t*.54),2+rand(i+33)*46,1+t*2)
-    }
-  }
-  const road=t=>14*sin(t/62)+6*sin(t/31)
+  const road=t=>19*sin(t/58)+8*sin(t/28)
   function coast(){
-    const origin=road(z),heading=(road(z+26)-origin)/26+.052*look
+    const origin=road(z),heading=(road(z+29)-origin)/29+.052*look
+    const sunLeft=cfg.sun<.5
     function point(t,l,h=0){
       const d=t-z+8
-      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.5-h)/d]
+      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.35-h)/d]
     }
-    for(let i=Math.floor(z/3)+105;i>=Math.floor(z/3)-2;i--){
-      let a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
-      const strip=(col,l,r)=>poly(col,p(l),q(l),q(r),p(r))
-      c.globalAlpha=min(1,(z+319-a)/130)
-      strip('#be6960',-6.6,18)
-      strip(i%2?'#433950':'#463b52',-5,5)
-      for(let s of [-1,1]){
-        strip('#ffd8ad',4.64*s,4.73*s)
-        strip(i%4<2?'#e06050':'#ffe2b6',4.9*s,5.28*s)
+    const cliff=i=>cfg.relief*(5.5+3.3*sin(i*.27)+1.8*sin(i*.73)+rand(i)*1.6)
+    const shade=gradient(horizon,H,'#ce9182','#695064','#373345','#242436')
+    function palm(a,l,h,n){
+      const p=(w,y)=>point(a,l+w,y),lean=.4+rand(n)*.84
+      poly('#342036',p(-.18,0),p(.16,0),p(lean+.08,h),p(lean-.1,h))
+      poly('#a55744',p(-.18,0),p(-.13,0),p(lean-.075,h),p(lean-.1,h))
+      for(let j=0;j<18;j++){
+        const span=cos(j*2.4)*(1.9+rand(j+n)*1.48),rise=sin(j*2.4)*1.5
+        for(let t=0;t<10;t++){
+          const f=t/10,g=f+.1
+          const leaf=(u,b)=>p(lean+span*u,h+rise*u+4.1*u*(1-u)-1.1*u*u-b)
+          poly(j%3?'#201d32':'#493043',leaf(f,0),leaf(g,0),leaf(g+.03,(1-g)*(.59+rand(j+t)*.42)),leaf(f,.08))
+        }
       }
-      if(i%3===0)strip('#ffcb76',-.075,.075)
-      const cliff=n=>cfg.relief*(4+2.6*sin(n*.21)+rand(n)*1.2)
-      poly(i%2?'#8f4357':'#a44e55',p(6),q(6),q(11,cliff(i+1)),p(11,cliff(i)))
-      poly('#613651',p(11,cliff(i)),q(11,cliff(i+1)),q(46,14),p(46,14))
-      if(i%3===0)poly('#332845',p(-5.9),p(-5.72),p(-5.72,1),p(-5.9,1))
-      poly('#ffd29b',p(-5.9,.7),q(-5.9,.7),q(-5.9,.82),p(-5.9,.82))
-      if(i%9===4 || i%10===3){
-        const l=i%9===4?-6.2:6.6,h=6+rand(i)*3
-        poly('#38223e',p(l-.16),p(l+.16),p(l+.68,h),p(l+.55,h))
-        for(let j=0;j<9;j++){
-          let u=cos(j*2.4)*2.35,d=sin(j*2.4)*1.55
-          poly('#32203e',p(l+.6,h),p(l+.6+u*.55,h+d*.6+.55),p(l+.6+u,h+d-.55),p(l+.6+u*.48,h+d*.42))
+    }
+    for(let i=Math.floor(z/3)+93;i>=Math.floor(z/3)-2;i--){
+      const a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
+      const strip=(col,l,r)=>poly(col,p(l),point(b+.18,l),point(b+.18,r),p(r))
+      const distance=a-z+8
+      c.globalAlpha=clamp((281-distance)/126,0,1)
+      strip('#c5794d',-6.7,19)
+      poly(shade,p(-5.15),q(-5.15),q(5.15),p(5.15));strip(shade,-5.15,5.15)
+      for(const s of [-1,1]){
+        strip('#181a2c33',s*1.45,s*1.94)
+        strip('#181a2c33',s*3.14,s*3.58)
+        strip('#fff2c7',s*4.66,s*4.75)
+        strip('#342839',s*4.94,s*5.2)
+        strip('#f8b043',s*.064,s*.14)
+      }
+      if(distance<80){
+        for(let m=0;m<65;m++){
+          const k=i*143+m,l=rand(k)*10-5,t=a+rand(k+78)*2.97
+          const r=point(t,l),s=point(t+.026+rand(k+3)*.12,l+.007)
+          poly(m%2?'#ffe4ae14':'#100e2621',r,[r[0]+1,r[1]],s)
+        }
+      }
+      // Slabs split into irregular facets and a sunlit shoulder.
+      const hp=cliff(i),hq=cliff(i+1)
+      const toe=n=>5.85+rand(n+57)*1.65
+      const A=p(toe(i)),B=q(toe(i+1)),C=q(11,hq),D=p(11,hp)
+      const M=point(a+3*rand(i+40),7.6+rand(i+92)*2.4,(.29+.4*rand(i+11))*hp)
+      const E=p(17,hp+rand(i+1)*3.4),G=q(17,hq+rand(i+2)*3.4)
+      poly('#9e5346',A,B,C,D)
+      poly('#75414a',D,C,G,E)
+      poly('#452c40',D,C,G)
+      poly('#b86a50',D,G,E)
+      const light=rand(i+5)
+      poly(light>.54?'#df8b56':'#924b45',A,M,D)
+      poly(light>.63?'#7b4345':'#bd714e',M,B,C)
+      poly(hp>hq?'#e99e5d':'#ae6047',D,M,C)
+      poly(light>.46?'#743d40':'#472e3c',A,B,M)
+      if(distance<135){
+        for(let t=0;t<22;t++){
+          const k=i*31+t,l=5.25+rand(k)*1.75,d=a+rand(k+66)*3
+          const h=.13+rand(k+14)*.78
+          poly(['#6c383d','#a4512d','#faac48','#ffe182'][t%4],point(d,l),point(d,l+.17),point(d,l-.19,h))
+          if(t%4===0){
+            for(let j=0;j<4;j++){
+              let r=.11+rand(k+j)*.28
+              let [px,py]=point(d,l+(j-2)*.19,r)
+              let size=F*r/(d-z+8)
+              oval(j%2?'#2c2632':'#563437',px,py,size,size*1.27)
+              oval('#a96436',px-size*.18,py-size*.78,size*.77,size*.47)
+            }
+            
+          }
+        }
+      }
+      if(i%3===0){
+        poly('#322035',p(-5.92),p(-5.72),p(-5.72,1),p(-5.92,1))
+        poly('#fff0bd',p(-5.92,.82),p(-5.72,.82),p(-5.72,1),p(-5.92,1))
+        if(sunLeft)poly('#27183565',p(-5.7),p(-5.9),point(a-1.6,-3.2),point(a-1.6,-2.9))
+      }
+      poly('#48384a',p(-5.85,.46),q(-5.85,.46),q(-5.85,.76),p(-5.85,.76))
+      poly('#ffe6a5',p(-5.85,.76),q(-5.85,.76),q(-5.85,.83),p(-5.85,.83))
+      if(i%13===6 || i%17===9){
+        const l=i%13===6?-6.3:6.2,h=6.5+rand(i)*3.4
+        if(l<0 && sunLeft)poly('#20172c70',p(l),p(l+.39),point(a-6,5.1),point(a-6,4.35))
+        palm(a,l,h,i)
+      }
+      if(i%12===4){
+        const pole=(l,h)=>point(a,6.2+l,h)
+        poly('#332236',pole(-.115,0),pole(.115,0),pole(.085,8),pole(-.085,8))
+        poly('#362235',pole(-1.1,7.4),pole(1.1,7.4),pole(1.1,7.55),pole(-1.1,7.55))
+        for(const side of [-.91,.91]){
+          c.strokeStyle='#301c32';c.lineWidth=1;c.beginPath()
+          for(let t=0;t<=16;t++){
+            const u=t/16
+            c.lineTo(...point(a+36*u,6.2+side,7.6-4*u*(1-u)))
+          }
+          c.stroke()
         }
       }
     }
     c.globalAlpha=1
+    const sx=W*cfg.sun
+    const light=c.createRadialGradient(sx,horizon-H*.087,0,sx,horizon-H*.087,H*.52)
+    light.addColorStop(0,'#ffdc90a8');light.addColorStop(1,'#ff9d3800')
+    c.globalCompositeOperation='screen';rect(light,0,0,W,H);c.globalCompositeOperation='source-over'
   }
   function clouds(){
-    for(let i=Math.floor(z/10)+70;i>=Math.floor(z/10);i--){
-      const d=i*10-z+18, k=F/d
-      c.globalAlpha=min(1,(720-d)/430)
-      for(let j=Math.round(camera/49)-4;j<=Math.round(camera/49)+4;j++){
-        let n=i*23+j, cx=W/2-F*look*.096+(j*49+rand(n)*26-camera)*k,
-            cy=horizon+(y-45*rand(n+90))*k
-        if(cx<-45*k||cx>W+45*k||cy>H+35*k)continue
-        for(let t=0;t<6;t++){
-          let r=(7+rand(n*7+t)*12)*k,b=cy-r*.55
-          oval(gradient(b-r,b+r,'#fff8cf','#ffd7ad','#c88aa4','#83619b'),cx+(t-3)*7*k,b,r*1.25,r)
-        }
+    for(let i=Math.floor(z/32)+35;i>=Math.floor(z/32)-1;i--){
+      const d=i*32-z+44
+      if(d<12)continue
+      const k=F/d
+      c.globalAlpha=min(1,(1170-d)/640)*min(1,(d-12)/32)
+      for(let j=Math.round(camera/86)-9;j<=Math.round(camera/86)+9;j++){
+        const n=i*47+j, cx=W/2-F*look*.096+(j*86+rand(n)*62-camera)*k
+        const cy=horizon+(y-32*rand(n+90))*k
+        const w=(96+rand(n+32)*98)*k
+        if(cx<-w||cx>W+w||cy>H+w*.41)continue
+        c.drawImage(air.clouds[Math.floor(rand(n+17)*air.clouds.length)],cx-w*.5,cy-w*.32,w,w*.52)
       }
     }
     c.globalAlpha=1
   }
   function vehicle(){
-    c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*.756)
+    c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*(fly?.63:.731))
     let s=min(W,H*1.65)*cfg.scale/200
     c.scale(s,s)
-    if(!fly)oval('#201628aa',0,39,110,16)
+    if(!fly){
+      oval('#0b0c1dd9',0,52,107,16)
+      oval('#100f20a8',0,49,92,10)
+    }
     if(fly){
       c.shadowColor='#261439de'
       c.shadowBlur=2.5
@@ -167,12 +218,15 @@ function createGame(canvas, cfg) {
   }
   function draw(show=true){
     W=canvas.width;H=canvas.height;F=min(W*.87,H*1.12);horizon=H*.425
-    sky();fly?clouds():coast();if(show)vehicle()
+    air.sky(c,W,H,horizon)
+    fly?clouds():coast()
+    if(show)vehicle()
+    air.finish(c,W,H)
     const pad=min(32,W*.05)
     c.save();c.fillStyle='#fff8df';c.shadowColor='#24152e';c.shadowBlur=6
-    c.font='bold 12px sans-serif';c.fillText(fly?'02   /   CLOUDLINE':'01   /   PACIFIC',pad,35)
-    c.font='italic bold '+min(32,W/19)+'px sans-serif'
-    c.fillText(cfg.title,pad,70)
+    c.font='bold 12px sans-serif';c.fillStyle='#ffdb9a';c.fillText(fly?'02    /    CLOUDLINE':'01    /    PACIFIC',pad,32);c.fillStyle='#fff8df'
+    c.font='bold '+min(23,W/22)+'px sans-serif'
+    c.fillText(cfg.title.toUpperCase(),pad,61)
     c.textAlign='right';c.font='bold 23px monospace'
     c.fillText(Math.round(v*3.6)+' km/h',W-pad,40)
     c.font='bold 14px monospace';c.fillText(fly?'ALT '+Math.round(y)+' m':(z/1000).toFixed(2)+' km',W-pad,64)
