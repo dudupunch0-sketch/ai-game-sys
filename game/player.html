@@ -1,0 +1,43 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Golden Hour</title>
+<style>
+body{margin:0;background:#292239;color:ivory;touch-action:none;user-select:none;font:600 13px sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+nav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;gap:5px}
+button{color:inherit;font:bold 18px sans-serif;background:#23183299;border:1px solid #fff7;border-radius:15px;min-width:40px;height:48px;flex:1;max-width:62px;touch-action:none}
+button:active{background:#f96}
+span{margin:auto;text-shadow:0 1px 4px black}
+@media(max-width:700px),(pointer:coarse){span{font-size:0}nav{left:2%;right:2%;gap:2px}button{min-width:0}}
+</style>
+<canvas></canvas><nav></nav>
+<script>
+/*SCENE*/
+const config=/*CONFIG*/
+const surface=document.querySelector('canvas'), game=createGame(surface,config)
+document.title=config.title
+function resize(){
+  surface.width=innerWidth;surface.height=innerHeight;game.draw()
+}
+addEventListener('resize',resize);resize()
+function input(k,on){game.key(k.length===1?k.toLowerCase():k,on)}
+addEventListener('keydown',e=>input(e.key,true))
+addEventListener('keyup',e=>input(e.key,false))
+const nav=document.querySelector('nav'), flight=config.mode==='flight'
+for(const [k,s] of [['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]){
+ const b=document.createElement(k?'button':'span');b.textContent=s;nav.append(b)
+ if(k){
+   b.setAttribute('aria-label',k)
+   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);input(k,true)}
+   b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>input(k,false)
+   addEventListener('blur',()=>input(k,false))
+ }
+}
+let previous=performance.now()
+function frame(t){
+  game.tick(Math.min(.05,(t-previous)/1000));previous=t
+  game.draw();requestAnimationFrame(frame)
+}
+if(location.hash!=='#test')requestAnimationFrame(frame)
+</script></html>

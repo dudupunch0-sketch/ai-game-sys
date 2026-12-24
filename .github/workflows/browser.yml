@@ -1,0 +1,29 @@
+name: Browser replay
+on:
+  push:
+    branches: [builder/webgl-loop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install pillow playwright
+          python -m playwright install --with-deps chromium
+      - run: python -m builder run --spec examples/sunset-drive/spec.json
+      - if: always()
+        run: python -m builder run --spec examples/above-the-clouds/spec.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay
+          path: runs
