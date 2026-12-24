@@ -30,7 +30,9 @@ def frames(out):
             frame = source.convert('RGB')
         if ImageStat.Stat(frame.convert('L')).stddev[0] < 8:
             raise ValueError('blank frame')
-        frame.save(out/(name+'.jpg'), quality=91)
+        ui = out/(name+'-ui.png')
+        with Image.open(ui if ui.exists() else out/(name+'.png')) as capture:
+            capture.convert('RGB').save(out/(name+'.jpg'), quality=91)
         images.append(frame)
         metrics[name] = measure(out, name, frame)
     if ImageChops.difference(*images[:2]).getbbox() is None:

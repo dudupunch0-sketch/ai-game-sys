@@ -8,6 +8,8 @@ permissions:
 jobs:
   replay:
     runs-on: ubuntu-latest
+    env:
+      REQUIRE_WEBGL: '1'
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4

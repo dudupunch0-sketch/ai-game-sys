@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(out, config):
-    scene = (ROOT/'game/scene.js').read_text()
+    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','scene.js'))
     template = (ROOT/'game/player.html').read_text()
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))
@@ -28,10 +29,18 @@ def browser(data):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         page.goto('https://game.invalid/#test')
+        renderer = page.evaluate('game.renderer')
+        Path('renderer.json').write_text(json.dumps({'vehicle':renderer}))
+        if data.get('require_webgl') and renderer != 'webgl2':
+            raise RuntimeError('WebGL 2 unavailable')
         def capture(name):
             for show, suffix in [(False,'-background'), (True,'')]:
-                page.evaluate('show => game.draw(show)', show)
-                page.screenshot(path=name+suffix+'.png', animations='disabled')
+                png = page.evaluate('''show => {
+                    game.draw(show)
+                    return surface.toDataURL('image/png').split(',')[1]
+                }''', show)
+                Path(name+suffix+'.png').write_bytes(base64.b64decode(png,validate=True))
+            page.screenshot(path=name+'-ui.png', animations='disabled')
         states = [page.evaluate('game.state()')]
         for i, step in enumerate(data['steps']):
             for k in step['keys']:
@@ -75,7 +84,8 @@ def execute(out, config, steps, engine):
     run(['node','--check'], script, 'build.log')
     argv = (['node',str(ROOT/'builder/render.cjs')] if engine=='node'
             else [sys.executable,str(Path(__file__).resolve())])
-    return json.loads(run(argv,json.dumps(dict(config=config,steps=steps)), 'test.log'))
+    return json.loads(run(argv,json.dumps(dict(config=config,steps=steps,
+                                require_webgl=os.getenv('REQUIRE_WEBGL')=='1')), 'test.log'))
 
 
 if __name__ == '__main__':

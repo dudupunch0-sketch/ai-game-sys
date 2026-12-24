@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from builder.critic import measure
+from builder.critic import measure, frames
 from builder.planner import generate, plan, validate
 
 
@@ -62,3 +62,14 @@ class MaskTests(unittest.TestCase):
         ImageDraw.Draw(frame).rectangle((0,20,49,60),fill='blue')
         with self.assertRaisesRegex(ValueError,'clipped'):
             measure(self.root,'start',frame)
+
+    def test_touch_feedback_is_not_subject(self):
+        for i,name in enumerate(('start','move','mobile')):
+            bg = self.bg.copy()
+            ImageDraw.Draw(bg).rectangle((0,0,199,40),fill='navy')
+            bg.save(self.root/(name+'-background.png'))
+            ImageDraw.Draw(bg).rectangle((80+i,90,119+i,110),fill='white')
+            bg.save(self.root/(name+'.png'))
+            ImageDraw.Draw(bg).rectangle((5,130,30,145),fill='yellow')
+            bg.save(self.root/(name+'-ui.png'))
+        self.assertEqual(frames(self.root)['mobile']['box'],(82,90,122,111))

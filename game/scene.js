@@ -2,6 +2,8 @@
 function createGame(canvas, cfg) {
   const c=canvas.getContext('2d'), {sin,cos,PI,abs,min,max}=Math
   const fly=cfg.mode==='flight', keys=new Set()
+  const renderMesh=typeof createVehicleRenderer==='function'
+    ?createVehicleRenderer(fly,cfg.paint||'#ff3529'):null
   let x,y,z,v,bank,camera,W,H,horizon,F
   function reset(){x=z=bank=camera=0;y=fly?80:0;v=18;keys.clear()}
   reset()
@@ -120,7 +122,10 @@ function createGame(canvas, cfg) {
   function vehicle(){
     c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*.756)
     let s=min(W,H*1.65)*cfg.scale/200
-    c.scale(s,s);c.rotate(bank*(fly?.39:.044))
+    c.scale(s,s)
+    if(!fly)oval('#201628aa',0,39,110,16)
+    if(renderMesh && renderMesh(c,bank)){c.restore();return}
+    c.rotate(bank*(fly?.39:.044))
     const red=cfg.paint||'#ff3529',dark='#221f39',gold='#ffcb72'
     if(fly){
       poly('#aa3748',[-100,-8],[-96,-17],[0,-9],[96,-17],[100,-8],[0,14])
@@ -133,7 +138,6 @@ function createGame(canvas, cfg) {
       poly(red,[-36,16],[0,8],[36,16],[33,20],[-33,20])
       poly('#ffe7ac',[-4,17],[-2,-12],[2,-12],[4,17])
     }else{
-      oval('#201628aa',0,35,115,17)
       for(let i of [-1,1])rect('#16152a',i*76-16,5,32,39)
       poly(red,[-95,-7],[-62,-46],[62,-46],[95,-7])
       poly(gradient(-42,-10,'#241e3e','#814459'),[-77,-12],[-55,-42],[55,-42],[77,-12])
@@ -158,6 +162,6 @@ function createGame(canvas, cfg) {
     c.font='bold 14px monospace';c.fillText(fly?'ALT '+Math.round(y)+' m':(z/1000).toFixed(2)+' km',W-pad,64)
     c.restore()
   }
-  return {key,tick,state,draw}
+  return {key,tick,state,draw,renderer:renderMesh?'webgl2':'canvas'}
 }
 if(typeof module!=='undefined')module.exports={createGame}
