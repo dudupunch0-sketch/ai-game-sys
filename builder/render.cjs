@@ -10,8 +10,11 @@ for(const {keys,frames} of steps){
   keys.forEach(k=>game.key(k,false))
   states.push(game.state())
   if(states.length<=3){
-    game.draw()
-    fs.writeFileSync(states.length===2?'start.png':'move.png',canvas.toBuffer('image/png'))
+    const name=states.length===2?'start':'move'
+    for (const show of [false,true]){
+      game.draw(show)
+      fs.writeFileSync(name+(show?'.png':'-background.png'),canvas.toBuffer('image/png'))
+    }
   }
 }
 console.log(JSON.stringify(states))

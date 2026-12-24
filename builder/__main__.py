@@ -5,31 +5,13 @@ import tempfile
 import operator
 import math
 from .vision import review
-from PIL import Image, ImageStat, ImageChops
+from .planner import plan, generate
+from .critic import frames
 from .runtime import execute
 
 
 def save(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2)+'\n')
-
-
-def plan(spec):
-    intent = spec['intent']
-    modes = [mode for mode, terms in [('flight',['비행','날며','flight']),
-             ('drive',['드라이빙','도로','drive'])] if any(t in intent.lower() for t in terms)]
-    if len(modes)!=1:
-        raise ValueError('unsupported or ambiguous intent')
-    steps = spec['steps']
-    if not 2 <= len(steps) <= 20 or not any(s['checks'] for s in steps):
-        raise ValueError('missing test steps')
-    for i,s in enumerate(steps,1):
-        if not 0<=s['frames']<=3600 or any(not 0<=r<i for _,_,r in s['checks']):
-            raise ValueError('invalid replay')
-    lo, hi = spec['subject']
-    if not .05<=lo<hi<=.55:
-        raise ValueError('invalid framing')
-    return dict(goal=intent,mode=modes[0],tasks=['assemble','replay','inspect','revise'],
-                criteria=spec)
 
 
 def inspect(out, states, spec):
@@ -41,25 +23,13 @@ def inspect(out, states, spec):
             a,b = states[i][field],states[ref][field]
             if not math.isfinite(a) or not {'>':operator.gt,'<':operator.lt,'=':operator.eq}[op](a,b):
                 failures.append([i,field,op,ref])
-    frames = []
-    for name in ('start','move'):
-        im = Image.open(out/(name+'.png')).convert('RGB')
-        if ImageStat.Stat(im.convert('L')).stddev[0]<8:
-            raise ValueError('blank frame')
-        im.save(out/(name+'.jpg'),quality=91)
-        frames.append(im)
-    if ImageChops.difference(*frames).getbbox() is None:
-        failures.append('frozen')
-    # Detect vermilion paint in the central lower part of the actual frame.
-    im=frames[0]
-    band=im.crop((im.width//4,int(im.height*.65),im.width*3//4,int(im.height*.83)))
-    xs=[i%band.width for i,(r,g,b) in enumerate(band.get_flattened_data() if hasattr(band,"get_flattened_data") else band.getdata()) if r>245 and g<65 and b<55]
-    if not xs:
-        raise ValueError('subject absent')
-    width=(max(xs)-min(xs)+1)/min(im.width,im.height*1.65)
-    lo,hi=spec['subject']
-    return dict(failures=failures,width=width,framed=lo<=width<=hi,
-                review=spec['visual'],method='pixel + state',states=states)
+    measurements = frames(out)
+    width = measurements['start']['width']
+    lo, hi = spec['subject']
+    framed = all(lo <= measurements[k]['width'] <= hi
+                 for k in measurements if k != 'move')
+    return dict(failures=failures, width=width, framed=framed, measurements=measurements,
+                review=spec['visual'], method='paired frame mask + state', states=states)
 
 
 class Rules:
@@ -81,7 +51,7 @@ def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute, v
             p=plan(spec)
             save(out/'plan.json',p)
             if config is None:
-                config=dict(mode=p['mode'],title=spec['title'],scale=spec['scale'],seed=spec['seed'],sun=.36,relief=1)
+                config=dict(mode=p['mode'],title=spec['title'],scale=spec['scale'],seed=spec['seed'],paint=spec.get('paint','#ff3529'),sun=.36,relief=1)
                 config.update({k:v for k,v in spec.get('composition',{}).items()
                                if k in ('sun','relief')})
             save(out/'config.json',config)
@@ -143,15 +113,28 @@ def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute, v
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('action',choices=['run'])
-    parser.add_argument('--spec',type=Path,required=True)
+    parser.add_argument('action',choices=['run','plan'])
+    source=parser.add_mutually_exclusive_group(required=True)
+    source.add_argument('--spec',type=Path)
+    source.add_argument('--intent')
     parser.add_argument('--engine',choices=['node','browser'],default='browser')
     parser.add_argument('--limit',type=int,choices=range(1,11),default=3)
     parser.add_argument('--vision',action='store_true')
     parser.add_argument('--budget',type=int,default=0,help='maximum vision calls')
     args=parser.parse_args()
     Path('runs').mkdir(exist_ok=True)
-    root=Path(tempfile.mkdtemp(prefix=args.spec.parent.name+'-',dir='runs'))
-    result=loop(json.loads(args.spec.read_text()),root,args.engine,args.limit,args.budget,vision=args.vision)
+    root=Path(tempfile.mkdtemp(prefix='game-',dir='runs'))
+    try:
+        spec=generate(args.intent) if args.intent is not None else json.loads(args.spec.read_text(encoding='utf-8'))
+        proposal=plan(spec)
+    except (OSError,ValueError,TypeError,AttributeError,KeyError,OverflowError) as exc:
+        save(root/'state.json',dict(decision='review',reason=str(exc),selected=None))
+        parser.error(f'{root}: {exc}')
+    save(root/'spec.json',spec)
+    if args.action=='plan':
+        save(root/'plan.json',proposal)
+        print(root/'spec.json')
+        raise SystemExit(0)
+    result=loop(spec,root,args.engine,args.limit,args.budget,vision=args.vision)
     print(root,result)
     raise SystemExit(result['decision']!='pass')

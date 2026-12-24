@@ -33,3 +33,8 @@
 
 ## 개발 방식 변경
 사용자 요청에 따라 PR 승인 없이 main에 직접 반영한다. main에 푸시할 때마다 단위 테스트와 두 게임의 Chromium 재생 검사를 실행한다. 검증 결과는 각 커밋의 [Actions 기록](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml?query=branch%3Amain)에서 확인할 수 있다.
+
+## 명세 생성과 객체 측정
+- 한국어 목표에서 명세를 생성하는 plan 및 run --intent 경로를 추가했다. 예제별 adapter.json으로 키워드와 모드를 분리했다. 지원하지 않는 목표와 모호한 조합은 review로 중단한다.
+- 도색 검사 대신 동일한 시점의 배경과 전체 프레임의 차이로 마스크를 만든다. 가로와 세로에서 정지 폭을 확인하고 이동 중 잘림도 검사한다. 예전 도색 폭과 새 실루엣 폭은 직접 비교하지 않는다.
+- Node로 파란 차와 흰 비행기를 실행하고 마스크를 확인했다. 두 경우 모두 자동 보정 후 통과했다. Chromium CI에도 같은 입력을 추가했다.

@@ -13,6 +13,7 @@ def fixture(out, config, steps, engine):
         im=Image.new('RGB',(200,150),'navy')
         draw=ImageDraw.Draw(im)
         draw.rectangle((0,0,200,60+i),fill='white')
+        im.save(out/(name+'-background.png'))
         width=int(config['scale']*200)
         draw.rectangle((80,100,79+width,115),fill='red')
         im.save(out/(name+'.png'))

@@ -121,7 +121,7 @@ function createGame(canvas, cfg) {
     c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*.756)
     let s=min(W,H*1.65)*cfg.scale/200
     c.scale(s,s);c.rotate(bank*(fly?.39:.044))
-    const red='#ff3529',dark='#221f39',gold='#ffcb72'
+    const red=cfg.paint||'#ff3529',dark='#221f39',gold='#ffcb72'
     if(fly){
       poly('#aa3748',[-100,-8],[-96,-17],[0,-9],[96,-17],[100,-8],[0,14])
       poly(gold,[-98,-16],[0,-21],[98,-16],[82,-9],[0,1],[-82,-9])
@@ -135,7 +135,7 @@ function createGame(canvas, cfg) {
     }else{
       oval('#201628aa',0,35,115,17)
       for(let i of [-1,1])rect('#16152a',i*76-16,5,32,39)
-      poly('#e34b3d',[-95,-7],[-62,-46],[62,-46],[95,-7])
+      poly(red,[-95,-7],[-62,-46],[62,-46],[95,-7])
       poly(gradient(-42,-10,'#241e3e','#814459'),[-77,-12],[-55,-42],[55,-42],[77,-12])
       poly(red,[-100,0],[-80,-14],[80,-14],[100,0],[96,31],[-96,31])
       rect('#ff9662',-96,-3,192,4);rect(dark,-91,5,182,16)
@@ -145,9 +145,9 @@ function createGame(canvas, cfg) {
     }
     c.restore()
   }
-  function draw(){
+  function draw(show=true){
     W=canvas.width;H=canvas.height;F=min(W*.87,H*1.12);horizon=H*.425
-    sky();fly?clouds():coast();vehicle()
+    sky();fly?clouds():coast();if(show)vehicle()
     const pad=min(32,W*.05)
     c.save();c.fillStyle='#fff8df';c.shadowColor='#24152e';c.shadowBlur=6
     c.font='bold 12px sans-serif';c.fillText(fly?'02   /   CLOUDLINE':'01   /   PACIFIC',pad,35)

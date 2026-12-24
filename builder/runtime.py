@@ -28,6 +28,10 @@ def browser(data):
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
         page.goto('https://game.invalid/#test')
+        def capture(name):
+            for show, suffix in [(False,'-background'), (True,'')]:
+                page.evaluate('show => game.draw(show)', show)
+                page.screenshot(path=name+suffix+'.png', animations='disabled')
         states = [page.evaluate('game.state()')]
         for i, step in enumerate(data['steps']):
             for k in step['keys']:
@@ -39,7 +43,7 @@ def browser(data):
             for k in step['keys']:
                 page.keyboard.up(k)
             if i < 2:
-                page.screenshot(path=['start.png','move.png'][i])
+                capture(['start','move'][i])
         page.set_viewport_size({'width':390,'height':844})
         page.keyboard.down("ArrowRight")
         page.evaluate("game.tick(.1)")
@@ -50,7 +54,7 @@ def browser(data):
         page.evaluate('game.draw()')
         if page.evaluate('document.documentElement.scrollWidth > innerWidth'):
             raise RuntimeError('mobile overflow')
-        page.screenshot(path='mobile.png')
+        capture('mobile')
         browser.close()
     if errors:
         raise RuntimeError(errors)
