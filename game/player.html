@@ -25,7 +25,7 @@ function input(k,on){game.key(k.length===1?k.toLowerCase():k,on)}
 addEventListener('keydown',e=>input(e.key,true))
 addEventListener('keyup',e=>input(e.key,false))
 const nav=document.querySelector('nav'), flight=config.mode==='flight'
-for(const [k,s] of [['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]){
+for(const [k,s] of [['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   Q E 시점 · C 복귀 · R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   Q E 시점 · C 복귀 · R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]){
  const b=document.createElement(k?'button':'span');b.textContent=s;nav.append(b)
  if(k){
    b.setAttribute('aria-label',k)
@@ -34,6 +34,16 @@ for(const [k,s] of [['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',fli
    addEventListener('blur',()=>input(k,false))
  }
 }
+// Drag horizontally to inspect the scene. Release to return to chase view.
+let drag=null
+surface.onpointerdown=e=>{
+  surface.setPointerCapture(e.pointerId)
+  drag=e.clientX
+}
+surface.onpointermove=e=>{
+  if(drag!==null)game.turnView((e.clientX-drag)*2.4/innerWidth)
+}
+surface.onlostpointercapture=()=>{drag=null;game.turnView(0)}
 let previous=performance.now()
 function frame(t){
   game.tick(Math.min(.05,(t-previous)/1000));previous=t

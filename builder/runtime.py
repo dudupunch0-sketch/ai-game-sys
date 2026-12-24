@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(out, config):
-    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','atmosphere.js','scene.js'))
+    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','world.js','atmosphere.js','scene.js'))
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))
@@ -55,6 +55,15 @@ def browser(data):
                 capture(['start','move'][i])
             elif states[-1].get('hits',0)>states[-2].get('hits',0):
                 page.screenshot(path='impact.jpg',quality=92)
+        if renderer == 'webgl2':
+            # Same instant, different camera. Return to the original pose without advancing time.
+            page.mouse.move(480,260)
+            page.mouse.down()
+            page.mouse.move(235,260)
+            page.evaluate('game.draw()')
+            page.screenshot(path='orbit.jpg',quality=93)
+            page.mouse.up()
+            page.evaluate('game.draw()')
         page.set_viewport_size({'width':390,'height':844})
         page.keyboard.down("ArrowRight")
         page.evaluate("game.tick(.1)")
@@ -78,7 +87,7 @@ def execute(out, config, steps, engine):
            if k in os.environ}
     def run(argv, payload, name):
         result = subprocess.run(argv, input=payload, cwd=out, env=env,
-                                text=True, capture_output=True, timeout=35)
+                                text=True, capture_output=True, timeout=65)
         (out/name).write_text(f'exit={result.returncode}\n'+result.stderr+result.stdout)
         if result.returncode or result.stderr.strip():
             raise RuntimeError('see '+name)

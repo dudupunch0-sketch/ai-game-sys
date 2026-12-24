@@ -2,21 +2,24 @@
 function createGame(canvas, cfg) {
   const c=canvas.getContext('2d'), {sin,cos,PI,abs,min,max}=Math
   const fly=cfg.mode==='flight', keys=new Set()
-  const air=(typeof atmosphere==='function'?atmosphere:require('./atmosphere.js'))(canvas,cfg.seed,fly,cfg.sun)
-  const renderMesh=typeof createVehicleRenderer==='function'
-    ?createVehicleRenderer(fly,cfg.paint||'#ff3529',cfg.sun):null
+  const world=typeof createWorld==='function'?createWorld(cfg):null
+  const air=world?null:(typeof atmosphere==='function'?atmosphere:require('./atmosphere.js'))(canvas,cfg.seed,fly,cfg.sun)
+  let orbit=0
+  const turnView=angle=>{orbit=Math.max(-.83,Math.min(.83,angle))}
   let x,y,z,v,bank,camera,W,H,horizon,F,impact,hits,look
-  function reset(){x=z=bank=camera=impact=hits=look=0;y=fly?80:0;v=18;keys.clear()}
+  function reset(){orbit=x=z=bank=camera=impact=hits=look=0;y=fly?80:0;v=18;keys.clear()}
   reset()
   const state=()=>({x,y,z,v,bank,hits})
   function key(k,down){
     if(k==='r' && down)reset()
+    else if(k==='c' && down)turnView(0)
     else if(down)keys.add(k)
     else keys.delete(k)
   }
   const clamp=(n,a,b)=>max(a,min(b,n))
   function tick(dt){
     const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+    turnView(orbit+axis('e','q')*dt*1.6)
     bank+=(axis('ArrowRight','ArrowLeft')-bank)*(1-Math.exp(-6*dt))
     v=clamp(v+dt*(12*clamp(axis('w','s')+(fly?0:axis('ArrowUp','ArrowDown')),-1,1)),0,52)
     if(fly)y=clamp(y+dt*axis('ArrowUp','ArrowDown')*18,25,155)
@@ -201,7 +204,7 @@ function createGame(canvas, cfg) {
       c.shadowBlur=2.5
       c.shadowOffsetY=1.5
     }
-    if(renderMesh && renderMesh(c,bank)){c.restore();return}
+
     c.rotate(bank*(fly?.39:.044))
     const red=cfg.paint||'#ff3529',dark='#221f39',gold='#ffcb72'
     if(fly){
@@ -228,10 +231,13 @@ function createGame(canvas, cfg) {
   }
   function draw(show=true){
     W=canvas.width;H=canvas.height;F=min(W*.87,H*1.12);horizon=H*.425
+    if(world)world(c,{x,y,z,bank,camera,look,orbit},show)
+    else {
     air.sky(c,W,H,horizon)
     fly?clouds():coast()
     if(show)vehicle()
     air.finish(c,W,H)
+    }
     const pad=min(32,W*.05)
     c.save();c.fillStyle='#fff8df';c.shadowColor='#24152e';c.shadowBlur=6
     c.font='bold 12px sans-serif';c.fillStyle='#ffdb9a';c.fillText(fly?'02    /    CLOUDLINE':'01    /    PACIFIC',pad,32);c.fillStyle='#fff8df'
@@ -248,6 +254,6 @@ function createGame(canvas, cfg) {
     }
     c.restore()
   }
-  return {key,tick,state,draw,renderer:renderMesh?'webgl2':'canvas'}
+  return {key,tick,state,draw,turnView,renderer:world?'webgl2':'canvas'}
 }
 if(typeof module!=='undefined')module.exports={createGame}
