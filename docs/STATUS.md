@@ -88,3 +88,5 @@
 | [Babylon.js](https://github.com/BabylonJS/Babylon.js) | 26.8k | [12월 24일](https://github.com/BabylonJS/Babylon.js/commit/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece) | [추적 카메라](https://github.com/BabylonJS/Babylon.js/blob/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece/packages/dev/core/src/Cameras/followCamera.pure.ts)의 목표 위치, 회전 반경, 지연 추적을 살폈다. 도로 접선과 조향 지연으로 카메라를 움직이고 사용자가 회전할 수 있게 했다. |
 
 외부 엔진이나 에셋을 추가하지 않고 WebGL 2로 직접 작성했다. [첫 재생](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51527078527)에서 동일한 순간의 측면 시점을 확인했다. 바다를 더 노출하도록 초반 커브를 바꾸고, 그림자를 노면에 밀착시키고, 구름층을 낮춰 산의 사면을 드러냈다. 시뮬레이션 정지 중 카메라를 돌리는 미리보기 검증을 추가했다.
+
+[시점 회전 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51527486150)으로 카메라가 움직여도 게임 상태가 그대로임을 확인했다. 좌측 산이 해안선을 가리고 구름과 산의 경계가 거칠게 보였다. 해상 능선의 간격을 벌리고 구름 샘플링 위치의 무작위 변화를 줄였다. 로컬에서 메시 유한값과 청크 경계 테스트를 포함한 22건이 통과했다.

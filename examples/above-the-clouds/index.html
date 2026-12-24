@@ -173,13 +173,13 @@ function landscape(seed,flight,chunk,lane,relief){
       const n=i*43+j
       // Keep a navigable central valley. Summits remain below the flight path.
       const x=j*143+sin(i*1.6)*43
-      const height= j===0?53:133+rand(n+11)*69
+      const height= j===0?53:110+rand(n+11)*85
       peak(x,i*135+rand(n+8)*62,131+rand(n)*80,height,n)
     }
     return new Float32Array(data)
   }
   for(let i=chunk-1;i<chunk+8;i++){
-    peak(-115-rand(i+55)*142,i*104,88+rand(i)*68,44+rand(i+3)*26,i)
+    if(i%3===2)peak(-225-rand(i+55)*90,i*104,70+rand(i)*48,37+rand(i+3)*13,i)
     peak(131,i*104,113,74+rand(i+72)*43,i+9)
   }
   const start=chunk*104-48
@@ -316,7 +316,7 @@ function createWorld(cfg){
         float farD=min(1320.,(eye.y-45.)/down);
         vec4 fog=vec4(0.);
         float stepD=max(1.,(farD-nearD)/32.);
-        float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        float jitter=.5+.09*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
         bool found=false;
         for(int i=0;i<32;i++){
           float d=nearD+(float(i)+jitter)*stepD;
@@ -324,7 +324,7 @@ function createWorld(cfg){
           vec3 p=eye+ray*d;
           vec3 q=p*vec3(.017,.024,.017);
           float n=billow(q);
-          float density=n-.31-abs(p.y-80.)*.009;
+          float density=n-.31-abs(p.y-92.)*.009;
           if(density<.0)continue;
           float highlight=clamp((n-noise3(q+light*.47))*.86+.49+(p.y-90.)*.011,0.,1.);
           vec3 col=mix(vec3(.34,.29,.54),vec3(1.,.69,.52),smoothstep(.0,.72,highlight));
@@ -456,15 +456,15 @@ function createWorld(cfg){
     const height=flight?y+145:routeY(z)+.55
     const target=[(flight?0:routeX(z))+x,height,z]
     const lag=max(-size,min(size,(camera-x)*.56))
-    const pitch=atan((flight?.135:.094)*H/focal)
-    const lift=distance*(flight?.245:.32)
+    const pitch=atan((flight?.098:.094)*H/focal)
+    const lift=distance*(flight?.225:.32)
     const eye=[target[0]-sin(a)*distance+lag,height+lift,z-cos(a)*distance]
     if(!flight)eye[0]=Math.max(routeX(eye[2])-5.45,Math.min(routeX(eye[2])+5.45,eye[0]))
     const aim=flight?a:Math.atan2(target[0]-eye[0]+lag, target[2]-eye[2])
     const ca=cos(aim),sa=sin(aim),cp=cos(pitch),sp=sin(pitch)
     const view=[ca,sa*sp,sa*cp,0,cp,-sp,-sa,ca*sp,ca*cp]
     const az=(flight?0:routeAngle(0))+atan((cfg.sun-.5)*1.54)
-    const elev=flight?.138:.088
+    const elev=flight?.114:.088
     const light=[sin(az)*cos(elev),sin(elev),cos(az)*cos(elev)]
     function use(pass){
       gl.useProgram(pass.program)

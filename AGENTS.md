@@ -5,6 +5,9 @@
 
 사용자가 선호한다고 명시한 게임 후보는 Sunset Drive와 Above the Clouds 두 가지다. 둘을 같은 개발 시스템의 검증 과제로 활용하자. 순서는 Sunset Drive로 시작해 Above the Clouds로 재사용성을 검증하는 것을 권장하나 사용자가 순서를 확정한 것은 아니다.
 
+## 그래픽 참고 프로젝트
+새로운 그래픽 구현을 참고할 때 GitHub 스타 3,000개 이상인 프로젝트를 사용하고, 최근 약 두 달 이내에 코드 변경이 있는 저장소를 우선한다. 확인한 별 수, 변경 날짜, 참고한 코드 경로와 적용한 내용을 docs/STATUS.md에 남긴다. 입체감은 정지 화면 외에 같은 시점의 카메라 회전 및 이동 중 프레임으로도 평가한다.
+
 ## 핵심 개발 루프
 User Intent → Planner → Coding Agent → Build/Run → Functional Critic + Visual Critic → Decision → 수정 또는 종료.
 - Planner: 자연어 목표를 명세 및 검증 가능한 수용 기준, 작업 단위로 변환.
