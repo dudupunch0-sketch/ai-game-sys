@@ -2,6 +2,19 @@
 
 한국어 한 문장 또는 테스트 명세를 받아 플레이 가능한 HTML을 조립하고, Chromium에서 같은 입력을 재생한 뒤 화면과 상태를 기준으로 수정하는 빌더다. 주행과 비행 템플릿을 지원한다.
 
+## 그래픽 개선 전후
+
+동일한 시드와 시작 위치에서 촬영한 Chromium 화면이다. 각 버전의 자동 크기 보정이 끝난 상태로 비교했다.
+
+| 기존 버전 | 현재 버전 |
+| --- | --- |
+| ![이전 해안도로](docs/evidence/coast-before.jpg) | ![새로운 해안도로](docs/evidence/sunset-drive-2.jpg) |
+| ![이전 비행](docs/evidence/flight-before.jpg) | ![새로운 비행](docs/evidence/above-the-clouds-2.jpg) |
+
+- [차량·기체 메시와 재질](game/mesh.js)에서 단면을 이어 바퀴, 엔진과 동체를 만들고, 면의 방향과 시선에 따라 유리·금속·도장과 고무에 다른 반사를 적용한다.
+- [하늘과 구름](game/atmosphere.js)은 노이즈로 산과 물결을 만들고, 구름의 높이 차로 빛을 받는 면을 계산한다. 같은 화면 크기에서는 하늘과 구름 이미지를 재사용한다.
+- [장면](game/scene.js)은 시점에 따라 도로와 지형을 투영한다. 먼 야자수의 잎과 노면 입자는 가까워질 때 세부 묘사가 늘어난다.
+
 ## 한 문장으로 실행
 
 아래 재현 절차로 도구를 설치한 뒤 저장소 루트에서 실행한다.
@@ -24,7 +37,7 @@ plan은 실행할 명세와 계획을 runs에 저장한다. run은 명세 생성
 
 가드레일에 부딪히면 속도가 줄고 차가 안쪽으로 튕긴다. R 또는 ↻ 버튼으로 처음부터 다시 시작한다. WebGL 2로 차량과 기체를 그리고 Canvas로 배경을 합성한다. WebGL을 쓸 수 없는 브라우저에서는 평면 도형으로 대체한다.
 
-| Chromium 첫 실행 | 자동 조정 후 |
+| 현재 버전의 보정 전 | 객체 크기 자동 보정 후 |
 | --- | --- |
 | ![주행 전](docs/evidence/sunset-drive-1.jpg) | ![주행 후](docs/evidence/sunset-drive-2.jpg) |
 | ![비행 전](docs/evidence/above-the-clouds-1.jpg) | ![비행 후](docs/evidence/above-the-clouds-2.jpg) |

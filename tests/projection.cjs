@@ -23,6 +23,12 @@ for(const [width,height] of [[960,540],[390,844]]){
   for(let i=0;i<72;i++)g.tick(1/60)
   assert.equal(g.state().hits,1)
   g.draw()
+  g.key('ArrowRight',false)
+  g.key('w',false)
+  g.key('ArrowLeft',true)
+  for(let i=0;i<55;i++)g.tick(1/60)
+  assert.equal(g.state().hits,1)
+  g.draw()
   g.key('r',true)
   for(let i=0;i<220;i++){
     g.tick(1/60)
