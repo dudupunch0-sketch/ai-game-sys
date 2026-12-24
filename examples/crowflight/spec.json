@@ -1,0 +1,18 @@
+{
+  "intent":"까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+  "title":"Crowflight",
+  "seed":37,
+  "scale":0.18,
+  "composition":{"sun":0.32},
+  "visual":"겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+  "subject":[0.28,0.42],
+  "animal":{"view":"chase","cruise":16,"wingHz":3.2,"lift":6,"roll":0.55,"trees":1},
+  "steps":[
+    {"keys":[],"frames":0,"checks":[]},
+    {"keys":["ArrowRight","f"],"frames":43,"checks":[["y",">",0],["x",">",0],["z",">",0],["v",">",0],["beats",">",0]]},
+    {"keys":["ArrowLeft","ArrowDown"],"frames":67,"checks":[["x","<",2],["y","<",2]]},
+    {"keys":["r"],"frames":0,"checks":[["y","=",0],["x","=",0],["z","=",0],["beats","=",0]]},
+    {"keys":[],"frames":240,"checks":[["score",">",0],["y","<",0]]},
+    {"keys":["r"],"frames":0,"checks":[["score","=",0],["v","=",0],["z","=",0]]}
+  ]
+}

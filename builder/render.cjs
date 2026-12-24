@@ -2,7 +2,7 @@
 const fs=require('node:fs'),{createCanvas}=require('@napi-rs/canvas')
 const {config,steps}=JSON.parse(fs.readFileSync(0,'utf8'))
 const canvas=createCanvas(960,540)
-const game=require('../game/scene.js').createGame(canvas,config)
+const game=require(config.mode==='crow'?'../game/crow.js':'../game/scene.js').createGame(canvas,config)
 let states=[game.state()]
 for(const {keys,frames} of steps){
   keys.forEach(k=>game.key(k,true))
@@ -11,10 +11,13 @@ for(const {keys,frames} of steps){
   states.push(game.state())
   if(states.length<=3){
     const name=states.length===2?'start':'move'
+    const restore=game.state().eyes
+    if(restore){game.key('v',true);game.key('v',false)}
     for (const show of [false,true]){
       game.draw(show)
       fs.writeFileSync(name+(show?'.png':'-background.png'),canvas.toBuffer('image/png'))
     }
+    if(restore){game.key('v',true);game.key('v',false)}
   }
 }
 console.log(JSON.stringify(states))

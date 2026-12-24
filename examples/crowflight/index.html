@@ -1,0 +1,680 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Golden Hour</title>
+<style>
+body{margin:0;background:#292239;color:ivory;touch-action:none;user-select:none;font:600 13px sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+nav{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:4%;right:4%;display:flex;align-items:center;gap:5px}
+button{color:inherit;font:bold 18px sans-serif;background:#11172a80;border:1px solid #fff6;border-radius:28px;min-width:40px;height:48px;flex:1;max-width:48px;touch-action:none}
+button:active{background:#f96}
+span{margin:auto;background:#16172799;padding:8px 12px;border-radius:14px;text-shadow:0 1px 4px black}
+@media(max-width:700px),(pointer:coarse){span{font-size:0;padding:0}nav{left:2%;right:2%;gap:2px}button{min-width:0}}
+</style>
+<canvas></canvas><nav></nav>
+<script>
+// Right = +X, up = +Y, road progress = +Z. World units are metres.
+const routeX=t=>-16*Math.sin(t/61)-7*Math.sin(t/26)
+const routeY=t=>2.9*Math.sin(t/45+2)+1.15*Math.cos(t/19)
+const routeAngle=t=>Math.atan((routeX(t+1)-routeX(t-1))*.5)
+function landscape(seed,flight,chunk,lane,relief){
+  const data=[]
+  const {sin,cos,floor,PI}=Math
+  function rand(n){const v=sin(n*127.1+seed)*43758.545;return v-floor(v)}
+  function tri(a,b,c,col,kind=6){
+    const r=(col>>16)/255,g=((col>>8)&255)/255,h=(col&255)/255
+    for(const p of [a,b,c])data.push(...p,r,g,h,kind)
+  }
+  function quad(a,b,c,d,col,kind){tri(a,b,c,col,kind);tri(a,c,d,col,kind)}
+  function tube(a,b,r,s,col,sides=6){
+    const d=b.map((v,i)=>v-a[i]), length=Math.hypot(...d)
+    const h=Math.hypot(d[0],d[2])
+    const u=h?[d[2]/h,0,-d[0]/h]:[1,0,0]
+    const v=[d[1]*u[2]/length,h/length,-d[1]*u[0]/length]
+    let A,B
+    for(let i=0;i<=sides;i++){
+      const t=2*PI*i/sides
+      const n=u.map((x,j)=>x*cos(t)+v[j]*sin(t))
+      const P=a.map((x,j)=>x+r*n[j]),Q=b.map((x,j)=>x+s*n[j])
+      if(i)quad(A,B,Q,P,col)
+      A=P;B=Q
+    }
+  }
+  // Angular ridge rings. Adjacent triangles share vertices, producing continuous slopes.
+  function peak(x,z,r,h,key){
+    let prev
+    for(let ring=0;ring<=6;ring++){
+      const row=[],f=ring/6
+      for(let k=0;k<17;k++){
+        const a=k*2*PI/17
+        const radius=r*Math.pow(1-f,.75)*(.64+rand(key+k)*.48)
+        const y=-39+h*(f+(1-f)*rand(key+ring*37+k)*.24-.19*f*(1-f)*sin(k*3.1+key))
+        row.push([x+cos(a)*radius+f*r*.16,y,z+sin(a)*radius])
+      }
+      if(prev)for(let k=0;k<17;k++){
+        const j=(k+1)%17
+        const col=flight&&ring>4?0xffe6cd:ring<3?0x463f59:0x855677
+        quad(prev[k],prev[j],row[j],row[k],col,8)
+      }
+      prev=row
+    }
+  }
+  if(flight){
+    for(let i=chunk-2;i<chunk+10;i++)for(let j=lane-5;j<=lane+5;j++){
+      const n=i*43+j
+      // Keep a navigable central valley. Summits remain below the flight path.
+      const x=j*143+sin(i*1.6)*43
+      const height= j===0?53:110+rand(n+11)*85
+      peak(x,i*135+rand(n+8)*62,131+rand(n)*80,height,n)
+    }
+    return new Float32Array(data)
+  }
+  for(let i=chunk-1;i<chunk+8;i++){
+    if(i%3===2)peak(-225-rand(i+55)*90,i*104,70+rand(i)*48,37+rand(i+3)*13,i)
+    peak(131,i*104,113,74+rand(i+72)*43,i+9)
+  }
+  const start=chunk*104-48
+  for(let t=start;t<start+480;t+=2){
+    const at=(z,x,y)=>[routeX(z)+x,routeY(z)+y,z]
+    const a=(x,y=0)=>at(t,x,y),b=(x,y=0)=>at(t+2,x,y)
+    function band(x1,x2,y,col,kind){
+      quad(a(x1,y),b(x1,y),b(x2,y),a(x2,y),col,kind)
+    }
+    band(-5.3,5.3,0,0x534f5b,7)
+    for(const s of [-1,1]){
+      band(s*.06,s*.145,.015,0xffc15e)
+      band(s*4.63,s*4.74,.014,0xffebc6)
+      band(s*5.3,s*6.8,-.01,0xba774a)
+      band(s*5.02,s*5.25,.012,0x302d3a)
+      if(t%6===0){
+        tube(a(s*5.76),a(s*5.76,1),.087,.087,0x413745,4)
+        tube(a(s*5.76,.83),a(s*5.76,1.01),.093,.093,0xffc059,4)
+      }
+      if(s<0 || cos(t/29)>.27)
+        tube(a(s*5.8,.7),b(s*5.8,.7),.107,.107,0xd6c4ae,5)
+    }
+    quad(a(-6.8),b(-6.8),b(-18,-25),a(-18,-25),0x854d44)
+    function profile(z){
+      const rise=relief*(8+4*sin(z/13)+2.7*cos(z/7))
+      return [[6.8,0],[8.4+rand(z)*2,1+rand(z+53)*3],
+              [13+rand(z+72)*2,rise*.65],[22,rise+rand(z+14)*3],[52,rise+11]]
+             .map(([x,y])=>at(z,x,y))
+    }
+    const near=profile(t),far=profile(t+2)
+    for(let i=0;i<4;i++){
+      const col=[0x9c5941,0xcb794b,0xde955c,0xbc6947][i]
+      quad(near[i],far[i],far[i+1],near[i+1],col)
+    }
+    if(t>start+238)continue
+    // Irregular shoulder plants and reflector posts.
+    for(let j=0;j<7;j++){
+      const n=t*31+j,l=5.95+rand(n)*1.2,z=t+rand(n+51)*2
+      const h=.18+rand(n+36)*.7
+      tri(at(z,l-.2,0),at(z,l+.16,0),at(z,l-.26,h),j%2?0xffbe50:0x98412e)
+      tri(at(z-.2,l,0),at(z+.16,l,0),at(z,l+.16,h),0xe89534)
+    }
+    if(t%32===16 || t%42===0){
+      const x=t%32===16?-6.45:6.57,h=6.8+rand(t)*3.3
+      tube(a(x),a(x+.54,h),.23,.11,0x573432)
+      // The low sun projects long shadows onto the road.
+      if(x<0)quad(a(-5.29,.027),a(-4.94,.027),at(t-5,5.23,.03),at(t-5.56,5.23,.03),0x312b40,9)
+      for(let j=0;j<18;j++){
+        const ang=j*2.4,span=2+rand(j+t)*1.66,rise=sin(j*1.91)*1.12
+        function leaf(f,side){
+          const w=side*.39*sin(f*PI)
+          return at(t+sin(ang)*f*span+cos(ang)*w,x+.54+cos(ang)*f*span-sin(ang)*w,
+                    h+4.4*f*(1-f)+rise*f-1.52*f*f-Math.abs(w)*.75)
+        }
+        for(let k=0;k<5;k++)for(const side of [-1,1])
+          quad(leaf(k/5,0),leaf(k/5,side),leaf((k+1)/5,side),leaf((k+1)/5,0),
+               side===1?0x2d3237:0x4c4931)
+      }
+    }
+    if(t%36===8){
+      tube(a(6.28),a(6.28,8.5),.16,.086,0x422733)
+      tube(a(5.13,8),a(7.43,8),.087,.087,0x422733)
+      for(const x of [5.31,7.2]){
+        const p=a(x,8.1),q=at(t+36,x,8.1)
+        const wire=u=>p.map((v,k)=>v+(q[k]-v)*u-(k===1?4*u*(1-u):0))
+        for(let j=0;j<8;j++)tube(wire(j/8),wire((j+1)/8),.025,.025,0x251c2e,3)
+      }
+    }
+  }
+  return new Float32Array(data)
+}
+
+// A single camera and depth attachment for scenery, vehicle and cloud layer.
+function createWorld(cfg){
+  if(typeof document==='undefined')return null
+  const layer=document.createElement('canvas')
+  const gl=layer.getContext('webgl2',{alpha:false,antialias:true})
+  if(!gl)return null
+  const flight=cfg.mode==='flight',bird=cfg.mode==='crow'
+  const common=`
+    precision highp float;
+    uniform mat3 view;
+    uniform vec3 eye,light;
+    uniform vec3 car;
+    uniform float heading;
+    uniform vec2 lens;
+    uniform highp sampler3D field;
+    uniform float clockZ;
+    float noise3(vec3 p){return texture(field,p/48.).r;}
+    float clipZ(float d){return 1.0001*d-.2;}
+  `
+  function link(v,f){
+    const program=gl.createProgram()
+    for(const [stage,source] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){
+      const sh=gl.createShader(stage)
+      gl.shaderSource(sh,'#version 300 es\n'+common+source)
+      gl.compileShader(sh)
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh))
+      gl.attachShader(program,sh);gl.deleteShader(sh)
+    }
+    gl.linkProgram(program)
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+    const uniforms={}
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion'])
+      uniforms[name]=gl.getUniformLocation(program,name)
+    return {program,uniforms}
+  }
+  const sky=link(`
+    out vec2 uv;
+    void main(){
+      uv=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+      gl_Position=vec4(uv,0.,1.);
+    }`,`
+    in vec2 uv;
+    out vec4 rgba;
+    float billow(vec3 p){
+      return noise3(p)*.56+noise3(p*2.12)*.27+noise3(p*4.36)*.12+noise3(p*9.)*.05;
+    }
+    void main(){
+      vec3 ray=normalize(transpose(view)*vec3(uv/lens,1.));
+      float day=max(ray.y,0.);
+      float sun=length(ray-light);
+      vec3 c=mix(vec3(1.,.62,.39),vec3(.13,.25,.49),smoothstep(0.,.58,day));
+      float wisp=billow(vec3(ray.xz*6.,ray.y*39.));
+      c+=vec3(.45,.24,.18)*smoothstep(.56,.79,wisp)*smoothstep(.03,.24,day);
+      c+=vec3(1.,.62,.20)*exp(-sun*5.5)+vec3(1.,.88,.52)*exp(-sun*16.);
+      c=mix(c,vec3(1.,1.,.91),1.-smoothstep(.048,.051,sun));
+      gl_FragDepth=.999999;
+      ${flight?`
+      if(ray.y<.03){
+        // Intersect a bounded cloud deck, then integrate density in world space.
+        float down=max(.001,-ray.y);
+        float nearD=max(0.,(eye.y-139.)/down);
+        float farD=min(1320.,(eye.y-45.)/down);
+        vec4 fog=vec4(0.);
+        float stepD=max(1.,(farD-nearD)/32.);
+        float jitter=.5+.09*(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5);
+        bool found=false;
+        for(int i=0;i<32;i++){
+          float d=nearD+(float(i)+jitter)*stepD;
+          if(d>=farD || fog.a>.987)break;
+          vec3 p=eye+ray*d;
+          vec3 q=p*vec3(.017,.024,.017);
+          float n=billow(q);
+          float density=n-.31-abs(p.y-92.)*.009;
+          if(density<.0)continue;
+          float highlight=clamp((n-noise3(q+light*.47))*.86+.49+(p.y-90.)*.011,0.,1.);
+          vec3 col=mix(vec3(.34,.29,.54),vec3(1.,.69,.52),smoothstep(.0,.72,highlight));
+          col=mix(col,vec3(1.,.97,.78),smoothstep(.61,1.,highlight));
+          col=mix(col,vec3(1.,.73,.55),smoothstep(280.,1200.,d)*.68);
+          float a=1.-exp(-density*stepD*.57);
+          fog+=(1.-fog.a)*vec4(col*a,a);
+          if(!found && fog.a>.49){
+            float depth=d*(view*ray).z;
+            gl_FragDepth=min(.99999,.5+.5*clipZ(depth)/depth);
+            found=true;
+          }
+        }
+        c=mix(vec3(.62,.47,.63),c,smoothstep(-.28,.0,ray.y));
+        c=fog.rgb+(1.-fog.a)*c;
+      }`:`
+      if(ray.y<0.){
+        float d=(eye.y+17.)/-ray.y;
+        vec3 p=eye+ray*d;
+        float wave=billow(vec3(p.x*.12,p.z*.63,clockZ*.008));
+        float glint=exp(-abs(ray.x-light.x+(wave-.5)*.38)*18.);
+        vec3 water=mix(vec3(.065,.19,.28),vec3(.77,.48,.43),exp(ray.y*6.));
+        water+=wave*vec3(.2,.17,.22)+glint*vec3(1.,.76,.38)*(.3+smoothstep(.49,.69,wave));
+        c=mix(c,water,smoothstep(.0,.085,-ray.y));
+        float depth=d*(view*ray).z;
+        gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
+      }`}
+      rgba=vec4(c,1.);
+    }`)
+  const solid=link(`
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 color;
+    layout(location=2) in float kind;
+    uniform vec3 motion;
+    uniform mat3 model;
+    uniform vec3 origin;
+    out vec3 pos,tint,localPos;
+    flat out float matId;
+    void main(){
+      vec3 p0=position;
+      if(kind==11.){
+        float span=abs(p0.x);
+        float arm=motion.y*sin(motion.x)*.79;
+        float wrist=motion.y*sin(motion.x-.74)*.99;
+        float inner=min(span,.55),outer=max(span-.55,0.);
+        p0.y+=inner*sin(arm)+outer*sin(wrist);
+        p0.x=sign(p0.x)*(inner*cos(arm)+outer*cos(wrist));
+        p0.z-=outer*motion.y*.17;
+      }
+      if(kind==12.)p0.y-=motion.z*.06;
+      pos=model*p0+origin;
+      localPos=position;
+      vec3 p=view*(pos-eye);
+      gl_Position=vec4(p.xy*lens,clipZ(p.z),p.z);
+      tint=color;matId=kind;
+    }`,`
+    in vec3 pos,tint,localPos;
+    flat in float matId;
+    out vec4 rgba;
+    void main(){
+      vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
+      vec3 V=normalize(eye-pos);
+      if(dot(N,V)<0.)N=-N;
+      vec3 H=normalize(V+light);
+      float ndl=max(dot(N,light),0.);
+      float rim=pow(max(0.,1.-dot(N,V)),3.);
+      vec3 amber=vec3(1.,.71,.38);
+      vec3 reflection=reflect(-V,N);
+      vec3 env=mix(vec3(.1,.09,.18),vec3(.98,.56,.35),smoothstep(-.3,.18,reflection.y));
+      env=mix(env,vec3(.25,.42,.69),smoothstep(.2,1.,reflection.y));
+      float shine=pow(max(dot(N,H),0.),38.);
+      vec3 value=tint*(vec3(.64,.55,.70)+amber*ndl*.92+max(N.y,0.)*.26);
+      if(matId==1.){
+        value=mix(vec3(.045,.07,.14),env,.33+.55*rim)+shine;
+        value+=vec3(.24,.14,.085)*smoothstep(.11,.30,localPos.y+.08*localPos.x);
+      }else if(matId==2.)value=tint*(.6+.55*ndl)+rim*.08;
+      else if(matId==3.)value=env*.86+.19+shine;
+      else if(matId==4.)value=vec3(1.,.25,.09)+amber*.3;
+      else if(matId==5.)value+=env*(.08+.32*rim)+amber*(.72*shine+.08*max(0.,N.y));
+      else if(matId==7.){
+        value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
+        float wear=abs(abs(fract((pos.x-(-16.*sin(pos.z/61.)-7.*sin(pos.z/26.)))/4.9)*4.9-2.45)-.94);
+        value*=.83+.17*smoothstep(.04,.41,wear);
+        value+=amber*.21*pow(max(dot(reflection,light),0.),15.);
+      }else if(matId==9.)value=tint;
+      if(matId>=10. && matId<13.){
+        value=tint*(.56+.63*ndl)+vec3(.12,.18,.29)*rim+vec3(.19,.135,.085)*shine;
+      }
+      if(matId==13.)value=vec3(1.,.82,.26);
+      if(matId>=6. && matId<10.){
+        float dist=length(eye-pos);
+        float k=dist*${flight?'0.00165':'0.0059'};
+        vec3 haze=mix(vec3(.84,.53,.53),vec3(1.,.76,.45),pow(max(0.,dot(-V,light)),6.));
+        value=mix(value,haze,1.-exp(-k*k));
+      }
+      if(matId>=6. && matId<8. && abs(pos.y-car.y)<1.5){
+        vec2 r=vec2(cos(heading),-sin(heading));
+        vec2 d=(pos-car).xz;
+        vec2 coords=vec2(dot(d,r),dot(d,vec2(-r.y,r.x)));
+        float shadow=length((coords+vec2(-.26,.35))/vec2(1.38,2.12));
+        value*=.31+.69*smoothstep(.68,1.1,shadow);
+      }
+      rgba=vec4(value,1.);
+    }`)
+  const tex=gl.createTexture()
+  gl.bindTexture(gl.TEXTURE_3D,tex)
+  let seed=cfg.seed
+  const noise=Uint8Array.from({length:48**3},()=>((seed=Math.imul(seed,1664525)+1013904223)>>>24))
+  gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,48,48,48,0,gl.RED,gl.UNSIGNED_BYTE,noise)
+  gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  function mesh(data){
+    const vao=gl.createVertexArray(),buffer=gl.createBuffer()
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
+    for(let i=0;i<3;i++){
+      gl.enableVertexAttribArray(i)
+      gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12)
+    }
+    return {vao,buffer,count:data.length/7}
+  }
+  const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||'#ff3529'))
+  let ground,cell
+  const {sin,cos,atan,floor,min,max}=Math
+  const identity=[1,0,0,0,1,0,0,0,1]
+  const rotate=(a,b,s)=>[cos(a)*cos(b)*s,sin(b)*s,-sin(a)*cos(b)*s,
+     -cos(a)*sin(b)*s,cos(b)*s,sin(a)*sin(b)*s,sin(a)*s,0,cos(a)*s]
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthFunc(gl.LEQUAL)
+  return function render(ctx,state,show){
+    const {x,y,z,bank,camera,look,orbit}=state
+    const chunk=bird?floor(z/100):floor(z/(flight?135:104)),lane=flight?Math.round(x/143):0
+    const id=[chunk,lane,cfg.animal?.trees].join(',')
+    if(cell!==id){
+      if(ground){gl.deleteVertexArray(ground.vao);gl.deleteBuffer(ground.buffer)}
+      ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees):landscape(cfg.seed,flight,chunk,lane,cfg.relief))
+      cell=id
+    }
+    const W=ctx.canvas.width,H=ctx.canvas.height
+    if(layer.width!==W||layer.height!==H){layer.width=W;layer.height=H;gl.viewport(0,0,W,H)}
+    const pov=bird&&state.eyes
+    const focal=min(W*(pov?.74:.94),H*(pov?.83:1.09)),size=bird?.68:flight?4.7:1
+    const distance=2.03*size*focal/(min(W,H*1.65)*cfg.scale)+(flight||bird?0:1.15)
+    const yaw=bird?look*.34:flight?look*.23:routeAngle(z)
+    const a=yaw+orbit+(flight?-.075:.065)*look
+    const bodyYaw=yaw+bank*(flight?.18:.16)
+    const height=bird?y-17+.035*state.power*sin(state.phase*6.283):flight?y+145:routeY(z)+.55
+    const target=[(flight||bird?0:routeX(z))+x,height,z]
+    const lag=max(-size,min(size,(camera-x)*.56))
+    const pitch=bird?atan(.115*H/focal)-state.vertical*.012:atan((flight?.098:.094)*H/focal)
+    const lift=distance*(bird?.31:flight?.225:.32)
+    const eye=[target[0]-sin(a)*distance+lag,height+lift,z-cos(a)*distance]
+    if(pov){
+      eye[0]=x+.21*sin(bodyYaw)
+      eye[1]=height+.079
+      eye[2]=z+.21*cos(bodyYaw)
+    }
+    if(!flight&&!bird)eye[0]=Math.max(routeX(eye[2])-5.45,Math.min(routeX(eye[2])+5.45,eye[0]))
+    const aim=pov?bodyYaw+orbit:flight||bird?a:Math.atan2(target[0]-eye[0]+lag, target[2]-eye[2])
+    const ca=cos(aim),sa=sin(aim),cp=cos(pitch),sp=sin(pitch)
+    const view=[ca,sa*sp,sa*cp,0,cp,-sp,-sa,ca*sp,ca*cp]
+    if(pov){
+      const roll=bank*cfg.animal.roll*.64
+      for(let i=0;i<9;i+=3){
+        const r=view[i],u=view[i+1]
+        view[i]=cos(roll)*r-sin(roll)*u
+        view[i+1]=sin(roll)*r+cos(roll)*u
+      }
+    }
+    const az=(flight||bird?0:routeAngle(0))+atan((cfg.sun-.5)*1.54)
+    const elev=flight?.114:.088
+    const light=[sin(az)*cos(elev),sin(elev),cos(az)*cos(elev)]
+    function use(pass){
+      gl.useProgram(pass.program)
+      const u=pass.uniforms
+      gl.uniformMatrix3fv(u.view,false,view)
+      gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.light,light)
+      gl.uniform2f(u.lens,2*focal/W,2*focal/H)
+      gl.uniform1f(u.clockZ,z)
+      gl.uniform3fv(u.car,target);gl.uniform1f(u.heading,yaw)
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    use(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
+    use(solid)
+    function draw(object,transform,origin){
+      gl.bindVertexArray(object.vao)
+      gl.uniformMatrix3fv(solid.uniforms.model,false,transform)
+      gl.uniform3fv(solid.uniforms.origin,origin)
+      gl.drawArrays(gl.TRIANGLES,0,object.count)
+    }
+    draw(ground,identity,[0,0,0])
+    if(show&&!pov){
+      if(bird)gl.uniform3f(solid.uniforms.motion,state.phase*2*Math.PI,state.power,bank)
+      draw(vehicle,rotate(bodyYaw,-bank*(bird?cfg.animal.roll:flight?.43:.034),size),target)
+    }
+    ctx.drawImage(layer,0,0)
+  }
+}
+
+// Crowflight. Coordinates are relative to the river, with forward along +Z.
+function gateAt(i){
+  return {x:10*Math.sin(i*1.81),y:14+4*Math.sin(i*1.17),z:36+i*58,r:4.2}
+}
+
+function crowMesh(paint){
+  const data=[], ink=0x111423,blue=parseInt(paint.slice(1),16)
+  function face(color,kind,a,b,c,d){
+    const rgb=[color>>16,(color>>8)&255,color&255].map(x=>x/255)
+    for(const v of d?[a,b,c,a,c,d]:[a,b,c]) data.push(...v,...rgb,kind)
+  }
+  function oval(x,y,z,w,h,l,col){
+    let prev
+    for(let i=0;i<=8;i++){
+      const f=Math.PI*(i/8-.5), row=[]
+      for(let j=0;j<12;j++){
+        const a=j*Math.PI/6
+        row.push([x+w*Math.cos(a)*Math.cos(f),y+h*Math.sin(a)*Math.cos(f),z+l*Math.sin(f)])
+      }
+      if(prev)for(let j=0;j<12;j++){
+        const k=(j+1)%12
+        face(col,10,prev[j],row[j],row[k],prev[k])
+      }
+      prev=row
+    }
+  }
+  // A central ridge on each feather catches the low light independently.
+  function plume(x,y,z,u,v,w,width,col,kind){
+    const dx=u-x,dz=w-z,l=Math.hypot(dx,dz)
+    const p=(t,s)=>[x+t*dx+s*dz/l*width,y+(v-y)*t+(s===0?.014:0),z+t*dz-s*dx/l*width]
+    for(const s of [-1,1]){
+      face(col,kind,p(0,0),p(.29,s),p(.83,s*.65),p(.76,0))
+      face(s<0?ink:col,kind,p(.76,0),p(.83,s*.65),p(1,0))
+    }
+  }
+  for(let j=-5;j<=5;j++){
+    const a=.103*j
+    plume(j*.008,0,-.16,.36*Math.sin(a),-.026,-.21-.38*Math.cos(a),.032,j%2?ink:blue,12)
+  }
+  for(const s of [-1,1]){
+    // Shoulder, elbow and wrist. The vertex shader bends primary feathers after the arm.
+    face(blue,11,[.04*s,.03,.19],[.42*s,.085,.17],[.63*s,.11,.21],[.55*s,.08,-.125])
+    face(ink,11,[.04*s,.03,.19],[.55*s,.08,-.125],[.13*s,0,-.22],[.04*s,.01,-.14])
+    for(let j=0;j<12;j++){
+      const t=j/11
+      plume(s*(.05+.51*t),.045+.052*t,.135,s*(.1+.62*t),-.025+.076*t,
+        -.244+.065*t,.055,j%3===0?blue:0x1b2037,11)
+    }
+    for(let j=0;j<9;j++){
+      const t=j/8
+      plume(s*(.45+.12*t),.095,.075+.082*t,s*(.69+.34*Math.sin(t*1.96)),.026+.117*t,
+        -.191+.437*t,.055,j%2?0x171c32:blue,11)
+    }
+    for(let j=0;j<10;j++){
+      const t=j/10
+      plume(s*(.065+.49*t),.072+.058*t,.166,s*(.13+.51*t),.049+.048*t,-.077,.051,blue,11)
+    }
+  }
+  oval(0,0,-.027,.112,.123,.335,ink)
+  oval(0,.047,.084,.108,.107,.211,blue)
+  oval(0,.095,.291,.105,.109,.137,ink)
+  for(const s of [-1,1]){
+    oval(s*.09,.121,.339,.022,.021,.019,0x060810)
+    oval(s*.102,.131,.343,.006,.005,.005,0xb7c5cb)
+    face(0x101622,10,[0,.156,.379],[s*.059,.096,.362],[0,.059,.56],[0,.123,.489])
+    face(0x303148,10,[s*.059,.096,.362],[0,.035,.385],[0,.059,.56])
+  }
+  return new Float32Array(data)
+}
+
+function riverValley(seed,chunk,density){
+  const {sin,cos,PI,floor}=Math, data=[]
+  const rand=n=>{const f=sin(n*92.81+seed)*24368.34;return f-floor(f)}
+  function tri(a,b,c,col,k=6){
+    for(const p of [a,b,c])data.push(...p,(col>>16)/255,((col>>8)&255)/255,(col&255)/255,k)
+  }
+  function quad(a,b,c,d,col,k){tri(a,b,c,col,k);tri(a,c,d,col,k)}
+  function cone(x,y,z,r,h,col){
+    const point=t=>[x+r*cos(t),y,z+r*sin(t)]
+    for(let j=0;j<6;j++)tri(point(j*PI/3),point((j+1)*PI/3),[x,y+h,z],col)
+  }
+  const start=chunk*100-50
+  for(let t=start;t<start+470;t+=5){
+    for(const s of [-1,1]){
+      const bank=v=>24+sin(v*.044+s)*5+rand(v+s)*2
+      const profile=v=>{
+        const b=bank(v)
+        return [[b-1,-19],[b+1,-16.5],[b+6,-14],[b+18,-11+rand(v)*7],
+                [b+28,7+sin(v*.067)*10+rand(v+s)*11],[b+61,26+sin(v*.04)*22+rand(v)*9],
+                [b+103,54+sin(v*.026+s)*30+rand(v)*11]].map(([x,y])=>[x*s,y,v])
+      }
+      const a=profile(t),b=profile(t+5)
+      for(let i=0;i<6;i++)quad(a[i],b[i],b[i+1],a[i+1],
+        [0xddac6d,0x91a258,0x496b46,0x455355,0x805a48,0x5b4954][i])
+      for(let j=0;j<density*3;j++){
+        const k=t*73+j*13+s,x=bank(t)+3+rand(k)*14,z=t+rand(k+2)*5
+        const y=-17+(x-bank(t))*.26,h=4+rand(k+4)*11
+        cone(x*s,y,z,.39,h*.74,0x512e26)
+        const color=rand(k+9)<.12?0xe58c32:rand(k+3)<.5?0x22514a:0x163a38
+        for(let m=0;m<3;m++)cone(x*s,y+h*(.19+m*.21),z,(.21-m*.037)*h,h*.49,color)
+      }
+    }
+  }
+  for(let i=Math.max(0,Math.ceil((start-36)/58));i<=(start+465-36)/58;i++){
+    const {x,y,z,r}=gateAt(i)
+    const p=(j,radius)=>[x+radius*cos(j*PI/32),y-17+radius*sin(j*PI/32),z]
+    for(let j=0;j<64;j++){
+      quad(p(j,r),p(j+1,r),p(j+1,r+.12),p(j,r+.12),0xffdb65,13)
+      if(j%4===0)tri(p(j-.45,r+.23),p(j+.45,r+.23),p(j,r+.53),0xfff4be,13)
+    }
+  }
+  return new Float32Array(data)
+}
+
+function createGame(canvas,cfg){
+  const ctx=canvas.getContext('2d'), options=cfg.animal
+  const world=typeof createWorld==='function'?createWorld(cfg):null
+  const held=new Set(), clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+  let x,y,z,v,bank,look,orbit,phase,beats,power,score,eyes,vertical,flash
+  function reset(){
+    x=z=bank=look=orbit=phase=beats=power=score=vertical=flash=0
+    y=15;v=options.cruise;eyes=options.view==='eyes';held.clear()
+  }
+  reset()
+  const state=()=>({x,y,z,v,bank,score,beats,eyes,phase})
+  const turnView=a=>{orbit=clamp(a,-1.05,1.05)}
+  function key(k,on){
+    if(!on){held.delete(k);return}
+    if(k==='r'){reset();return}
+    if(k==='c')turnView(0)
+    if(k==='v'&&!held.has(k))eyes=!eyes
+    held.add(k)
+  }
+  function tick(dt){
+    const axis=(a,b)=>Number(held.has(a))-Number(held.has(b))
+    turnView(orbit+axis('e','q')*dt*1.6)
+    bank+=(axis('ArrowRight','ArrowLeft')-bank)*(1-Math.exp(-5*dt))
+    look+=(bank-look)*(1-Math.exp(-3*dt))
+    const pitch=axis('ArrowUp','ArrowDown')
+    const flap=held.has('f')||held.has(' ')||pitch>0
+    power+=(Number(flap)-power)*(1-Math.exp(-9*dt))
+    phase+=dt*options.wingHz*power
+    beats=Math.floor(phase)
+    vertical+=(pitch*6+power*options.lift-.58-vertical)*(1-Math.exp(-4*dt))
+    v+=(options.cruise+4*power+8*Math.max(0,-pitch)-pitch*2-v)*(1-Math.exp(-2*dt))
+    y=clamp(y+vertical*dt,3,43)
+    x=clamp(x+bank*dt*v*.83,-15,15)
+    const gate=gateAt(Math.max(0,Math.floor((z-36)/58)+1))
+    z+=dt*v
+    flash=Math.max(0,flash-dt)
+    if(z>=gate.z && Math.hypot(x-gate.x,y-gate.y)<gate.r){score++;flash=.8}
+  }
+  function draw(show=true){
+    const w=canvas.width,h=canvas.height
+    if(world)world(ctx,{...state(),camera:x,look,orbit,power,vertical},show)
+    else{
+      const bg=ctx.createLinearGradient(0,0,0,h)
+      bg.addColorStop(0,'#82acc2');bg.addColorStop(.49,'#fee2ac');bg.addColorStop(1,'#244852')
+      ctx.fillStyle=bg;ctx.fillRect(0,0,w,h)
+      for(let i=0;i<12;i++){
+        const d=10+(i*58-z%58+58)%696,k=w/d
+        ctx.strokeStyle='#ffdf80';ctx.lineWidth=2;ctx.beginPath()
+        ctx.arc(w/2-x*k,.45*h+(y-14)*k,4*k,0,2*Math.PI);ctx.stroke()
+      }
+      if(show&&!eyes){
+        ctx.save();ctx.translate(w/2,h*.65);ctx.rotate(bank*options.roll)
+        const k=Math.min(w,h*1.65)*cfg.scale/2
+        ctx.scale(k,k);ctx.fillStyle='#182238'
+        for(const s of [-1,1]){
+          ctx.beginPath();ctx.moveTo(0,-.12);ctx.lineTo(s,-.18-Math.sin(phase*6.28)*power*.32)
+          ctx.lineTo(s*.65,.06);ctx.lineTo(0,.15);ctx.fill()
+        }
+        ctx.beginPath();ctx.ellipse(0,0,.105,.29,0,0,Math.PI*2);ctx.fill();ctx.restore()
+      }
+    }
+    ctx.save()
+    ctx.fillStyle='#fff3d2';ctx.shadowColor='#091e2c';ctx.shadowBlur=5
+    ctx.font='bold 19px sans-serif';ctx.fillText(cfg.title.toUpperCase(),18,32)
+    ctx.font='bold 12px monospace';ctx.fillText(eyes?'EYE VIEW':'CHASE CAM',18,53)
+    ctx.textAlign='right';ctx.fillText('RINGS  '+score, w-18,30)
+    ctx.fillText(Math.round(v*3.6)+' km/h   '+Math.round(y)+' m',w-18,51)
+    if(flash){ctx.textAlign='center';ctx.font='bold 23px sans-serif';ctx.fillText('+1',w/2,h*.29)}
+    ctx.restore()
+  }
+  return {state,reset,key,tick,draw,turnView,renderer:world?'webgl2':'canvas'}
+}
+if(typeof module!=='undefined')module.exports={createGame}
+
+function mountTuning(config,game){
+  const box=document.createElement('details')
+  box.style.cssText='position:fixed;right:14px;top:68px;color:#fff4d7;background:#0e2736df;border-radius:13px;padding:10px;max-height:55vh;overflow:auto'
+  box.innerHTML='<summary style="cursor:pointer">비행 설정</summary>'
+  document.body.append(box)
+  const options=config.animal
+  for(const [id,name,a,b,step] of [
+    ['cruise','활공 속도 (m/s)',10,26,1],['wingHz','날갯짓 (Hz)',1,4,.1],
+    ['lift','상승 속도 (m/s)',3,10,.5],['roll','선회 기울기 (rad)',.15,.85,.05],
+    ['trees','숲 밀도',0,2,1]]){
+    const row=document.createElement('label')
+    row.style.cssText='display:grid;grid-template-columns:1fr auto;gap:5px;margin:12px 0'
+    row.innerHTML=name+'<output></output><input style="grid-column:span 2" type="range">'
+    const knob=row.querySelector('input'),output=row.querySelector('output')
+    Object.assign(knob,{id,min:a,max:b,step,value:options[id]})
+    output.value=knob.value
+    knob.oninput=()=>{options[id]=Number(knob.value);output.value=knob.value}
+    box.append(row)
+  }
+  const note=document.createElement('p')
+  note.textContent='◉ 시점 전환 · 황금 고리 통과 +1'
+  box.append(note)
+  const save=document.createElement('button')
+  save.style.cssText='width:100%;max-width:none;font-size:13px'
+  save.textContent='현재 설정 저장 (.json)'
+  save.onclick=()=>{
+    const spec={...config.sourceSpec,animal:{...options,view:game.state().eyes?'eyes':'chase'}}
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(spec,null,2)],{type:'application/json'}))
+    a.download='crowflight.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  box.append(save)
+}
+
+const config={"mode": "crow", "title": "Crowflight", "scale": 0.35083125000000004, "seed": 37, "paint": "#273358", "sun": 0.32, "relief": 1, "animal": {"view": "chase", "cruise": 16, "wingHz": 3.2, "lift": 6, "roll": 0.55, "trees": 1}, "sourceSpec": {"intent": "\uae4c\ub9c8\uadc0\ub85c \ud611\uace1\uacfc \uc232 \uc704\ub97c \ub0a0\uc544 \ud669\uae08 \uace0\ub9ac\ub97c \ud1b5\uacfc\ud558\ub294 \uac8c\uc784", "title": "Crowflight", "seed": 37, "scale": 0.18, "composition": {"sun": 0.32}, "visual": "\uacb9\uce58\ub294 \uae43\ud138\uacfc \uaf2c\ub9ac, \ud65c\uacf5\uacfc \ub0a0\uac2f\uc9d3, \uc232\uacfc \ubb3c\uc758 \uae4a\uc774 \ucc28, \uba38\ub9ac \uc2dc\uc810", "subject": [0.28, 0.42], "animal": {"view": "chase", "cruise": 16, "wingHz": 3.2, "lift": 6, "roll": 0.55, "trees": 1}, "steps": [{"keys": [], "frames": 0, "checks": []}, {"keys": ["ArrowRight", "f"], "frames": 43, "checks": [["y", ">", 0], ["x", ">", 0], ["z", ">", 0], ["v", ">", 0], ["beats", ">", 0]]}, {"keys": ["ArrowLeft", "ArrowDown"], "frames": 67, "checks": [["x", "\u003c", 2], ["y", "\u003c", 2]]}, {"keys": ["r"], "frames": 0, "checks": [["y", "=", 0], ["x", "=", 0], ["z", "=", 0], ["beats", "=", 0]]}, {"keys": [], "frames": 240, "checks": [["score", ">", 0], ["y", "\u003c", 0]]}, {"keys": ["r"], "frames": 0, "checks": [["score", "=", 0], ["v", "=", 0], ["z", "=", 0]]}]}}
+const surface=document.querySelector('canvas'), game=createGame(surface,config)
+document.title=config.title
+function resize(){
+  surface.width=innerWidth;surface.height=innerHeight;game.draw()
+}
+addEventListener('resize',resize);resize()
+function input(k,on){game.key(k.length===1?k.toLowerCase():k,on)}
+addEventListener('keydown',e=>{if(!e.repeat && !e.target.closest('input,select'))input(e.key,true)})
+addEventListener('keyup',e=>input(e.key,false))
+const nav=document.querySelector('nav'), flight=config.mode==='flight'
+const bird=config.mode==='crow'
+const controls=bird?[['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['','↑ ↓ 고도 · F 날갯짓 · V 시점 · R 재시작'],['v','◉'],['ArrowDown','↓'],['ArrowUp','↑'],['f','날개']]:[['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   Q E 시점 · C 복귀 · R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   Q E 시점 · C 복귀 · R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]
+for(const [k,s] of controls){
+ const b=document.createElement(k?'button':'span');b.textContent=s;nav.append(b)
+ if(k){
+   b.setAttribute('aria-label',k)
+   if(k==='f')b.style.fontSize='13px'
+   b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);input(k,true)}
+   b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>input(k,false)
+   addEventListener('blur',()=>input(k,false))
+ }
+}
+// Drag horizontally to inspect the scene. Release to return to chase view.
+let drag=null
+surface.onpointerdown=e=>{
+  surface.setPointerCapture(e.pointerId)
+  drag=e.clientX
+}
+surface.onpointermove=e=>{
+  if(drag!==null)game.turnView((e.clientX-drag)*2.4/innerWidth)
+}
+surface.onlostpointercapture=()=>{drag=null;game.turnView(0)}
+if(bird)mountTuning(config,game)
+let previous=performance.now()
+function frame(t){
+  game.tick(Math.min(.05,(t-previous)/1000));previous=t
+  game.draw();requestAnimationFrame(frame)
+}
+if(location.hash!=='#test')requestAnimationFrame(frame)
+</script></html>

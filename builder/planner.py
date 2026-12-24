@@ -11,8 +11,8 @@ COLORS = {
     '#ff3529': ('빨간', '빨강', '붉은', 'red'),
     '#28d59d': ('초록', '녹색', '민트', 'green'),
 }
-KEYS = {'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'w', 's', 'r'}
-FIELDS = {'x', 'y', 'z', 'v', 'bank', 'hits'}
+KEYS = {'ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'w', 's', 'r', 'f'}
+FIELDS = {'x', 'y', 'z', 'v', 'bank', 'hits', 'beats', 'score'}
 
 
 def select(intent, catalog=EXAMPLES):
@@ -23,6 +23,9 @@ def select(intent, catalog=EXAMPLES):
         adapter = json.loads(path.read_text(encoding='utf-8'))
         if any(term in intent.casefold() for term in adapter['terms']):
             matches.append((path.parent, adapter['mode']))
+    if {m[1] for m in matches} == {'flight','crow'} and not any(
+            term in intent.casefold() for term in ('비행기','airplane','조종사')):
+        matches = [m for m in matches if m[1] == 'crow']
     if len(matches) != 1:
         raise ValueError('unsupported or ambiguous intent')
     return matches[0]
@@ -41,6 +44,16 @@ def generate(intent):
     for side, position in [('왼쪽', .22), ('오른쪽', .72)]:
         if re.search(side + r'.{0,5}(태양|노을|해가|해를)', intent):
             spec.setdefault('composition', {})['sun'] = position
+    if 'animal' in spec:
+        options = spec['animal']
+        if '1인칭' in intent or '눈높이' in intent:
+            options['view'] = 'eyes'
+        if '빠르게' in intent:
+            options['cruise'] = 23
+        if '천천히' in intent:
+            options['cruise'] = 11
+        if '울창' in intent:
+            options['trees'] = 2
     validate(spec)
     return spec
 
@@ -53,7 +66,7 @@ def validate(spec):
     if not isinstance(spec, dict):
         raise ValueError('expected a JSON object')
     required = {'intent','title','visual','steps','subject','seed','scale'}
-    if required-set(spec) or set(spec)-required-{'composition','paint'}:
+    if required-set(spec) or set(spec)-required-{'composition','paint','animal'}:
         raise ValueError('missing or unknown spec field')
     for key in ('title','visual'):
         if not isinstance(spec[key], str) or not spec[key].strip():
@@ -68,6 +81,19 @@ def validate(spec):
     for key, value in spec.get('composition', {}).items():
         if key not in ranges or not bounded(value, *ranges[key]):
             raise ValueError('invalid composition')
+    _, mode = select(spec['intent'])
+    if mode == 'crow':
+        options = spec.get('animal', {})
+        limits = {'cruise':(10,26),'wingHz':(1,4),'lift':(3,10),
+                  'roll':(.15,.85),'trees':(0,2)}
+        if not isinstance(options,dict) or set(options) != set(limits)|{'view'}:
+            raise ValueError('invalid animal configuration')
+        if options['view'] not in ('eyes','chase') or type(options['trees']) is not int:
+            raise ValueError('invalid animal view or trees')
+        if any(not bounded(options[k],*r) for k,r in limits.items()):
+            raise ValueError('animal parameter out of range')
+    elif 'animal' in spec:
+        raise ValueError('animal configuration requires an animal')
     steps = spec['steps']
     if not isinstance(steps, list) or not 2 <= len(steps) <= 20:
         raise ValueError('missing test steps')

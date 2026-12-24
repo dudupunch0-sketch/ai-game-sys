@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def build(out, config):
-    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in ('mesh.js','world.js','atmosphere.js','scene.js'))
+    names = ('world.js','crow.js') if config['mode']=='crow' else ('mesh.js','world.js','atmosphere.js','scene.js')
+    scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in names)
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))
@@ -33,7 +34,12 @@ def browser(data):
         Path('renderer.json').write_text(json.dumps({'vehicle':renderer}))
         if data.get('require_webgl') and renderer != 'webgl2':
             raise RuntimeError('WebGL 2 unavailable')
+        bird = data['config']['mode']=='crow'
         def capture(name):
+            # Frame width is defined for the chase view only.
+            restore = bird and page.evaluate('game.state().eyes')
+            if restore:
+                page.keyboard.press('v')
             for show, suffix in [(False,'-background'), (True,'')]:
                 png = page.evaluate('''show => {
                     game.draw(show)
@@ -41,6 +47,9 @@ def browser(data):
                 }''', show)
                 Path(name+suffix+'.png').write_bytes(base64.b64decode(png,validate=True))
             page.screenshot(path=name+'-ui.png', animations='disabled')
+            if restore:
+                page.keyboard.press('v')
+                page.evaluate('game.draw()')
         states = [page.evaluate('game.state()')]
         for i, step in enumerate(data['steps']):
             for k in step['keys']:
@@ -55,6 +64,14 @@ def browser(data):
                 capture(['start','move'][i])
             elif states[-1].get('hits',0)>states[-2].get('hits',0):
                 page.screenshot(path='impact.jpg',quality=92)
+        if bird:
+            if not page.evaluate('game.state().eyes'):
+                page.keyboard.press('v')
+            page.evaluate('game.draw()')
+            page.screenshot(path='eyes.jpg',quality=94)
+            if not page.evaluate('game.state().eyes'):
+                raise RuntimeError('eye view failed')
+            page.keyboard.press('v')
         if renderer == 'webgl2':
             # Same instant, different camera. Return to the original pose without advancing time.
             page.mouse.move(480,260)
@@ -65,6 +82,10 @@ def browser(data):
             page.mouse.up()
             page.evaluate('game.draw()')
         page.set_viewport_size({'width':390,'height':844})
+        if bird:
+            page.locator('[aria-label=v]').tap()
+            if not page.evaluate('game.state().eyes'):
+                raise RuntimeError('mobile view switch failed')
         page.keyboard.down("ArrowRight")
         page.evaluate("game.tick(.1)")
         page.keyboard.up("ArrowRight")
@@ -75,6 +96,14 @@ def browser(data):
         if page.evaluate('document.documentElement.scrollWidth > innerWidth'):
             raise RuntimeError('mobile overflow')
         capture('mobile')
+        if bird:
+            page.locator('summary').click()
+            page.locator('#cruise').fill('22')
+            with page.expect_download(timeout=5000) as download:
+                page.locator('details button').click()
+            download.value.save_as('custom.json')
+            if json.loads(Path('custom.json').read_text())['animal']['cruise'] != 22:
+                raise RuntimeError('tuning export failed')
         browser.close()
     if errors:
         raise RuntimeError(errors)

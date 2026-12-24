@@ -52,6 +52,8 @@ def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute, v
             save(out/'plan.json',p)
             if config is None:
                 config=dict(mode=p['mode'],title=spec['title'],scale=spec['scale'],seed=spec['seed'],paint=spec.get('paint','#ff3529'),sun=.36,relief=1)
+                if 'animal' in spec:
+                    config.update(animal=spec['animal'], paint=spec.get('paint','#273358'), sourceSpec=spec)
                 config.update({k:v for k,v in spec.get('composition',{}).items()
                                if k in ('sun','relief')})
             save(out/'config.json',config)

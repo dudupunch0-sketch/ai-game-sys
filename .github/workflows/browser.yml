@@ -21,7 +21,10 @@ jobs:
       - run: |
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
-      - run: python -m builder run --spec examples/sunset-drive/spec.json
+      - run: python -m builder run --spec examples/crowflight/spec.json
+      - run: python -m builder run --intent "울창한 숲 위를 천천히 날아가는 까마귀 1인칭"
+      - if: always()
+        run: python -m builder run --spec examples/sunset-drive/spec.json
       - if: always()
         run: python -m builder run --spec examples/above-the-clouds/spec.json
       - run: python -m builder run --intent "파란 자동차로 해안도로 주행"

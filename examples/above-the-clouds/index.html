@@ -258,7 +258,7 @@ function createWorld(cfg){
   const layer=document.createElement('canvas')
   const gl=layer.getContext('webgl2',{alpha:false,antialias:true})
   if(!gl)return null
-  const flight=cfg.mode==='flight'
+  const flight=cfg.mode==='flight',bird=cfg.mode==='crow'
   const common=`
     precision highp float;
     uniform mat3 view;
@@ -283,7 +283,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -358,12 +358,24 @@ function createWorld(cfg){
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 color;
     layout(location=2) in float kind;
+    uniform vec3 motion;
     uniform mat3 model;
     uniform vec3 origin;
     out vec3 pos,tint,localPos;
     flat out float matId;
     void main(){
-      pos=model*position+origin;
+      vec3 p0=position;
+      if(kind==11.){
+        float span=abs(p0.x);
+        float arm=motion.y*sin(motion.x)*.79;
+        float wrist=motion.y*sin(motion.x-.74)*.99;
+        float inner=min(span,.55),outer=max(span-.55,0.);
+        p0.y+=inner*sin(arm)+outer*sin(wrist);
+        p0.x=sign(p0.x)*(inner*cos(arm)+outer*cos(wrist));
+        p0.z-=outer*motion.y*.17;
+      }
+      if(kind==12.)p0.y-=motion.z*.06;
+      pos=model*p0+origin;
       localPos=position;
       vec3 p=view*(pos-eye);
       gl_Position=vec4(p.xy*lens,clipZ(p.z),p.z);
@@ -398,7 +410,11 @@ function createWorld(cfg){
         value*=.83+.17*smoothstep(.04,.41,wear);
         value+=amber*.21*pow(max(dot(reflection,light),0.),15.);
       }else if(matId==9.)value=tint;
-      if(matId>=6.){
+      if(matId>=10. && matId<13.){
+        value=tint*(.56+.63*ndl)+vec3(.12,.18,.29)*rim+vec3(.19,.135,.085)*shine;
+      }
+      if(matId==13.)value=vec3(1.,.82,.26);
+      if(matId>=6. && matId<10.){
         float dist=length(eye-pos);
         float k=dist*${flight?'0.00165':'0.0059'};
         vec3 haze=mix(vec3(.84,.53,.53),vec3(1.,.76,.45),pow(max(0.,dot(-V,light)),6.));
@@ -430,7 +446,7 @@ function createWorld(cfg){
     }
     return {vao,buffer,count:data.length/7}
   }
-  const vehicle=mesh(vehicleMesh(flight,cfg.paint||'#ff3529'))
+  const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||'#ff3529'))
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -440,30 +456,45 @@ function createWorld(cfg){
   gl.depthFunc(gl.LEQUAL)
   return function render(ctx,state,show){
     const {x,y,z,bank,camera,look,orbit}=state
-    const chunk=floor(z/(flight?135:104)),lane=flight?Math.round(x/143):0
-    if(cell!==chunk+','+lane){
+    const chunk=bird?floor(z/100):floor(z/(flight?135:104)),lane=flight?Math.round(x/143):0
+    const id=[chunk,lane,cfg.animal?.trees].join(',')
+    if(cell!==id){
       if(ground){gl.deleteVertexArray(ground.vao);gl.deleteBuffer(ground.buffer)}
-      ground=mesh(landscape(cfg.seed,flight,chunk,lane,cfg.relief))
-      cell=chunk+','+lane
+      ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees):landscape(cfg.seed,flight,chunk,lane,cfg.relief))
+      cell=id
     }
     const W=ctx.canvas.width,H=ctx.canvas.height
     if(layer.width!==W||layer.height!==H){layer.width=W;layer.height=H;gl.viewport(0,0,W,H)}
-    const focal=min(W*.94,H*1.09),size=flight?4.7:1
-    const distance=2.03*size*focal/(min(W,H*1.65)*cfg.scale)+(flight?0:1.15)
-    const yaw=flight?look*.23:routeAngle(z)
+    const pov=bird&&state.eyes
+    const focal=min(W*(pov?.74:.94),H*(pov?.83:1.09)),size=bird?.68:flight?4.7:1
+    const distance=2.03*size*focal/(min(W,H*1.65)*cfg.scale)+(flight||bird?0:1.15)
+    const yaw=bird?look*.34:flight?look*.23:routeAngle(z)
     const a=yaw+orbit+(flight?-.075:.065)*look
     const bodyYaw=yaw+bank*(flight?.18:.16)
-    const height=flight?y+145:routeY(z)+.55
-    const target=[(flight?0:routeX(z))+x,height,z]
+    const height=bird?y-17+.035*state.power*sin(state.phase*6.283):flight?y+145:routeY(z)+.55
+    const target=[(flight||bird?0:routeX(z))+x,height,z]
     const lag=max(-size,min(size,(camera-x)*.56))
-    const pitch=atan((flight?.098:.094)*H/focal)
-    const lift=distance*(flight?.225:.32)
+    const pitch=bird?atan(.115*H/focal)-state.vertical*.012:atan((flight?.098:.094)*H/focal)
+    const lift=distance*(bird?.31:flight?.225:.32)
     const eye=[target[0]-sin(a)*distance+lag,height+lift,z-cos(a)*distance]
-    if(!flight)eye[0]=Math.max(routeX(eye[2])-5.45,Math.min(routeX(eye[2])+5.45,eye[0]))
-    const aim=flight?a:Math.atan2(target[0]-eye[0]+lag, target[2]-eye[2])
+    if(pov){
+      eye[0]=x+.21*sin(bodyYaw)
+      eye[1]=height+.079
+      eye[2]=z+.21*cos(bodyYaw)
+    }
+    if(!flight&&!bird)eye[0]=Math.max(routeX(eye[2])-5.45,Math.min(routeX(eye[2])+5.45,eye[0]))
+    const aim=pov?bodyYaw+orbit:flight||bird?a:Math.atan2(target[0]-eye[0]+lag, target[2]-eye[2])
     const ca=cos(aim),sa=sin(aim),cp=cos(pitch),sp=sin(pitch)
     const view=[ca,sa*sp,sa*cp,0,cp,-sp,-sa,ca*sp,ca*cp]
-    const az=(flight?0:routeAngle(0))+atan((cfg.sun-.5)*1.54)
+    if(pov){
+      const roll=bank*cfg.animal.roll*.64
+      for(let i=0;i<9;i+=3){
+        const r=view[i],u=view[i+1]
+        view[i]=cos(roll)*r-sin(roll)*u
+        view[i+1]=sin(roll)*r+cos(roll)*u
+      }
+    }
+    const az=(flight||bird?0:routeAngle(0))+atan((cfg.sun-.5)*1.54)
     const elev=flight?.114:.088
     const light=[sin(az)*cos(elev),sin(elev),cos(az)*cos(elev)]
     function use(pass){
@@ -485,8 +516,9 @@ function createWorld(cfg){
       gl.drawArrays(gl.TRIANGLES,0,object.count)
     }
     draw(ground,identity,[0,0,0])
-    if(show){
-      draw(vehicle,rotate(bodyYaw,-bank*(flight?.43:.034),size),target)
+    if(show&&!pov){
+      if(bird)gl.uniform3f(solid.uniforms.motion,state.phase*2*Math.PI,state.power,bank)
+      draw(vehicle,rotate(bodyYaw,-bank*(bird?cfg.animal.roll:flight?.43:.034),size),target)
     }
     ctx.drawImage(layer,0,0)
   }
@@ -881,13 +913,16 @@ function resize(){
 }
 addEventListener('resize',resize);resize()
 function input(k,on){game.key(k.length===1?k.toLowerCase():k,on)}
-addEventListener('keydown',e=>input(e.key,true))
+addEventListener('keydown',e=>{if(!e.repeat && !e.target.closest('input,select'))input(e.key,true)})
 addEventListener('keyup',e=>input(e.key,false))
 const nav=document.querySelector('nav'), flight=config.mode==='flight'
-for(const [k,s] of [['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   Q E 시점 · C 복귀 · R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   Q E 시점 · C 복귀 · R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]){
+const bird=config.mode==='crow'
+const controls=bird?[['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['','↑ ↓ 고도 · F 날갯짓 · V 시점 · R 재시작'],['v','◉'],['ArrowDown','↓'],['ArrowUp','↑'],['f','날개']]:[['ArrowLeft','←'],['ArrowRight','→'],['r','↻'],['',flight?'↑ ↓ 고도   ·   W S 속도   ·   Q E 시점 · C 복귀 · R 재시작':'← → 조향   ·   ↑ ↓ 속도   ·   Q E 시점 · C 복귀 · R 재시작'],['ArrowDown','↓'],['ArrowUp','↑'],...(flight?[['s','−'],['w','+']]:[])]
+for(const [k,s] of controls){
  const b=document.createElement(k?'button':'span');b.textContent=s;nav.append(b)
  if(k){
    b.setAttribute('aria-label',k)
+   if(k==='f')b.style.fontSize='13px'
    b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);input(k,true)}
    b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>input(k,false)
    addEventListener('blur',()=>input(k,false))
@@ -903,6 +938,7 @@ surface.onpointermove=e=>{
   if(drag!==null)game.turnView((e.clientX-drag)*2.4/innerWidth)
 }
 surface.onlostpointercapture=()=>{drag=null;game.turnView(0)}
+if(bird)mountTuning(config,game)
 let previous=performance.now()
 function frame(t){
   game.tick(Math.min(.05,(t-previous)/1000));previous=t
