@@ -20,6 +20,13 @@
 | 비행기 | [Above the Clouds](games/above-the-clouds.md) | [구름과 시점](references/rendering.md) |
 | 까마귀 | [Crowflight](games/crowflight.md) | [동물 눈높이와 날갯짓](references/animals.md) |
 
+## 실행 증거
+
+| 대상 | 브라우저 측정과 수정 기록 | 카메라 회전 |
+| --- | --- | --- |
+| 자동차·비행기 | [WebGL 실행 결과](evidence/webgl.json) | [해안도로](evidence/sunset-drive.webp) · [구름 위](evidence/above-the-clouds.webp) |
+| 까마귀 | [기본·눈높이 설정 실행 결과](evidence/crowflight.json) · [자동 보정 전후](history/2026/12/2026-12-24-crowflight.md#검증) | [협곡](evidence/crowflight.webp) |
+
 ## 날짜별 기록
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |

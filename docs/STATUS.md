@@ -6,6 +6,10 @@
 
 [브라우저 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51531124536)에서 까마귀의 초기 크기를 자동 보정했다. [보정 전후와 시점별 평가](history/2026/12/2026-12-24-crowflight.md#검증)를 기록했다.
 
+[렌더링](references/rendering.md)과 [동물 시점](references/animals.md) 문서에 스타 수, 변경일, 검토 코드와 적용 근거를 기록했다. [실행 증거](INDEX.md#실행-증거)에서 게임별 측정값과 카메라 회전 결과를 확인할 수 있다.
+
+[날갯짓 검사 수정 후 브라우저 재실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51532046540)과 로컬 테스트 28개가 통과했다. 저장한 비행 설정을 다시 불러와 재생했다.
+
 ## 다음 작업
 
 - 까마귀의 시점, 속도와 날갯짓은 설정 패널에서 먼저 조정한다. 날개 구조와 생태계 변경은 [확장 안내](games/crowflight.md#코드에서-확장할-곳)를 참고한다.

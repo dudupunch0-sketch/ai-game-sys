@@ -22,7 +22,7 @@ python -m builder run --spec crowflight.json
 python -m builder run --intent "울창한 숲 위를 천천히 날아가는 까마귀 1인칭"
 ```
 
-실행 결과의 selected 폴더 안에 있는 index.html을 연다. JSON은 시점과 조절값을 보존하며 진행 중인 점수는 포함하지 않는다.
+실행 결과의 state.json에서 selected 값을 확인한다. 예를 들어 selected가 2이면 해당 실행의 2/index.html을 연다. JSON은 시점과 조절값을 보존하며 진행 중인 점수는 포함하지 않는다.
 
 | animal 설정 | 기본값 | 허용 범위 |
 | --- | --- | --- |

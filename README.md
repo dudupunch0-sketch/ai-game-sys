@@ -10,9 +10,9 @@
 
 | 추적 시점 | 까마귀 눈높이 |
 | --- | --- |
-| ![추적](docs/evidence/crowflight-start.jpg) | ![눈높이](docs/evidence/crowflight-eyes.jpg) |
+| ![추적 카메라 회전](docs/evidence/crowflight.webp) | ![눈높이](docs/evidence/crowflight-eyes.jpg) |
 
-[선회 화면](docs/evidence/crowflight-move.jpg) · [세로 화면](docs/evidence/crowflight-mobile.jpg) · [조작과 확장 방법](docs/games/crowflight.md)
+[시작 화면](docs/evidence/crowflight-start.jpg) · [선회 화면](docs/evidence/crowflight-move.jpg) · [세로 화면](docs/evidence/crowflight-mobile.jpg) · [조작과 확장 방법](docs/games/crowflight.md)
 
 ## 카메라 회전
 

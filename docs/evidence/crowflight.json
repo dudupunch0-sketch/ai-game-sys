@@ -1,0 +1,3271 @@
+{
+  "run": "51532046540",
+  "replays": [
+    {
+      "spec": {
+        "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+        "title": "Crowflight",
+        "seed": 37,
+        "scale": 0.18,
+        "composition": {
+          "sun": 0.32
+        },
+        "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+        "subject": [
+          0.28,
+          0.42
+        ],
+        "animal": {
+          "view": "chase",
+          "cruise": 16,
+          "wingHz": 3.2,
+          "lift": 6,
+          "roll": 0.55,
+          "trees": 1
+        },
+        "steps": [
+          {
+            "keys": [],
+            "frames": 0,
+            "checks": []
+          },
+          {
+            "keys": [
+              "ArrowRight",
+              "f"
+            ],
+            "frames": 43,
+            "checks": [
+              [
+                "y",
+                ">",
+                0
+              ],
+              [
+                "x",
+                ">",
+                0
+              ],
+              [
+                "z",
+                ">",
+                0
+              ],
+              [
+                "v",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "ArrowLeft",
+              "ArrowDown"
+            ],
+            "frames": 67,
+            "checks": [
+              [
+                "x",
+                "<",
+                2
+              ],
+              [
+                "y",
+                "<",
+                2
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "y",
+                "=",
+                0
+              ],
+              [
+                "x",
+                "=",
+                0
+              ],
+              [
+                "z",
+                "=",
+                0
+              ],
+              [
+                "beats",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "f"
+            ],
+            "frames": 90,
+            "checks": [
+              [
+                "beats",
+                ">",
+                0
+              ],
+              [
+                "y",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "beats",
+                "=",
+                0
+              ],
+              [
+                "y",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [],
+            "frames": 240,
+            "checks": [
+              [
+                "score",
+                ">",
+                0
+              ],
+              [
+                "y",
+                "<",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "score",
+                "=",
+                0
+              ],
+              [
+                "v",
+                "=",
+                0
+              ],
+              [
+                "z",
+                "=",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "iterations": [
+        {
+          "plan": {
+            "goal": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+            "mode": "crow",
+            "adapter": "crowflight",
+            "tasks": [
+              "assemble",
+              "replay",
+              "inspect",
+              "revise"
+            ],
+            "criteria": {
+              "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "chase",
+                "cruise": 16,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 1
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "config": {
+            "mode": "crow",
+            "title": "Crowflight",
+            "scale": 0.18,
+            "seed": 37,
+            "paint": "#273358",
+            "sun": 0.32,
+            "relief": 1,
+            "animal": {
+              "view": "chase",
+              "cruise": 16,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 1
+            },
+            "sourceSpec": {
+              "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "chase",
+                "cruise": 16,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 1
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.1739618406285073,
+            "framed": false,
+            "measurements": {
+              "start": {
+                "box": [
+                  402,
+                  365,
+                  557,
+                  402
+                ],
+                "pixels": 2564,
+                "width": 0.1739618406285073
+              },
+              "move": {
+                "box": [
+                  411,
+                  395,
+                  527,
+                  479
+                ],
+                "pixels": 2443,
+                "width": 0.13019079685746351
+              },
+              "mobile": {
+                "box": [
+                  162,
+                  428,
+                  228,
+                  444
+                ],
+                "pixels": 497,
+                "width": 0.16923076923076924
+              }
+            },
+            "review": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 7.825604722048827,
+                "y": 17.09113907056726,
+                "z": 12.547768109049404,
+                "v": 18.794866690355803,
+                "bank": 0.9722170660458757,
+                "score": 0,
+                "beats": 1,
+                "eyes": false,
+                "phase": 1.964298897110391
+              },
+              {
+                "x": -7.274635806669691,
+                "y": 13.083337047373131,
+                "z": 38.77347559103489,
+                "v": 25.341167851187677,
+                "bank": -0.9925844416721806,
+                "score": 0,
+                "beats": 2,
+                "eyes": false,
+                "phase": 2.2933191237347392
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 21.207664354867614,
+                "z": 27.74507075938539,
+                "v": 19.748092515945178,
+                "bank": 0,
+                "score": 0,
+                "beats": 4,
+                "eyes": false,
+                "phase": 4.47044514611743
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 12.820220350613015,
+                "z": 63.99999999999985,
+                "v": 16,
+                "bank": 0,
+                "score": 1,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              }
+            ]
+          },
+          "decision": {
+            "decision": "retry",
+            "reason": "subject width outside target",
+            "iteration": 1,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 1
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "custom": {
+            "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+            "title": "Crowflight",
+            "seed": 37,
+            "scale": 0.18,
+            "composition": {
+              "sun": 0.32
+            },
+            "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "subject": [
+              0.28,
+              0.42
+            ],
+            "animal": {
+              "view": "chase",
+              "cruise": 22,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 1
+            },
+            "steps": [
+              {
+                "keys": [],
+                "frames": 0,
+                "checks": []
+              },
+              {
+                "keys": [
+                  "ArrowRight",
+                  "f"
+                ],
+                "frames": 43,
+                "checks": [
+                  [
+                    "y",
+                    ">",
+                    0
+                  ],
+                  [
+                    "x",
+                    ">",
+                    0
+                  ],
+                  [
+                    "z",
+                    ">",
+                    0
+                  ],
+                  [
+                    "v",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "ArrowLeft",
+                  "ArrowDown"
+                ],
+                "frames": 67,
+                "checks": [
+                  [
+                    "x",
+                    "<",
+                    2
+                  ],
+                  [
+                    "y",
+                    "<",
+                    2
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "y",
+                    "=",
+                    0
+                  ],
+                  [
+                    "x",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ],
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "f"
+                ],
+                "frames": 90,
+                "checks": [
+                  [
+                    "beats",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ],
+                  [
+                    "y",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [],
+                "frames": 240,
+                "checks": [
+                  [
+                    "score",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    "<",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "score",
+                    "=",
+                    0
+                  ],
+                  [
+                    "v",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ]
+                ]
+              }
+            ]
+          },
+          "patch": {
+            "scale": 0.36214838709677416
+          },
+          "build.log": "exit=0\n",
+          "test.log": "exit=0\n[{\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 7.825604722048827, \"y\": 17.09113907056726, \"z\": 12.547768109049404, \"v\": 18.794866690355803, \"bank\": 0.9722170660458757, \"score\": 0, \"beats\": 1, \"eyes\": false, \"phase\": 1.964298897110391}, {\"x\": -7.274635806669691, \"y\": 13.083337047373131, \"z\": 38.77347559103489, \"v\": 25.341167851187677, \"bank\": -0.9925844416721806, \"score\": 0, \"beats\": 2, \"eyes\": false, \"phase\": 2.2933191237347392}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 21.207664354867614, \"z\": 27.74507075938539, \"v\": 19.748092515945178, \"bank\": 0, \"score\": 0, \"beats\": 4, \"eyes\": false, \"phase\": 4.47044514611743}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 12.820220350613015, \"z\": 63.99999999999985, \"v\": 16, \"bank\": 0, \"score\": 1, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}]\n"
+        },
+        {
+          "plan": {
+            "goal": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+            "mode": "crow",
+            "adapter": "crowflight",
+            "tasks": [
+              "assemble",
+              "replay",
+              "inspect",
+              "revise"
+            ],
+            "criteria": {
+              "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "chase",
+                "cruise": 16,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 1
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "config": {
+            "mode": "crow",
+            "title": "Crowflight",
+            "scale": 0.36214838709677416,
+            "seed": 37,
+            "paint": "#273358",
+            "sun": 0.32,
+            "relief": 1,
+            "animal": {
+              "view": "chase",
+              "cruise": 16,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 1
+            },
+            "sourceSpec": {
+              "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "chase",
+                "cruise": 16,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 1
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.345679012345679,
+            "framed": true,
+            "measurements": {
+              "start": {
+                "box": [
+                  326,
+                  344,
+                  634,
+                  421
+                ],
+                "pixels": 10025,
+                "width": 0.345679012345679
+              },
+              "move": {
+                "box": [
+                  343,
+                  369,
+                  573,
+                  535
+                ],
+                "pixels": 9429,
+                "width": 0.25813692480359146
+              },
+              "mobile": {
+                "box": [
+                  128,
+                  419,
+                  262,
+                  451
+                ],
+                "pixels": 1915,
+                "width": 0.3435897435897436
+              }
+            },
+            "review": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 7.825604722048827,
+                "y": 17.09113907056726,
+                "z": 12.547768109049404,
+                "v": 18.794866690355803,
+                "bank": 0.9722170660458757,
+                "score": 0,
+                "beats": 1,
+                "eyes": false,
+                "phase": 1.964298897110391
+              },
+              {
+                "x": -7.274635806669691,
+                "y": 13.083337047373131,
+                "z": 38.77347559103489,
+                "v": 25.341167851187677,
+                "bank": -0.9925844416721806,
+                "score": 0,
+                "beats": 2,
+                "eyes": false,
+                "phase": 2.2933191237347392
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 21.207664354867614,
+                "z": 27.74507075938539,
+                "v": 19.748092515945178,
+                "bank": 0,
+                "score": 0,
+                "beats": 4,
+                "eyes": false,
+                "phase": 4.47044514611743
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 12.820220350613015,
+                "z": 63.99999999999985,
+                "v": 16,
+                "bank": 0,
+                "score": 1,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 16,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": false,
+                "phase": 0
+              }
+            ]
+          },
+          "decision": {
+            "decision": "pass",
+            "reason": "automated checks passed",
+            "iteration": 2,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 2
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "custom": {
+            "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+            "title": "Crowflight",
+            "seed": 37,
+            "scale": 0.18,
+            "composition": {
+              "sun": 0.32
+            },
+            "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "subject": [
+              0.28,
+              0.42
+            ],
+            "animal": {
+              "view": "chase",
+              "cruise": 22,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 1
+            },
+            "steps": [
+              {
+                "keys": [],
+                "frames": 0,
+                "checks": []
+              },
+              {
+                "keys": [
+                  "ArrowRight",
+                  "f"
+                ],
+                "frames": 43,
+                "checks": [
+                  [
+                    "y",
+                    ">",
+                    0
+                  ],
+                  [
+                    "x",
+                    ">",
+                    0
+                  ],
+                  [
+                    "z",
+                    ">",
+                    0
+                  ],
+                  [
+                    "v",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "ArrowLeft",
+                  "ArrowDown"
+                ],
+                "frames": 67,
+                "checks": [
+                  [
+                    "x",
+                    "<",
+                    2
+                  ],
+                  [
+                    "y",
+                    "<",
+                    2
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "y",
+                    "=",
+                    0
+                  ],
+                  [
+                    "x",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ],
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "f"
+                ],
+                "frames": 90,
+                "checks": [
+                  [
+                    "beats",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ],
+                  [
+                    "y",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [],
+                "frames": 240,
+                "checks": [
+                  [
+                    "score",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    "<",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "score",
+                    "=",
+                    0
+                  ],
+                  [
+                    "v",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ]
+                ]
+              }
+            ]
+          },
+          "build.log": "exit=0\n",
+          "test.log": "exit=0\n[{\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 7.825604722048827, \"y\": 17.09113907056726, \"z\": 12.547768109049404, \"v\": 18.794866690355803, \"bank\": 0.9722170660458757, \"score\": 0, \"beats\": 1, \"eyes\": false, \"phase\": 1.964298897110391}, {\"x\": -7.274635806669691, \"y\": 13.083337047373131, \"z\": 38.77347559103489, \"v\": 25.341167851187677, \"bank\": -0.9925844416721806, \"score\": 0, \"beats\": 2, \"eyes\": false, \"phase\": 2.2933191237347392}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 21.207664354867614, \"z\": 27.74507075938539, \"v\": 19.748092515945178, \"bank\": 0, \"score\": 0, \"beats\": 4, \"eyes\": false, \"phase\": 4.47044514611743}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 12.820220350613015, \"z\": 63.99999999999985, \"v\": 16, \"bank\": 0, \"score\": 1, \"beats\": 0, \"eyes\": false, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 16, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": false, \"phase\": 0}]\n"
+        }
+      ]
+    },
+    {
+      "spec": {
+        "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+        "title": "Crowflight",
+        "seed": 37,
+        "scale": 0.18,
+        "composition": {
+          "sun": 0.32
+        },
+        "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+        "subject": [
+          0.28,
+          0.42
+        ],
+        "animal": {
+          "view": "eyes",
+          "cruise": 11,
+          "wingHz": 3.2,
+          "lift": 6,
+          "roll": 0.55,
+          "trees": 2
+        },
+        "steps": [
+          {
+            "keys": [],
+            "frames": 0,
+            "checks": []
+          },
+          {
+            "keys": [
+              "ArrowRight",
+              "f"
+            ],
+            "frames": 43,
+            "checks": [
+              [
+                "y",
+                ">",
+                0
+              ],
+              [
+                "x",
+                ">",
+                0
+              ],
+              [
+                "z",
+                ">",
+                0
+              ],
+              [
+                "v",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "ArrowLeft",
+              "ArrowDown"
+            ],
+            "frames": 67,
+            "checks": [
+              [
+                "x",
+                "<",
+                2
+              ],
+              [
+                "y",
+                "<",
+                2
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "y",
+                "=",
+                0
+              ],
+              [
+                "x",
+                "=",
+                0
+              ],
+              [
+                "z",
+                "=",
+                0
+              ],
+              [
+                "beats",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "f"
+            ],
+            "frames": 90,
+            "checks": [
+              [
+                "beats",
+                ">",
+                0
+              ],
+              [
+                "y",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "beats",
+                "=",
+                0
+              ],
+              [
+                "y",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [],
+            "frames": 240,
+            "checks": [
+              [
+                "score",
+                ">",
+                0
+              ],
+              [
+                "y",
+                "<",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "score",
+                "=",
+                0
+              ],
+              [
+                "v",
+                "=",
+                0
+              ],
+              [
+                "z",
+                "=",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "iterations": [
+        {
+          "plan": {
+            "goal": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+            "mode": "crow",
+            "adapter": "crowflight",
+            "tasks": [
+              "assemble",
+              "replay",
+              "inspect",
+              "revise"
+            ],
+            "criteria": {
+              "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "eyes",
+                "cruise": 11,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 2
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "config": {
+            "mode": "crow",
+            "title": "Crowflight",
+            "scale": 0.18,
+            "seed": 37,
+            "paint": "#273358",
+            "sun": 0.32,
+            "relief": 1,
+            "animal": {
+              "view": "eyes",
+              "cruise": 11,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 2
+            },
+            "sourceSpec": {
+              "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "eyes",
+                "cruise": 11,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 2
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.1739618406285073,
+            "framed": false,
+            "measurements": {
+              "start": {
+                "box": [
+                  402,
+                  365,
+                  557,
+                  402
+                ],
+                "pixels": 2564,
+                "width": 0.1739618406285073
+              },
+              "move": {
+                "box": [
+                  411,
+                  395,
+                  527,
+                  479
+                ],
+                "pixels": 2435,
+                "width": 0.13019079685746351
+              },
+              "mobile": {
+                "box": [
+                  162,
+                  428,
+                  228,
+                  444
+                ],
+                "pixels": 497,
+                "width": 0.16923076923076924
+              }
+            },
+            "review": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 5.625222638555278,
+                "y": 17.09113907056726,
+                "z": 8.964434775716068,
+                "v": 13.794866690355798,
+                "bank": 0.9722170660458757,
+                "score": 0,
+                "beats": 1,
+                "eyes": true,
+                "phase": 1.964298897110391
+              },
+              {
+                "x": -6.4046307216809675,
+                "y": 13.083337047373131,
+                "z": 29.606808924368224,
+                "v": 20.34116785118768,
+                "bank": -0.9925844416721806,
+                "score": 0,
+                "beats": 2,
+                "eyes": true,
+                "phase": 2.2933191237347392
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 21.207664354867614,
+                "z": 20.245070759385392,
+                "v": 14.748092515945174,
+                "bank": 0,
+                "score": 0,
+                "beats": 4,
+                "eyes": true,
+                "phase": 4.47044514611743
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 12.820220350613015,
+                "z": 43.999999999999815,
+                "v": 11,
+                "bank": 0,
+                "score": 1,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              }
+            ]
+          },
+          "decision": {
+            "decision": "retry",
+            "reason": "subject width outside target",
+            "iteration": 1,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 1
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "custom": {
+            "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+            "title": "Crowflight",
+            "seed": 37,
+            "scale": 0.18,
+            "composition": {
+              "sun": 0.32
+            },
+            "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "subject": [
+              0.28,
+              0.42
+            ],
+            "animal": {
+              "view": "eyes",
+              "cruise": 22,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 2
+            },
+            "steps": [
+              {
+                "keys": [],
+                "frames": 0,
+                "checks": []
+              },
+              {
+                "keys": [
+                  "ArrowRight",
+                  "f"
+                ],
+                "frames": 43,
+                "checks": [
+                  [
+                    "y",
+                    ">",
+                    0
+                  ],
+                  [
+                    "x",
+                    ">",
+                    0
+                  ],
+                  [
+                    "z",
+                    ">",
+                    0
+                  ],
+                  [
+                    "v",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "ArrowLeft",
+                  "ArrowDown"
+                ],
+                "frames": 67,
+                "checks": [
+                  [
+                    "x",
+                    "<",
+                    2
+                  ],
+                  [
+                    "y",
+                    "<",
+                    2
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "y",
+                    "=",
+                    0
+                  ],
+                  [
+                    "x",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ],
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "f"
+                ],
+                "frames": 90,
+                "checks": [
+                  [
+                    "beats",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ],
+                  [
+                    "y",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [],
+                "frames": 240,
+                "checks": [
+                  [
+                    "score",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    "<",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "score",
+                    "=",
+                    0
+                  ],
+                  [
+                    "v",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ]
+                ]
+              }
+            ]
+          },
+          "patch": {
+            "scale": 0.36214838709677416
+          },
+          "build.log": "exit=0\n",
+          "test.log": "exit=0\n[{\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 5.625222638555278, \"y\": 17.09113907056726, \"z\": 8.964434775716068, \"v\": 13.794866690355798, \"bank\": 0.9722170660458757, \"score\": 0, \"beats\": 1, \"eyes\": true, \"phase\": 1.964298897110391}, {\"x\": -6.4046307216809675, \"y\": 13.083337047373131, \"z\": 29.606808924368224, \"v\": 20.34116785118768, \"bank\": -0.9925844416721806, \"score\": 0, \"beats\": 2, \"eyes\": true, \"phase\": 2.2933191237347392}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 21.207664354867614, \"z\": 20.245070759385392, \"v\": 14.748092515945174, \"bank\": 0, \"score\": 0, \"beats\": 4, \"eyes\": true, \"phase\": 4.47044514611743}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 12.820220350613015, \"z\": 43.999999999999815, \"v\": 11, \"bank\": 0, \"score\": 1, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}]\n"
+        },
+        {
+          "plan": {
+            "goal": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+            "mode": "crow",
+            "adapter": "crowflight",
+            "tasks": [
+              "assemble",
+              "replay",
+              "inspect",
+              "revise"
+            ],
+            "criteria": {
+              "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "eyes",
+                "cruise": 11,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 2
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "config": {
+            "mode": "crow",
+            "title": "Crowflight",
+            "scale": 0.36214838709677416,
+            "seed": 37,
+            "paint": "#273358",
+            "sun": 0.32,
+            "relief": 1,
+            "animal": {
+              "view": "eyes",
+              "cruise": 11,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 2
+            },
+            "sourceSpec": {
+              "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+              "title": "Crowflight",
+              "seed": 37,
+              "scale": 0.18,
+              "composition": {
+                "sun": 0.32
+              },
+              "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+              "subject": [
+                0.28,
+                0.42
+              ],
+              "animal": {
+                "view": "eyes",
+                "cruise": 11,
+                "wingHz": 3.2,
+                "lift": 6,
+                "roll": 0.55,
+                "trees": 2
+              },
+              "steps": [
+                {
+                  "keys": [],
+                  "frames": 0,
+                  "checks": []
+                },
+                {
+                  "keys": [
+                    "ArrowRight",
+                    "f"
+                  ],
+                  "frames": 43,
+                  "checks": [
+                    [
+                      "y",
+                      ">",
+                      0
+                    ],
+                    [
+                      "x",
+                      ">",
+                      0
+                    ],
+                    [
+                      "z",
+                      ">",
+                      0
+                    ],
+                    [
+                      "v",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "ArrowLeft",
+                    "ArrowDown"
+                  ],
+                  "frames": 67,
+                  "checks": [
+                    [
+                      "x",
+                      "<",
+                      2
+                    ],
+                    [
+                      "y",
+                      "<",
+                      2
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "y",
+                      "=",
+                      0
+                    ],
+                    [
+                      "x",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ],
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "f"
+                  ],
+                  "frames": 90,
+                  "checks": [
+                    [
+                      "beats",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      ">",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "beats",
+                      "=",
+                      0
+                    ],
+                    [
+                      "y",
+                      "=",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [],
+                  "frames": 240,
+                  "checks": [
+                    [
+                      "score",
+                      ">",
+                      0
+                    ],
+                    [
+                      "y",
+                      "<",
+                      0
+                    ]
+                  ]
+                },
+                {
+                  "keys": [
+                    "r"
+                  ],
+                  "frames": 0,
+                  "checks": [
+                    [
+                      "score",
+                      "=",
+                      0
+                    ],
+                    [
+                      "v",
+                      "=",
+                      0
+                    ],
+                    [
+                      "z",
+                      "=",
+                      0
+                    ]
+                  ]
+                }
+              ]
+            }
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.345679012345679,
+            "framed": true,
+            "measurements": {
+              "start": {
+                "box": [
+                  326,
+                  344,
+                  634,
+                  421
+                ],
+                "pixels": 10025,
+                "width": 0.345679012345679
+              },
+              "move": {
+                "box": [
+                  343,
+                  369,
+                  573,
+                  535
+                ],
+                "pixels": 9427,
+                "width": 0.25813692480359146
+              },
+              "mobile": {
+                "box": [
+                  128,
+                  419,
+                  262,
+                  451
+                ],
+                "pixels": 1915,
+                "width": 0.3435897435897436
+              }
+            },
+            "review": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 5.625222638555278,
+                "y": 17.09113907056726,
+                "z": 8.964434775716068,
+                "v": 13.794866690355798,
+                "bank": 0.9722170660458757,
+                "score": 0,
+                "beats": 1,
+                "eyes": true,
+                "phase": 1.964298897110391
+              },
+              {
+                "x": -6.4046307216809675,
+                "y": 13.083337047373131,
+                "z": 29.606808924368224,
+                "v": 20.34116785118768,
+                "bank": -0.9925844416721806,
+                "score": 0,
+                "beats": 2,
+                "eyes": true,
+                "phase": 2.2933191237347392
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 21.207664354867614,
+                "z": 20.245070759385392,
+                "v": 14.748092515945174,
+                "bank": 0,
+                "score": 0,
+                "beats": 4,
+                "eyes": true,
+                "phase": 4.47044514611743
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 12.820220350613015,
+                "z": 43.999999999999815,
+                "v": 11,
+                "bank": 0,
+                "score": 1,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              },
+              {
+                "x": 0,
+                "y": 15,
+                "z": 0,
+                "v": 11,
+                "bank": 0,
+                "score": 0,
+                "beats": 0,
+                "eyes": true,
+                "phase": 0
+              }
+            ]
+          },
+          "decision": {
+            "decision": "pass",
+            "reason": "automated checks passed",
+            "iteration": 2,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 2
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "custom": {
+            "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+            "title": "Crowflight",
+            "seed": 37,
+            "scale": 0.18,
+            "composition": {
+              "sun": 0.32
+            },
+            "visual": "겹치는 깃털과 꼬리, 활공과 날갯짓, 숲과 물의 깊이 차, 머리 시점",
+            "subject": [
+              0.28,
+              0.42
+            ],
+            "animal": {
+              "view": "eyes",
+              "cruise": 22,
+              "wingHz": 3.2,
+              "lift": 6,
+              "roll": 0.55,
+              "trees": 2
+            },
+            "steps": [
+              {
+                "keys": [],
+                "frames": 0,
+                "checks": []
+              },
+              {
+                "keys": [
+                  "ArrowRight",
+                  "f"
+                ],
+                "frames": 43,
+                "checks": [
+                  [
+                    "y",
+                    ">",
+                    0
+                  ],
+                  [
+                    "x",
+                    ">",
+                    0
+                  ],
+                  [
+                    "z",
+                    ">",
+                    0
+                  ],
+                  [
+                    "v",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "ArrowLeft",
+                  "ArrowDown"
+                ],
+                "frames": 67,
+                "checks": [
+                  [
+                    "x",
+                    "<",
+                    2
+                  ],
+                  [
+                    "y",
+                    "<",
+                    2
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "y",
+                    "=",
+                    0
+                  ],
+                  [
+                    "x",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ],
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "f"
+                ],
+                "frames": 90,
+                "checks": [
+                  [
+                    "beats",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    ">",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "beats",
+                    "=",
+                    0
+                  ],
+                  [
+                    "y",
+                    "=",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [],
+                "frames": 240,
+                "checks": [
+                  [
+                    "score",
+                    ">",
+                    0
+                  ],
+                  [
+                    "y",
+                    "<",
+                    0
+                  ]
+                ]
+              },
+              {
+                "keys": [
+                  "r"
+                ],
+                "frames": 0,
+                "checks": [
+                  [
+                    "score",
+                    "=",
+                    0
+                  ],
+                  [
+                    "v",
+                    "=",
+                    0
+                  ],
+                  [
+                    "z",
+                    "=",
+                    0
+                  ]
+                ]
+              }
+            ]
+          },
+          "build.log": "exit=0\n",
+          "test.log": "exit=0\n[{\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 5.625222638555278, \"y\": 17.09113907056726, \"z\": 8.964434775716068, \"v\": 13.794866690355798, \"bank\": 0.9722170660458757, \"score\": 0, \"beats\": 1, \"eyes\": true, \"phase\": 1.964298897110391}, {\"x\": -6.4046307216809675, \"y\": 13.083337047373131, \"z\": 29.606808924368224, \"v\": 20.34116785118768, \"bank\": -0.9925844416721806, \"score\": 0, \"beats\": 2, \"eyes\": true, \"phase\": 2.2933191237347392}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 21.207664354867614, \"z\": 20.245070759385392, \"v\": 14.748092515945174, \"bank\": 0, \"score\": 0, \"beats\": 4, \"eyes\": true, \"phase\": 4.47044514611743}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 12.820220350613015, \"z\": 43.999999999999815, \"v\": 11, \"bank\": 0, \"score\": 1, \"beats\": 0, \"eyes\": true, \"phase\": 0}, {\"x\": 0, \"y\": 15, \"z\": 0, \"v\": 11, \"bank\": 0, \"score\": 0, \"beats\": 0, \"eyes\": true, \"phase\": 0}]\n"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Capture a fixed-time orbit directly from the two playable HTML pages."""
+"""Capture a fixed-time orbit directly from the published HTML pages."""
 import base64
 import io
 import math

@@ -9,14 +9,20 @@ from builder.runtime import ROOT, build
 
 class PublishedGames(unittest.TestCase):
     def test_reproduce_examples(self):
-        report = json.loads((ROOT/'docs/evidence/webgl.json').read_text(encoding='utf-8'))
-        defaults = {item['iterations'][-1]['plan']['adapter']:item
-                    for item in report['replays'] if 'paint' not in item['spec']}
-        self.assertEqual(set(defaults), {'above-the-clouds','sunset-drive'})
-        for name, item in defaults.items():
+        replays = []
+        for file in ('webgl.json', 'crowflight.json'):
+            report = json.loads((ROOT/'docs/evidence'/file).read_text(encoding='utf-8'))
+            replays.extend(report['replays'])
+        specs = sorted((ROOT/'examples').glob('*/spec.json'))
+        self.assertTrue(specs)
+        for spec in specs:
+            name = spec.parent.name
             with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
-                folder = ROOT/'examples'/name
-                self.assertEqual(json.loads((folder/'spec.json').read_text(encoding='utf-8')),item['spec'])
+                folder = spec.parent
+                expected = json.loads(spec.read_text(encoding='utf-8'))
+                matches = [item for item in replays if item['spec'] == expected]
+                self.assertEqual(len(matches), 1, f'Missing or duplicate browser evidence for {name}')
+                item = matches[0]
                 final = item['iterations'][-1]
                 self.assertEqual(final['decision']['decision'],'pass')
                 self.assertEqual(final['renderer']['vehicle'],'webgl2')

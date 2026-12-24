@@ -12,7 +12,8 @@ AGENTS = ROOT / 'AGENTS.md'
 
 
 def links(page):
-    for href in re.findall(r'\]\(([^)]+)\)', page.read_text(encoding='utf8')):
+    markdown = re.sub(r'^```.*?^```[ \t]*$', '', page.read_text(encoding='utf8'), flags=re.M | re.S)
+    for href in re.findall(r'\]\(([^)]+)\)', markdown):
         url = urlsplit(href)
         if not url.scheme and not url.netloc:
             target = (page.parent / unquote(url.path)).resolve() if url.path else page
