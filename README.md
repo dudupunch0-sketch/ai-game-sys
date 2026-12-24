@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+브라우저에서 바로 열기 · [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/) · [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/) · [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)
+
 **PC**에서 아래 HTML 파일을 선택하고 GitHub의 **Download raw file**로 저장한 뒤 브라우저에서 연다. 게임 실행에는 개발 도구가 필요 없다.
 
 | 게임과 조작 안내 | HTML 파일 | 주요 조작 |
@@ -18,9 +20,7 @@
 
 ## GitHub Pages
 
-휴대폰에서 링크로 플레이하려면 저장소 관리자가 [Pages 설정](https://github.com/dudupunch0-sketch/ai-game-sys/settings/pages)에서 **Deploy from a branch → main → /(root) → Save**를 선택한다. 이 방식은 저장소 루트를 공개 웹사이트의 원본으로 사용한다. [배포 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-
-배포가 성공한 뒤 사용할 주소는 [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/), [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/), [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)다. [브라우저 테스트](.github/workflows/browser.yml)는 게임을 검증하고 실행 자료를 저장한다. Pages 배포 상태는 [Actions](https://github.com/dudupunch0-sketch/ai-game-sys/actions)에서 별도로 확인한다.
+공개 게임은 main 브랜치의 루트에서 배포한다. [Actions](https://github.com/dudupunch0-sketch/ai-game-sys/actions)에서 공개 반영은 **pages build and deployment**, 게임 검증은 **Browser replay** 결과로 확인한다.
 
 ## Crowflight
 
