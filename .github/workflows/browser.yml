@@ -2,6 +2,7 @@ name: Browser replay
 on:
   push:
     branches: [builder/webgl-loop]
+    paths: ["builder/**", "game/**", "examples/**", "tests/**", ".github/workflows/browser.yml"]
   workflow_dispatch:
 permissions:
   contents: read

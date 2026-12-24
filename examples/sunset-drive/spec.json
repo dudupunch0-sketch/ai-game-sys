@@ -92,5 +92,9 @@
   "subject": [
     0.17,
     0.27
-  ]
+  ],
+  "composition": {
+    "sun": 0.217,
+    "relief": 0.84
+  }
 }

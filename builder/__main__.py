@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import operator
 import math
-import time
+from .vision import review
 from PIL import Image, ImageStat, ImageChops
 from .runtime import execute
 
@@ -68,7 +68,7 @@ class Rules:
         return {'scale':min(.55,max(.05,current['scale']*target/evidence['width']))}
 
 
-def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute):
+def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute, vision=False):
     provider=provider or Rules()
     spent=0
     config=None
@@ -81,13 +81,36 @@ def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute):
             p=plan(spec)
             save(out/'plan.json',p)
             if config is None:
-                config=dict(mode=p['mode'],title=spec['title'],scale=spec['scale'],seed=spec['seed'])
+                config=dict(mode=p['mode'],title=spec['title'],scale=spec['scale'],seed=spec['seed'],sun=.36,relief=1)
+                config.update({k:v for k,v in spec.get('composition',{}).items()
+                               if k in ('sun','relief')})
             save(out/'config.json',config)
             states=runner(out,config,spec['steps'],engine)
             ev=inspect(out,states,spec)
             save(out/'evaluation.json',ev)
             if ev['failures']:
                 reason='functional regression'
+            elif vision and spent>=budget:
+                decision,reason='review','vision call budget exhausted'
+            elif vision:
+                spent+=1
+                report=review(out)
+                ev['vision']=report
+                save(out/'evaluation.json',ev)
+                decision,reason=report['action'],report['reason']
+                if decision in ('retry','pass') and not ev['framed']:
+                    decision='retry'
+                    reason+=' / subject width outside target'
+                if decision=='retry':
+                    if i==limit:
+                        decision,reason='fail','iteration limit'
+                    else:
+                        patch=report.get('patch',{}).copy()
+                        if not ev['framed']:
+                            patch.update(provider.revise(config,ev,spec))
+                        save(out/'patch.json',patch)
+                        config={**config,**patch}
+                        last_good=i
             elif ev['framed']:
                 decision,reason='pass','automated checks passed'
             elif i==limit:
@@ -106,6 +129,7 @@ def loop(spec, root, engine, limit=3, budget=0, provider=None, runner=execute):
                     config={**config,**patch}
                     decision,reason='retry','subject width outside target'
         except Exception as e:
+            decision='fail'
             reason=f'{type(e).__name__}: {e}'
             if not (out/'evaluation.json').exists():
                 save(out/'evaluation.json',{'error':reason})
@@ -123,9 +147,11 @@ if __name__=='__main__':
     parser.add_argument('--spec',type=Path,required=True)
     parser.add_argument('--engine',choices=['node','browser'],default='browser')
     parser.add_argument('--limit',type=int,choices=range(1,11),default=3)
+    parser.add_argument('--vision',action='store_true')
+    parser.add_argument('--budget',type=int,default=0,help='maximum vision calls')
     args=parser.parse_args()
     Path('runs').mkdir(exist_ok=True)
     root=Path(tempfile.mkdtemp(prefix=args.spec.parent.name+'-',dir='runs'))
-    result=loop(json.loads(args.spec.read_text()),root,args.engine,args.limit)
+    result=loop(json.loads(args.spec.read_text()),root,args.engine,args.limit,args.budget,vision=args.vision)
     print(root,result)
     raise SystemExit(result['decision']!='pass')

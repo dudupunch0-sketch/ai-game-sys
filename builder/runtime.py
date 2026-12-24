@@ -21,7 +21,7 @@ def browser(data):
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        page = browser.new_page(viewport={'width':960, 'height':540})
+        page = browser.new_page(viewport={'width':960, 'height':540},has_touch=True)
         page.route('**/*', lambda route: route.fulfill(
             content_type='text/html', body=Path('index.html').read_text()
         ) if route.request.url == 'https://game.invalid/' else route.abort())
@@ -41,7 +41,15 @@ def browser(data):
             if i < 2:
                 page.screenshot(path=['start.png','move.png'][i])
         page.set_viewport_size({'width':390,'height':844})
-        page.locator('[aria-label=r]').click()
+        page.keyboard.down("ArrowRight")
+        page.evaluate("game.tick(.1)")
+        page.keyboard.up("ArrowRight")
+        page.locator('[aria-label=r]').tap()
+        if page.evaluate('game.state()') != states[0]:
+            raise RuntimeError('touch reset failed')
+        page.evaluate('game.draw()')
+        if page.evaluate('document.documentElement.scrollWidth > innerWidth'):
+            raise RuntimeError('mobile overflow')
         page.screenshot(path='mobile.png')
         browser.close()
     if errors:

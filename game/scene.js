@@ -42,7 +42,7 @@ function createGame(canvas, cfg) {
   const rand=i=>{let a=sin(i*127.1+cfg.seed)*43758.545;return a-Math.floor(a)}
   function sky(){
     rect(gradient(0,horizon,'#554a89','#d96c85','#ffa365','#ffe69d'),0,0,W,horizon+2)
-    const sx=W*.36-bank*W*.025,sy=horizon-H*.102
+    const sx=W*cfg.sun-bank*W*.025,sy=horizon-H*.102
     let g=c.createRadialGradient(sx,sy,0,sx,sy,H*.49)
     g.addColorStop(0,'#fff594');g.addColorStop(1,'#ff913000')
     rect(g,0,0,W,horizon)
@@ -57,7 +57,7 @@ function createGame(canvas, cfg) {
       let p=[[0,base+2]]
       for(let i=0;i<=40;i++){
         let u=i/40
-        p.push([u*W,base-H*(.024+rand(j*60+i)*.088)*(1-abs(u-.36)*.3)*min(1,abs(u-.36)*6)])
+        p.push([u*W,base-H*(.024+rand(j*60+i)*.088)*(1-abs(u-cfg.sun)*.3)*min(1,abs(u-cfg.sun)*6)])
       }
       poly(['#eb927a','#c56d79','#945374'][j],...p,[W,base+2])
     }
@@ -72,7 +72,7 @@ function createGame(canvas, cfg) {
     const origin=road(z),heading=(road(z+26)-origin)/26
     function point(t,l,h=0){
       const d=t-z+8
-      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+F*(3.5-h)/d]
+      return [W/2+F*(road(t)-origin-heading*(t-z)+l-camera)/d,horizon+max(F,H*1.07)*(3.5-h)/d]
     }
     for(let i=Math.floor(z/3)+105;i>=Math.floor(z/3)-2;i--){
       let a=i*3,b=a+3,p=(l,h)=>point(a,l,h),q=(l,h)=>point(b,l,h)
@@ -85,7 +85,7 @@ function createGame(canvas, cfg) {
         strip(i%4<2?'#e06050':'#ffe2b6',4.9*s,5.28*s)
       }
       if(i%3===0)strip('#ffcb76',-.075,.075)
-      const cliff=n=>4+2.6*sin(n*.21)+rand(n)*1.2
+      const cliff=n=>cfg.relief*(4+2.6*sin(n*.21)+rand(n)*1.2)
       poly(i%2?'#8f4357':'#a44e55',p(6),q(6),q(11,cliff(i+1)),p(11,cliff(i)))
       poly('#613651',p(11,cliff(i)),q(11,cliff(i+1)),q(46,14),p(46,14))
       if(i%3===0)poly('#332845',p(-5.9),p(-5.72),p(-5.72,1),p(-5.9,1))
@@ -118,7 +118,7 @@ function createGame(canvas, cfg) {
     c.globalAlpha=1
   }
   function vehicle(){
-    c.save();c.translate(W/2+(x-camera)*F/8,H*.756)
+    c.save();c.translate(W/2+clamp((x-camera)*F/8,-W*.19,W*.19),H*.756)
     let s=min(W,H*1.65)*cfg.scale/200
     c.scale(s,s);c.rotate(bank*(fly?.39:.044))
     const red='#ff3529',dark='#221f39',gold='#ffcb72'
