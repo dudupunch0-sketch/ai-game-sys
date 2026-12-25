@@ -1,5 +1,5 @@
 // Low-poly local space: +Y up, +Z forward. All geometry is built once.
-function vehicleMesh(flight,paint) {
+function vehicleMesh(flight,paint,detail=false) {
   const data=[]
   const dark='#151729',ivory='#ffe3aa',glass='#303459'
   const rubber='#12111b',chrome='#b5adb3',lamp='#ff4434'
@@ -45,7 +45,16 @@ function vehicleMesh(flight,paint) {
   if(!flight){
     for(const side of [-1,1])for(const z of [-.95,1.1]){
       lathe(rubber,.76*side,-.257,z,[[-.161,0],[-.161,.225],[-.125,.284],[.125,.284],[.161,.225],[.161,0]],true)
-      lathe(chrome,.93*side,-.257,z,[[-.016,0],[-.016,.16],[.016,.16],[.016,0]],true)
+      if(detail){
+        lathe(dark,.93*side,-.257,z,[[-.016,0],[-.016,.16],[.016,.16],[.016,0]],true)
+        lathe(chrome,.95*side,-.257,z,[[0,.148],[.003,.16],[.001,.17]],true)
+        for(let j=0;j<7;j++){
+          const a=j*Math.PI*2/7,c=Math.cos(a),s=Math.sin(a)
+          const points=spoke[0].map(([x,y,w])=>[side*(.954+x),-.257+(y+.084)*c-s*w,z+(y+.084)*s+c*w])
+          for(const [i,k,l] of spoke[1])face(chrome,1,points[i],points[k],points[l])
+        }
+        lathe(chrome,.967*side,-.257,z,[[0,0],[0,.033]],true)
+      }else lathe(chrome,.93*side,-.257,z,[[-.016,0],[-.016,.16],[.016,.16],[.016,0]],true)
     }
     hull(paint,[[-1.39,.78,-.28,.06],[-1.34,.91,-.33,.11,.85],[-1.18,.94,-.32,.16,.84],
                 [.74,.9,-.33,.13],[1.57,.81,-.26,-.03]])

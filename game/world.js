@@ -2,7 +2,7 @@
 const routeX=t=>-16*Math.sin(t/61)-7*Math.sin(t/26)
 const routeY=t=>2.9*Math.sin(t/45+2)+1.15*Math.cos(t/19)
 const routeAngle=t=>Math.atan((routeX(t+1)-routeX(t-1))*.5)
-function landscape(seed,flight,chunk,lane,relief){
+function landscape(seed,flight,chunk,lane,relief,detail=false){
   const data=[]
   const {sin,cos,floor,PI}=Math
   function rand(n){const v=sin(n*127.1+seed)*43758.545;return v-floor(v)}
@@ -90,6 +90,10 @@ function landscape(seed,flight,chunk,lane,relief){
       const col=[0x9c5941,0xcb794b,0xde955c,0xbc6947][i]
       quad(near[i],far[i],far[i+1],near[i+1],col)
     }
+    if(detail && t%8===0 && t<start+232){
+      const w=.7+rand(t+13)*1.6
+      outcrop(tri,...at(t,7.05+w,.42),w,1.4*w,t,0xad6547)
+    }
     if(t>start+238)continue
     // Irregular shoulder plants and reflector posts.
     for(let j=0;j<7;j++){
@@ -135,6 +139,7 @@ function createWorld(cfg){
   const gl=layer.getContext('webgl2',{alpha:false,antialias:true})
   if(!gl)return null
   const flight=cfg.mode==='flight',bird=cfg.mode==='crow'
+  const detail=new URLSearchParams(location.search).get('finish')!=='classic'
   const common=`
     precision highp float;
     uniform mat3 view;
@@ -159,7 +164,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -259,6 +264,7 @@ function createWorld(cfg){
     }`,`
     in vec3 pos,tint,localPos;
     flat in float matId;
+    ${surfaceShader}
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
@@ -289,8 +295,9 @@ function createWorld(cfg){
       if(matId>=10. && matId<13.){
         value=tint*(.56+.63*ndl)+vec3(.12,.18,.29)*rim+vec3(.19,.135,.085)*shine;
       }
+      if(detail>.5)value=finishSurface(value,N,V);
       if(matId==13.)value=vec3(1.,.82,.26);
-      if(matId>=6. && matId<10.){
+      if((matId>=6. && matId<10.) || matId==14.){
         float dist=length(eye-pos);
         float k=dist*${flight?'0.00165':'0.0059'};
         vec3 haze=mix(vec3(.84,.53,.53),vec3(1.,.76,.45),pow(max(0.,dot(-V,light)),6.));
@@ -312,6 +319,14 @@ function createWorld(cfg){
   gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,48,48,48,0,gl.RED,gl.UNSIGNED_BYTE,noise)
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
   gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(cfg.seed))
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.useProgram(solid.program)
+  gl.uniform1i(solid.uniforms.reliefMap,1)
+  gl.uniform1f(solid.uniforms.detail,Number(detail))
   function mesh(data){
     const vao=gl.createVertexArray(),buffer=gl.createBuffer()
     gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
@@ -322,7 +337,7 @@ function createWorld(cfg){
     }
     return {vao,buffer,count:data.length/7}
   }
-  const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||'#ff3529'))
+  const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||"#ff3529",detail))
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -336,7 +351,7 @@ function createWorld(cfg){
     const id=[chunk,lane,cfg.animal?.trees].join(',')
     if(cell!==id){
       if(ground){gl.deleteVertexArray(ground.vao);gl.deleteBuffer(ground.buffer)}
-      ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees):landscape(cfg.seed,flight,chunk,lane,cfg.relief))
+      ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees,detail):landscape(cfg.seed,flight,chunk,lane,cfg.relief,detail))
       cell=id
     }
     const W=ctx.canvas.width,H=ctx.canvas.height

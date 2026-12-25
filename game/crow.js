@@ -68,7 +68,7 @@ function crowMesh(paint){
   return new Float32Array(data)
 }
 
-function riverValley(seed,chunk,density){
+function riverValley(seed,chunk,density,detail=false){
   const {sin,cos,PI,floor}=Math, data=[]
   const rand=n=>{const f=sin(n*92.81+seed)*24368.34;return f-floor(f)}
   function tri(a,b,c,col,k=6){
@@ -91,7 +91,11 @@ function riverValley(seed,chunk,density){
       }
       const a=profile(t),b=profile(t+5)
       for(let i=0;i<6;i++)quad(a[i],b[i],b[i+1],a[i+1],
-        [0xddac6d,0x91a258,0x496b46,0x455355,0x805a48,0x5b4954][i])
+        [0xddac6d,0x91a258,0x496b46,0x455355,0x805a48,0x5b4954][i],detail&&i>=3?14:6)
+      if(detail && t%15===0){
+        const w=1+rand(t+s)*3
+        outcrop(tri,s*(bank(t)-.6),-17,t,w,w*1.15,t,0x756057)
+      }
       for(let j=0;j<density*3;j++){
         const k=t*73+j*13+s,x=bank(t)+3+rand(k)*14,z=t+rand(k+2)*5
         const y=-17+(x-bank(t))*.26,h=4+rand(k+4)*11

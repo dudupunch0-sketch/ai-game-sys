@@ -19,6 +19,18 @@ def capture(browser, source, target):
     if page.evaluate('game.renderer') != 'webgl2':
         raise RuntimeError('WebGL 2 required for orbit preview')
     initial = page.evaluate('game.state()')
+    classic=browser.new_page(viewport={'width':576,'height':324})
+    classic.route('**/*', lambda r: r.fulfill(content_type='text/html',body=html))
+    classic.goto('https://game.invalid/?finish=classic#test')
+    pair=Image.new('RGB',(1152,324))
+    for i,tab in enumerate((classic,page)):
+        assert tab.evaluate('game.state()') == initial
+        png=tab.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
+        pair.paste(Image.open(io.BytesIO(base64.b64decode(png))),(576*i,0))
+    classic.close()
+    pair.save(target.with_suffix('.jpg'),quality=95)
+    if ImageChops.difference(pair.crop((0,0,576,324)),pair.crop((576,0,1152,324))).getbbox() is None:
+        raise RuntimeError('unchanged material pass')
     frames = []
     for i in range(40):
         yaw = .61 * math.sin(2 * math.pi * i / 40)
