@@ -45,7 +45,8 @@ const surfaceShader=`
     vec4 surface=texture(reliefMap,uv);
     float rough=surface.b;
     float cavity=surface.a;
-    float strength=rock?.92:road?.48:feather?.14:.045;
+    float fade=1.-smoothstep(35.,235.,length(eye-pos));
+    float strength=rock?.85*fade:road?.48:feather?.14:.045;
     vec2 slope=(surface.rg*2.-1.)*strength;
     vec3 N=normalize(n+u*slope.x+w*slope.y);
     vec3 H=normalize(light+v);
@@ -57,8 +58,9 @@ const surfaceShader=`
       float grain=noise3(p*vec3(.42,1.9,.36));
       float band=p.y*.39+noise3(p*.09)*2.3+grain*.22;
       float seam=smoothstep(.01,.105,abs(fract(band)-.5));
-      float ao=rock?(.63+.37*seam)*(.77+.39*grain):1.;
-      vec3 color=base*ao*(.67+.41*cavity)*(.93+.53*(sun-max(0.,dot(n,light))));
+      float contrast=(matId==8.?.38:.82)*fade;
+      float ao=rock?mix(1.,(.63+.37*seam)*(.77+.39*grain),contrast):1.;
+      vec3 color=base*ao*mix(1.,.67+.41*cavity,rock?fade:1.)*(.93+.53*(sun-max(0.,dot(n,light))));
       if(road){
         float gloss=pow(max(0.,dot(N,H)),mix(145.,14.,rough));
         color+=warm*gloss*(1.-rough)*.42;

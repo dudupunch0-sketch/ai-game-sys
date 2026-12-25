@@ -14,3 +14,22 @@ for(const flight of [true,false]){
     if(!flight)assert(kinds.has(7),'missing road')
   }
 }
+
+// Use the same concatenation order as the offline HTML.
+for(const name of ['assets','materials','mesh','crow']){
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../game/'+name+'.js'),'utf8'),scene)
+}
+const pixels=scene.surfaceTile(87)
+assert.equal(pixels.length,128*128*4)
+assert.deepEqual(pixels,scene.surfaceTile(87))
+assert.notDeepEqual(pixels,scene.surfaceTile(88))
+for(let i=0;i<4;i++)assert(new Set(pixels.filter((_,j)=>j%4===i)).size>32)
+for(const generate of [
+  enabled=>scene.landscape(87,false,0,0,.84,enabled),
+  enabled=>scene.riverValley(37,0,1,enabled),
+  enabled=>scene.vehicleMesh(false,'#de3820',enabled)
+]){
+  const baseline=generate(false), enhanced=generate(true)
+  assert(enhanced.length>baseline.length)
+  assert(enhanced.length%21===0 && enhanced.every(Number.isFinite))
+}

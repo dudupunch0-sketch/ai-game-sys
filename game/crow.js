@@ -92,9 +92,12 @@ function riverValley(seed,chunk,density,detail=false){
       const a=profile(t),b=profile(t+5)
       for(let i=0;i<6;i++)quad(a[i],b[i],b[i+1],a[i+1],
         [0xddac6d,0x91a258,0x496b46,0x455355,0x805a48,0x5b4954][i],detail&&i>=3?14:6)
-      if(detail && t%15===0){
-        const w=1+rand(t+s)*3
-        outcrop(tri,s*(bank(t)-.6),-17,t,w,w*1.15,t,0x756057)
+      if(detail && rand(t*41+s*125)>.68){
+        const key=t*31+s*53
+        const w=.65+rand(key)*3.1, z=t+rand(key+7)*4
+        const x=s*(bank(t)+rand(key+4)*3-1.45)
+        outcrop(tri,x,-17.25,z,w,w*(.7+rand(key+6)*.64),key,0x756057)
+        if(w>2.1)outcrop(tri,x-s*w*.65,-17.1,z+w,w*.49,w*.6,key+4,0x59474c)
       }
       for(let j=0;j<density*3;j++){
         const k=t*73+j*13+s,x=bank(t)+3+rand(k)*14,z=t+rand(k+2)*5
@@ -110,6 +113,7 @@ function riverValley(seed,chunk,density,detail=false){
     const p=(j,radius)=>[x+radius*cos(j*PI/32),y-17+radius*sin(j*PI/32),z]
     for(let j=0;j<64;j++){
       quad(p(j,r),p(j+1,r),p(j+1,r+.12),p(j,r+.12),0xffdb65,13)
+      if(detail)quad(p(j,r+.12),p(j+1,r+.12),p(j+1,r+.20),p(j,r+.20),0x9c4a16,15)
       if(j%4===0)tri(p(j-.45,r+.23),p(j+.45,r+.23),p(j,r+.53),0xfff4be,13)
     }
   }

@@ -296,6 +296,7 @@ function createWorld(cfg){
         value=tint*(.56+.63*ndl)+vec3(.12,.18,.29)*rim+vec3(.19,.135,.085)*shine;
       }
       if(detail>.5)value=finishSurface(value,N,V);
+      if(matId==15.)value=tint;
       if(matId==13.)value=vec3(1.,.82,.26);
       if((matId>=6. && matId<10.) || matId==14.){
         float dist=length(eye-pos);
