@@ -10,6 +10,7 @@
 | 레퍼런스 검색, 그래픽 평가 | [선정 기준](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점 근거](docs/references/animals.md) |
 | 자동 테스트와 실제 화면 검증 | [검증 및 완료 판정](docs/rules/verification.md) |
 | 기획, 런타임, 수정 정책 변경 | [빌더 구조](docs/architecture/builder.md) |
+| 표면 재질, Blender, 전후 화면 비교 | [그래픽 제작](docs/architecture/materials.md) |
 | 게임별 구현 및 조작 | [Sunset Drive](docs/games/sunset-drive.md) · [Above the Clouds](docs/games/above-the-clouds.md) · [Crowflight](docs/games/crowflight.md) |
 | 규칙 추가, 결정 기록, 날짜별 검색 | [문서 관리](docs/rules/documentation.md) · [날짜별 색인](docs/INDEX.md#날짜별-기록) |
 

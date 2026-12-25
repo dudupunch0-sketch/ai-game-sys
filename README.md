@@ -18,6 +18,16 @@
 
 터치 화면에서는 하단 버튼으로 조작한다. R 또는 ↻로 다시 시작한다.
 
+## 재질 비교
+
+같은 카메라와 초기 상태에서 촬영했다. 왼쪽이 기존 화면, 오른쪽이 새 재질과 모델을 적용한 화면이다. 게임 주소에 `?finish=classic`을 붙이면 기존 모습으로 플레이할 수 있다.
+
+![해안도로의 아스팔트와 유리 반사](docs/evidence/materials-sunset-drive.jpg)
+![강변의 바위와 날개 광택](docs/evidence/materials-crowflight.jpg)
+![산의 표면과 비행기의 반사](docs/evidence/materials-above-the-clouds.jpg)
+
+[재질 설정과 Blender 자산 제작](docs/architecture/materials.md) · [브라우저 측정값](docs/evidence/materials.json)
+
 ## GitHub Pages
 
 공개 게임은 main 브랜치의 루트에서 배포한다. [Actions](https://github.com/dudupunch0-sketch/ai-game-sys/actions)에서 공개 반영은 **pages build and deployment**, 게임 검증은 **Browser replay** 결과로 확인한다.

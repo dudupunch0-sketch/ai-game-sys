@@ -12,6 +12,7 @@
 | 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
 | 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |
 | 문서 추가, 폴더와 날짜, 색인 테스트 | [문서 관리](rules/documentation.md) |
+| 재질, Blender 자산, 화면 비교 | [그래픽 제작](architecture/materials.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
 
 ## 게임과 레퍼런스
@@ -24,6 +25,8 @@
 
 ## 실행 증거
 
+[최신 재질 비교](../README.md#재질-비교) · [재생 결과](evidence/materials.json)
+
 | 대상 | 브라우저 측정과 수정 기록 | 카메라 회전 |
 | --- | --- | --- |
 | 자동차·비행기 | [WebGL 실행 결과](evidence/webgl.json) | [해안도로](evidence/sunset-drive.webp) · [구름 위](evidence/above-the-clouds.webp) |
@@ -33,6 +36,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-25 | 재질 개선 | [공통 셰이더와 Blender 모델](history/2026/12/2026-12-25-materials.md) |
 | 2026-12-24 | 문서 정리 | [실행 안내와 기록 정리](history/2026/12/2026-12-24-docs.md) |
 | 2026-12-24 | 동물 게임과 문서 | [까마귀, 사용자 설정, 색인 도입](history/2026/12/2026-12-24-crowflight.md) |
 | 2026-12-24 | 렌더링 | [재질 개선과 3D 월드 전환](history/2026/12/2026-12-24-graphics.md) |

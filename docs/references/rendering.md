@@ -10,3 +10,7 @@
 | Babylon.js | 26.8k · Apache-2.0 | [12월 24일](https://github.com/BabylonJS/Babylon.js/commit/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece) · [추적 카메라](https://github.com/BabylonJS/Babylon.js/blob/3f3262ca201f1dbf01a1dd8a3b8e5faf82d9dece/packages/dev/core/src/Cameras/followCamera.pure.ts)의 회전 반경과 지연 추적 참고 |
 
 [현재 렌더러](../../game/world.js)는 직접 작성한 코드로 동작한다. 두 엔진이나 외부 모델을 배포 파일에 포함하지 않는다.
+
+## 재질 구현
+
+2026-12-25에 위 Three.js 커밋의 [법선 맵 처리](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js)와 [물리 재질 조명](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js)을 검토했다. 법선 기울기 복원과 재질별 거칠기 개념을 참고했다. [공통 재질](../architecture/materials.md)은 기존 셰이더에 맞춰 직접 구현했다.

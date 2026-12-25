@@ -1,0 +1,67 @@
+{
+  "run": "51700842113",
+  "games": {
+    "above-the-clouds": {
+      "mean_abs_rgb_jpeg": [
+        1.364,
+        1.19,
+        1.288
+      ],
+      "same_html": true
+    },
+    "crowflight": {
+      "mean_abs_rgb_jpeg": [
+        2.258,
+        1.961,
+        2.209
+      ],
+      "same_html": true
+    },
+    "sunset-drive": {
+      "mean_abs_rgb_jpeg": [
+        3.95,
+        2.927,
+        3.46
+      ],
+      "same_html": true
+    }
+  },
+  "replays": [
+    {
+      "intent": "파란 자동차로 해안도로 주행",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.21773288439955107
+    },
+    {
+      "intent": "황금빛 구름 위를 날며 고도와 속도를 조절하는 비행 게임",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.21773288439955107
+    },
+    {
+      "intent": "까마귀로 협곡과 숲 위를 날아 황금 고리를 통과하는 게임",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.345679012345679
+    },
+    {
+      "intent": "흰색 비행기로 구름 위를 날아",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.21773288439955107
+    },
+    {
+      "intent": "노을 지는 해안도로에서 조향과 가감속이 가능한 드라이빙 게임",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.21773288439955107
+    },
+    {
+      "intent": "울창한 숲 위를 천천히 날아가는 까마귀 1인칭",
+      "decision": "pass",
+      "iterations": 2,
+      "width": 0.345679012345679
+    }
+  ]
+}
