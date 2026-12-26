@@ -1,0 +1,44 @@
+{
+  "run": "51902041712",
+  "frame_size": [
+    576,
+    324
+  ],
+  "sample_regions": {
+    "left": [
+      0,
+      152,
+      220,
+      324
+    ],
+    "right": [
+      356,
+      152,
+      576,
+      324
+    ],
+    "center": [
+      263,
+      255,
+      313,
+      298
+    ]
+  },
+  "changed_pixels": {
+    "off_vs_on": {
+      "left": 7225,
+      "right": 5898,
+      "center": 0
+    },
+    "later_vs_on": {
+      "left": 6895,
+      "right": 5636,
+      "center": 0
+    }
+  },
+  "matches_published_html": {
+    "crowflight": true,
+    "sunset-drive": true,
+    "above-the-clouds": true
+  }
+}

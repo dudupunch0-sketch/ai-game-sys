@@ -18,3 +18,7 @@
 ## 수면 반사
 
 2026-12-26에 위 Three.js 버전의 [Reflector.js](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/objects/Reflector.js)를 검토했다. 별도 렌더 타깃과 수면 기준 클리핑 원리를 참고했다. [공통 렌더러](../../game/world.js)는 수평 수면에 맞춰 정점을 반사하고 물 아래 조각을 제외한다. 외부 코드를 포함하지 않는다.
+
+## 강물의 움직임
+
+2026-12-26에 위 Three.js 커밋의 [Water.js](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/objects/Water.js)를 검토했다. 시간에 따라 다른 방향으로 움직이는 파형을 합성하는 원리를 참고했다. [강둑 보간과 빛무늬](../../game/crow.js)는 이 프로젝트의 강 지형에 맞게 작성했다.

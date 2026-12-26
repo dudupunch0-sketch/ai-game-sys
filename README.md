@@ -22,6 +22,10 @@
 
 WebGL 2에서 **그래픽 → 장면 고정**을 누르고 효과를 하나씩 끄거나 켜 본다. **계속 플레이**로 복귀한다. 수면 반사는 까마귀와 자동차에서만 쓸 수 있다. [체크리스트](docs/rules/graphics.md) · [공통 구조와 자동 조절](docs/architecture/materials.md#공통-효과와-게임별-차이)
 
+까마귀의 **물결 빛무늬**를 끈 화면(왼쪽)과 켠 화면(오른쪽)이다. 강 양쪽의 밝은 선을 비교해 보자. [조작 안내](docs/games/crowflight.md#강가의-빛-비교)
+
+![강가의 빛무늬 비교](docs/evidence/caustics.jpg)
+
 아래는 다른 설정을 유지한 채 수면 반사만 끈 화면(왼쪽)과 켠 화면(오른쪽)이다.
 
 ![강변 나무와 산의 반사 비교](docs/evidence/crowflight-water.jpg)
