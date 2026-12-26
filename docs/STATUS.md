@@ -1,16 +1,19 @@
-# 현재 상태 · 2026-12-25
+# 현재 상태 · 2026-12-26
 
 [문서 색인](INDEX.md) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
 자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
 
-- [게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51700842113)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
-- [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51700840106)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
+- [게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51899054862)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
+- [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51899053051)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
 
 - [공통 재질과 Blender 자산](architecture/materials.md)을 적용했다. [전후 비교](../README.md#재질-비교)와 [검증 기록](history/2026/12/2026-12-25-materials.md)을 확인할 수 있다.
 
+- [그래픽 체크리스트](rules/graphics.md)에 따라 장면 고정, 효과별 전환, 반사 해상도 자동 조절과 강·바다 평면 반사를 적용했다. [검증 기록](history/2026/12/2026-12-26-graphics.md)
+
 ## 다음 작업
 
+- 강 가장자리의 수심과 바닥을 정의한 뒤 얕은 물의 집광 무늬를 구현하고 깊은 곳에서 사라지는지 비교한다.
 - 실제 스마트폰에서 프레임 속도와 터치 조작을 확인하고 장시간 연속 입력을 시험한다.
 - 까마귀의 선회 중 깃털 반사와 숲의 반복감을 개선한다.
 - 비행 중 산과 구름이 만나는 경계의 계단 현상을 줄인다.

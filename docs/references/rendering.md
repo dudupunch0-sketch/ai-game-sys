@@ -14,3 +14,7 @@
 ## 재질 구현
 
 2026-12-25에 위 Three.js 커밋의 [법선 맵 처리](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js)와 [물리 재질 조명](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js)을 검토했다. 법선 기울기 복원과 재질별 거칠기 개념을 참고했다. [공통 재질](../architecture/materials.md)은 기존 셰이더에 맞춰 직접 구현했다.
+
+## 수면 반사
+
+2026-12-26에 위 Three.js 버전의 [Reflector.js](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/objects/Reflector.js)를 검토했다. 별도 렌더 타깃과 수면 기준 클리핑 원리를 참고했다. [공통 렌더러](../../game/world.js)는 수평 수면에 맞춰 정점을 반사하고 물 아래 조각을 제외한다. 외부 코드를 포함하지 않는다.
