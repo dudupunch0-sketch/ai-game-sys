@@ -10,11 +10,20 @@ button{color:inherit;font:bold 18px sans-serif;background:#11172a80;border:1px s
 button:active{background:#f96}
 span{margin:auto;background:#16172799;padding:8px 12px;border-radius:14px;text-shadow:0 1px 4px black}
 @media(max-width:700px),(pointer:coarse){span{font-size:0;padding:0}nav{left:2%;right:2%;gap:2px}button{min-width:0}}
+#graphics{position:fixed;left:14px;top:68px;color:#fff4da}
+#graphics button{max-width:none;font:inherit;height:36px;padding:0 12px;background:#102234e8}
+#graphics div{background:#102234f5;margin-top:4px;border-radius:12px;padding:12px;max-height:48dvh;overflow:auto;touch-action:pan-y}
+#graphics label{display:flex;align-items:center;gap:7px;min-height:34px}
+#graphics input{accent-color:#ffbf68;width:17px;height:17px}
+#graphics output{color:#ffcc80;display:block;min-height:18px}
+#graphics div button{width:100%;background:#ffcc80;color:#162330;margin-top:5px}
 </style>
 <canvas></canvas><nav></nav>
 <script>
 /*SCENE*/
 const config=/*CONFIG*/
+const classic=new URLSearchParams(location.search).get('finish')==='classic'
+config.fx=graphicsOptions(config.mode,classic)
 const surface=document.querySelector('canvas'), game=createGame(surface,config)
 document.title=config.title
 function resize(){
@@ -48,8 +57,10 @@ surface.onpointermove=e=>{
 }
 surface.onlostpointercapture=()=>{drag=null;game.turnView(0)}
 if(bird)mountTuning(config,game)
+const advance=game.renderer==='webgl2'?mountGraphics(config.fx,config.mode,classic):()=>true
 let previous=performance.now()
 function frame(t){
+  if(!advance(t)){previous=t;requestAnimationFrame(frame);return}
   game.tick(Math.min(.05,(t-previous)/1000));previous=t
   game.draw();requestAnimationFrame(frame)
 }

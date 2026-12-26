@@ -43,22 +43,22 @@ const surfaceShader=`
     vec3 u=normalize(cross(axis,n)),w=cross(n,u);
     vec2 uv=road?p.xz*.46:rock?vec2(p.z+p.x*.71,p.y+.31*p.x)*.095:p.xz*2.6+p.y*.76;
     vec4 surface=texture(reliefMap,uv);
-    float rough=surface.b;
-    float cavity=surface.a;
+    float rough=mix(.55,surface.b,effects.z);
+    float cavity=mix(.8,surface.a,effects.x);
     float fade=1.-smoothstep(35.,235.,length(eye-pos));
     float strength=rock?.85*fade:road?.48:feather?.14:.045;
-    vec2 slope=(surface.rg*2.-1.)*strength;
+    vec2 slope=(surface.rg*2.-1.)*strength*effects.y;
     vec3 N=normalize(n+u*slope.x+w*slope.y);
     vec3 H=normalize(light+v);
     float nv=clamp(dot(N,v),0.,1.);
-    float fres=pow(1.-nv,4.);
+    float fres=effects.w*pow(1.-nv,4.);
     float sun=max(0.,dot(N,light));
     vec3 warm=vec3(1.,.70,.37);
     if(rock || road){
       float grain=noise3(p*vec3(.42,1.9,.36));
       float band=p.y*.39+noise3(p*.09)*2.3+grain*.22;
       float seam=smoothstep(.01,.105,abs(fract(band)-.5));
-      float contrast=(matId==8.?.38:.82)*fade;
+      float contrast=(matId==8.?.38:.82)*fade*effects.x;
       float ao=rock?mix(1.,(.63+.37*seam)*(.77+.39*grain),contrast):1.;
       vec3 color=base*ao*mix(1.,.67+.41*cavity,rock?fade:1.)*(.93+.53*(sun-max(0.,dot(n,light))));
       if(road){

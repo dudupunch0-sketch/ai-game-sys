@@ -10,6 +10,13 @@ button{color:inherit;font:bold 18px sans-serif;background:#11172a80;border:1px s
 button:active{background:#f96}
 span{margin:auto;background:#16172799;padding:8px 12px;border-radius:14px;text-shadow:0 1px 4px black}
 @media(max-width:700px),(pointer:coarse){span{font-size:0;padding:0}nav{left:2%;right:2%;gap:2px}button{min-width:0}}
+#graphics{position:fixed;left:14px;top:68px;color:#fff4da}
+#graphics button{max-width:none;font:inherit;height:36px;padding:0 12px;background:#102234e8}
+#graphics div{background:#102234f5;margin-top:4px;border-radius:12px;padding:12px;max-height:48dvh;overflow:auto;touch-action:pan-y}
+#graphics label{display:flex;align-items:center;gap:7px;min-height:34px}
+#graphics input{accent-color:#ffbf68;width:17px;height:17px}
+#graphics output{color:#ffcc80;display:block;min-height:18px}
+#graphics div button{width:100%;background:#ffcc80;color:#162330;margin-top:5px}
 </style>
 <canvas></canvas><nav></nav>
 <script>
@@ -62,22 +69,22 @@ const surfaceShader=`
     vec3 u=normalize(cross(axis,n)),w=cross(n,u);
     vec2 uv=road?p.xz*.46:rock?vec2(p.z+p.x*.71,p.y+.31*p.x)*.095:p.xz*2.6+p.y*.76;
     vec4 surface=texture(reliefMap,uv);
-    float rough=surface.b;
-    float cavity=surface.a;
+    float rough=mix(.55,surface.b,effects.z);
+    float cavity=mix(.8,surface.a,effects.x);
     float fade=1.-smoothstep(35.,235.,length(eye-pos));
     float strength=rock?.85*fade:road?.48:feather?.14:.045;
-    vec2 slope=(surface.rg*2.-1.)*strength;
+    vec2 slope=(surface.rg*2.-1.)*strength*effects.y;
     vec3 N=normalize(n+u*slope.x+w*slope.y);
     vec3 H=normalize(light+v);
     float nv=clamp(dot(N,v),0.,1.);
-    float fres=pow(1.-nv,4.);
+    float fres=effects.w*pow(1.-nv,4.);
     float sun=max(0.,dot(N,light));
     vec3 warm=vec3(1.,.70,.37);
     if(rock || road){
       float grain=noise3(p*vec3(.42,1.9,.36));
       float band=p.y*.39+noise3(p*.09)*2.3+grain*.22;
       float seam=smoothstep(.01,.105,abs(fract(band)-.5));
-      float contrast=(matId==8.?.38:.82)*fade;
+      float contrast=(matId==8.?.38:.82)*fade*effects.x;
       float ao=rock?mix(1.,(.63+.37*seam)*(.77+.39*grain),contrast):1.;
       vec3 color=base*ao*mix(1.,.67+.41*cavity,rock?fade:1.)*(.93+.53*(sun-max(0.,dot(n,light))));
       if(road){
@@ -111,6 +118,108 @@ const surfaceShader=`
     return base;
   }
 `
+
+// Shared switches for the active scene. Settings never enter simulation state.
+function graphicsOptions(mode,classic){
+  const active=!classic
+  return {grain:active,normal:active,rough:active,rim:true,
+    reflect:active&&mode!=='flight',scale:.5,automatic:true}
+}
+
+function mountGraphics(options,mode,classic){
+  const box=document.createElement('section')
+  box.id='graphics'
+  box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
+  const panel=box.lastChild,status=panel.firstChild
+  const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
+    reflect:'수면 반사',automatic:'반사 해상도 자동 조절'}
+  let paused=false,start=0,count=0,slow=0,fast=0
+  function toggle(key,label){
+    const row=document.createElement('label'),input=document.createElement('input')
+    input.type='checkbox';input.checked=options[key];input.id='fx-'+key
+    input.onchange=()=>{
+      options[key]=input.checked
+      if(key==='automatic')options.scale=.5
+      game.draw()
+    }
+    row.append(input,label);panel.append(row)
+  }
+  for(const [key,label] of Object.entries(labels)){
+    if(classic&&key!=='rim')continue
+    if(mode==='flight'&&['reflect','automatic'].includes(key))continue
+    toggle(key,label)
+  }
+  const freeze=document.createElement('button')
+  function pause(value){
+    paused=value
+    freeze.textContent=value?'계속 플레이':'장면 고정'
+    start=count=0
+    if(value)status.textContent='장면 고정 중'
+  }
+  freeze.onclick=()=>pause(!paused)
+  pause(false);panel.append(freeze)
+  const button=box.firstChild
+  button.onclick=()=>{
+    panel.hidden=!panel.hidden
+    button.setAttribute('aria-expanded',String(!panel.hidden))
+    if(panel.hidden)pause(false)
+    else if(document.querySelector('details'))document.querySelector('details').open=false
+  }
+  document.querySelector('details')?.addEventListener('toggle',e=>{
+    if(e.target.open&&!panel.hidden)button.click()
+  })
+  document.body.append(box)
+  return t=>{
+    if(paused)return false
+    if(!start||t-start>2500){start=t;count=0}
+    count++
+    if(t-start>=1000){
+      const ms=(t-start)/Math.max(1,count-1)
+      if(options.automatic&&options.reflect){
+        slow=ms>34?slow+1:0
+        fast=ms<21?fast+1:0
+        if(slow>=2)options.scale=.25
+        if(fast>=5)options.scale=.5
+      }
+      status.textContent=Math.round(1000/ms)+' FPS · '+ms.toFixed(1)+' ms'+
+        (options.reflect?' · 반사 '+options.scale*100+'%':'')
+      start=t;count=1
+    }
+    return true
+  }
+}
+
+// The same projection is used for the mirrored geometry and the water ray.
+// Transparent texels leave the original sky reflection intact.
+function waterTarget(gl){
+  const fb=gl.createFramebuffer(),depth=gl.createRenderbuffer(),color=gl.createTexture()
+  gl.activeTexture(gl.TEXTURE2)
+  gl.bindTexture(gl.TEXTURE_2D,color)
+  for(const wrap of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D,wrap,gl.CLAMP_TO_EDGE)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+  gl.activeTexture(gl.TEXTURE0)
+  let w=0,h=0,ready=false
+  return (width,height,scale)=>{
+    const ratio=Math.min(scale,768/Math.max(width,height))
+    const W=Math.max(1,Math.round(width*ratio)),H=Math.max(1,Math.round(height*ratio))
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+    if(w!==W||h!==H){
+      w=W;h=H
+      gl.activeTexture(gl.TEXTURE2)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depth)
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h)
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,color,0)
+      ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+    }
+    if(ready)gl.viewport(0,0,w,h)
+    return ready
+  }
+}
 
 // Right = +X, up = +Y, road progress = +Z. World units are metres.
 const routeX=t=>-16*Math.sin(t/61)-7*Math.sin(t/26)
@@ -254,6 +363,7 @@ function createWorld(cfg){
   if(!gl)return null
   const flight=cfg.mode==='flight',bird=cfg.mode==='crow'
   const detail=new URLSearchParams(location.search).get('finish')!=='classic'
+  const fx=cfg.fx
   const common=`
     precision highp float;
     uniform mat3 view;
@@ -263,6 +373,8 @@ function createWorld(cfg){
     uniform vec2 lens;
     uniform highp sampler3D field;
     uniform float clockZ;
+    uniform vec4 effects;
+    uniform float mirrored;
     float noise3(vec3 p){return texture(field,p/48.).r;}
     float clipZ(float d){return 1.0001*d-.2;}
   `
@@ -278,7 +390,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -290,6 +402,8 @@ function createWorld(cfg){
     }`,`
     in vec2 uv;
     out vec4 rgba;
+    uniform sampler2D mirrorTex;
+    uniform float reflectOn;
     float billow(vec3 p){
       return noise3(p)*.56+noise3(p*2.12)*.27+noise3(p*4.36)*.12+noise3(p*9.)*.05;
     }
@@ -343,6 +457,12 @@ function createWorld(cfg){
         float glint=exp(-abs(ray.x-light.x+(wave-.5)*.38)*18.);
         vec3 water=mix(vec3(.065,.19,.28),vec3(.77,.48,.43),exp(ray.y*6.));
         water+=wave*vec3(.2,.17,.22)+glint*vec3(1.,.76,.38)*(.3+smoothstep(.49,.69,wave));
+        if(reflectOn>.5){
+          vec2 ripple=vec2(wave-.5,noise3(p*vec3(.24,1.,1.2)+clockZ*.018)-.5);
+          vec4 reflected=texture(mirrorTex,uv*.5+.5+ripple*vec2(.021,.055));
+          float weight=(.77+.16*ray.y)*smoothstep(.01,.08,-ray.y);
+          water=water*(1.-weight*reflected.a)+weight*reflected.rgb*vec3(.83,.93,1.);
+        }
         c=mix(c,water,smoothstep(.0,.085,-ray.y));
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
@@ -372,7 +492,9 @@ function createWorld(cfg){
       if(kind==12.)p0.y-=motion.z*.06;
       pos=model*p0+origin;
       localPos=position;
-      vec3 p=view*(pos-eye);
+      vec3 projected=pos;
+      if(mirrored>.5)projected.y=-34.-pos.y;
+      vec3 p=view*(projected-eye);
       gl_Position=vec4(p.xy*lens,clipZ(p.z),p.z);
       tint=color;matId=kind;
     }`,`
@@ -382,11 +504,12 @@ function createWorld(cfg){
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
+      if(mirrored>.5 && (pos.y< -17. || matId==13. || matId==15.))discard;
       vec3 V=normalize(eye-pos);
       if(dot(N,V)<0.)N=-N;
       vec3 H=normalize(V+light);
       float ndl=max(dot(N,light),0.);
-      float rim=pow(max(0.,1.-dot(N,V)),3.);
+      float rim=effects.w*pow(max(0.,1.-dot(N,V)),3.);
       vec3 amber=vec3(1.,.71,.38);
       vec3 reflection=reflect(-V,N);
       vec3 env=mix(vec3(.1,.09,.18),vec3(.98,.56,.35),smoothstep(-.3,.18,reflection.y));
@@ -401,7 +524,7 @@ function createWorld(cfg){
       else if(matId==4.)value=vec3(1.,.25,.09)+amber*.3;
       else if(matId==5.)value+=env*(.08+.32*rim)+amber*(.72*shine+.08*max(0.,N.y));
       else if(matId==7.){
-        value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
+        if(effects.x>.5)value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
         float wear=abs(abs(fract((pos.x-(-16.*sin(pos.z/61.)-7.*sin(pos.z/26.)))/4.9)*4.9-2.45)-.94);
         value*=.83+.17*smoothstep(.04,.41,wear);
         value+=amber*.21*pow(max(dot(reflection,light),0.),15.);
@@ -453,6 +576,7 @@ function createWorld(cfg){
     return {vao,buffer,count:data.length/7}
   }
   const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||"#ff3529",detail))
+  const mirror=flight?null:waterTarget(gl)
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -512,15 +636,31 @@ function createWorld(cfg){
       gl.uniform1f(u.clockZ,z)
       gl.uniform3fv(u.car,target);gl.uniform1f(u.heading,yaw)
     }
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    use(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
-    use(solid)
     function draw(object,transform,origin){
       gl.bindVertexArray(object.vao)
       gl.uniformMatrix3fv(solid.uniforms.model,false,transform)
       gl.uniform3fv(solid.uniforms.origin,origin)
       gl.drawArrays(gl.TRIANGLES,0,object.count)
     }
+    use(solid)
+    const u=solid.uniforms
+    gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)
+    const reflect=mirror && fx.reflect && mirror(W,H,fx.scale)
+    if(reflect){
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      gl.uniform1f(u.mirrored,1)
+      gl.uniform3f(u.eye,eye[0],eye[1],eye[2])
+      draw(ground,identity,[0,0,0])
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+    gl.viewport(0,0,W,H)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    use(sky)
+    gl.uniform1i(sky.uniforms.mirrorTex,2)
+    gl.uniform1f(sky.uniforms.reflectOn,reflect?1:0)
+    gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
+    use(solid)
+    gl.uniform1f(u.mirrored,0)
     draw(ground,identity,[0,0,0])
     if(show&&!pov){
       if(bird)gl.uniform3f(solid.uniforms.motion,state.phase*2*Math.PI,state.power,bank)
@@ -761,6 +901,8 @@ function mountTuning(config,game){
 }
 
 const config={"mode": "crow", "title": "Crowflight", "scale": 0.36214838709677416, "seed": 37, "paint": "#273358", "sun": 0.32, "relief": 1, "animal": {"view": "chase", "cruise": 16, "wingHz": 3.2, "lift": 6, "roll": 0.55, "trees": 1}, "sourceSpec": {"intent": "\uae4c\ub9c8\uadc0\ub85c \ud611\uace1\uacfc \uc232 \uc704\ub97c \ub0a0\uc544 \ud669\uae08 \uace0\ub9ac\ub97c \ud1b5\uacfc\ud558\ub294 \uac8c\uc784", "title": "Crowflight", "seed": 37, "scale": 0.18, "composition": {"sun": 0.32}, "visual": "\uacb9\uce58\ub294 \uae43\ud138\uacfc \uaf2c\ub9ac, \ud65c\uacf5\uacfc \ub0a0\uac2f\uc9d3, \uc232\uacfc \ubb3c\uc758 \uae4a\uc774 \ucc28, \uba38\ub9ac \uc2dc\uc810", "subject": [0.28, 0.42], "animal": {"view": "chase", "cruise": 16, "wingHz": 3.2, "lift": 6, "roll": 0.55, "trees": 1}, "steps": [{"keys": [], "frames": 0, "checks": []}, {"keys": ["ArrowRight", "f"], "frames": 43, "checks": [["y", ">", 0], ["x", ">", 0], ["z", ">", 0], ["v", ">", 0]]}, {"keys": ["ArrowLeft", "ArrowDown"], "frames": 67, "checks": [["x", "\u003c", 2], ["y", "\u003c", 2]]}, {"keys": ["r"], "frames": 0, "checks": [["y", "=", 0], ["x", "=", 0], ["z", "=", 0], ["beats", "=", 0]]}, {"keys": ["f"], "frames": 90, "checks": [["beats", ">", 0], ["y", ">", 0]]}, {"keys": ["r"], "frames": 0, "checks": [["beats", "=", 0], ["y", "=", 0]]}, {"keys": [], "frames": 240, "checks": [["score", ">", 0], ["y", "\u003c", 0]]}, {"keys": ["r"], "frames": 0, "checks": [["score", "=", 0], ["v", "=", 0], ["z", "=", 0]]}]}}
+const classic=new URLSearchParams(location.search).get('finish')==='classic'
+config.fx=graphicsOptions(config.mode,classic)
 const surface=document.querySelector('canvas'), game=createGame(surface,config)
 document.title=config.title
 function resize(){
@@ -794,8 +936,10 @@ surface.onpointermove=e=>{
 }
 surface.onlostpointercapture=()=>{drag=null;game.turnView(0)}
 if(bird)mountTuning(config,game)
+const advance=game.renderer==='webgl2'?mountGraphics(config.fx,config.mode,classic):()=>true
 let previous=performance.now()
 function frame(t){
+  if(!advance(t)){previous=t;requestAnimationFrame(frame);return}
   game.tick(Math.min(.05,(t-previous)/1000));previous=t
   game.draw();requestAnimationFrame(frame)
 }

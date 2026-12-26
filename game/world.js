@@ -140,6 +140,7 @@ function createWorld(cfg){
   if(!gl)return null
   const flight=cfg.mode==='flight',bird=cfg.mode==='crow'
   const detail=new URLSearchParams(location.search).get('finish')!=='classic'
+  const fx=cfg.fx
   const common=`
     precision highp float;
     uniform mat3 view;
@@ -149,6 +150,8 @@ function createWorld(cfg){
     uniform vec2 lens;
     uniform highp sampler3D field;
     uniform float clockZ;
+    uniform vec4 effects;
+    uniform float mirrored;
     float noise3(vec3 p){return texture(field,p/48.).r;}
     float clipZ(float d){return 1.0001*d-.2;}
   `
@@ -164,7 +167,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -176,6 +179,8 @@ function createWorld(cfg){
     }`,`
     in vec2 uv;
     out vec4 rgba;
+    uniform sampler2D mirrorTex;
+    uniform float reflectOn;
     float billow(vec3 p){
       return noise3(p)*.56+noise3(p*2.12)*.27+noise3(p*4.36)*.12+noise3(p*9.)*.05;
     }
@@ -229,6 +234,12 @@ function createWorld(cfg){
         float glint=exp(-abs(ray.x-light.x+(wave-.5)*.38)*18.);
         vec3 water=mix(vec3(.065,.19,.28),vec3(.77,.48,.43),exp(ray.y*6.));
         water+=wave*vec3(.2,.17,.22)+glint*vec3(1.,.76,.38)*(.3+smoothstep(.49,.69,wave));
+        if(reflectOn>.5){
+          vec2 ripple=vec2(wave-.5,noise3(p*vec3(.24,1.,1.2)+clockZ*.018)-.5);
+          vec4 reflected=texture(mirrorTex,uv*.5+.5+ripple*vec2(.021,.055));
+          float weight=(.77+.16*ray.y)*smoothstep(.01,.08,-ray.y);
+          water=water*(1.-weight*reflected.a)+weight*reflected.rgb*vec3(.83,.93,1.);
+        }
         c=mix(c,water,smoothstep(.0,.085,-ray.y));
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
@@ -258,7 +269,9 @@ function createWorld(cfg){
       if(kind==12.)p0.y-=motion.z*.06;
       pos=model*p0+origin;
       localPos=position;
-      vec3 p=view*(pos-eye);
+      vec3 projected=pos;
+      if(mirrored>.5)projected.y=-34.-pos.y;
+      vec3 p=view*(projected-eye);
       gl_Position=vec4(p.xy*lens,clipZ(p.z),p.z);
       tint=color;matId=kind;
     }`,`
@@ -268,11 +281,12 @@ function createWorld(cfg){
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
+      if(mirrored>.5 && (pos.y< -17. || matId==13. || matId==15.))discard;
       vec3 V=normalize(eye-pos);
       if(dot(N,V)<0.)N=-N;
       vec3 H=normalize(V+light);
       float ndl=max(dot(N,light),0.);
-      float rim=pow(max(0.,1.-dot(N,V)),3.);
+      float rim=effects.w*pow(max(0.,1.-dot(N,V)),3.);
       vec3 amber=vec3(1.,.71,.38);
       vec3 reflection=reflect(-V,N);
       vec3 env=mix(vec3(.1,.09,.18),vec3(.98,.56,.35),smoothstep(-.3,.18,reflection.y));
@@ -287,7 +301,7 @@ function createWorld(cfg){
       else if(matId==4.)value=vec3(1.,.25,.09)+amber*.3;
       else if(matId==5.)value+=env*(.08+.32*rim)+amber*(.72*shine+.08*max(0.,N.y));
       else if(matId==7.){
-        value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
+        if(effects.x>.5)value*=.81+.32*noise3(pos*vec3(13.,1.,4.));
         float wear=abs(abs(fract((pos.x-(-16.*sin(pos.z/61.)-7.*sin(pos.z/26.)))/4.9)*4.9-2.45)-.94);
         value*=.83+.17*smoothstep(.04,.41,wear);
         value+=amber*.21*pow(max(dot(reflection,light),0.),15.);
@@ -339,6 +353,7 @@ function createWorld(cfg){
     return {vao,buffer,count:data.length/7}
   }
   const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||"#ff3529",detail))
+  const mirror=flight?null:waterTarget(gl)
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -398,15 +413,31 @@ function createWorld(cfg){
       gl.uniform1f(u.clockZ,z)
       gl.uniform3fv(u.car,target);gl.uniform1f(u.heading,yaw)
     }
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    use(sky);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
-    use(solid)
     function draw(object,transform,origin){
       gl.bindVertexArray(object.vao)
       gl.uniformMatrix3fv(solid.uniforms.model,false,transform)
       gl.uniform3fv(solid.uniforms.origin,origin)
       gl.drawArrays(gl.TRIANGLES,0,object.count)
     }
+    use(solid)
+    const u=solid.uniforms
+    gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)
+    const reflect=mirror && fx.reflect && mirror(W,H,fx.scale)
+    if(reflect){
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+      gl.uniform1f(u.mirrored,1)
+      gl.uniform3f(u.eye,eye[0],eye[1],eye[2])
+      draw(ground,identity,[0,0,0])
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+    gl.viewport(0,0,W,H)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    use(sky)
+    gl.uniform1i(sky.uniforms.mirrorTex,2)
+    gl.uniform1f(sky.uniforms.reflectOn,reflect?1:0)
+    gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)
+    use(solid)
+    gl.uniform1f(u.mirrored,0)
     draw(ground,identity,[0,0,0])
     if(show&&!pov){
       if(bird)gl.uniform3f(solid.uniforms.motion,state.phase*2*Math.PI,state.power,bank)

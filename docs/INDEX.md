@@ -12,6 +12,7 @@
 | 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
 | 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |
 | 문서 추가, 폴더와 날짜, 색인 테스트 | [문서 관리](rules/documentation.md) |
+| 그래픽 효과별 진행 상태 | [그래픽 체크리스트](rules/graphics.md) |
 | 재질, Blender 자산, 화면 비교 | [그래픽 제작](architecture/materials.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
 

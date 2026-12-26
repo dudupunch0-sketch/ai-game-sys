@@ -31,6 +31,30 @@ def capture(browser, source, target):
     pair.save(target.with_suffix('.jpg'),quality=95)
     if ImageChops.difference(pair.crop((0,0,576,324)),pair.crop((576,0,1152,324))).getbbox() is None:
         raise RuntimeError('unchanged material pass')
+    # Isolate the new pass from historical camera or material changes.
+    page.locator('#graphics > button').click()
+    page.locator('#graphics div button').click()
+    def snap():
+        data = page.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
+        return Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
+    active = snap()
+    for key in ['grain','normal','rough','rim','reflect']:
+        switch = page.locator('#fx-'+key)
+        if key=='reflect' and source.parent.name=='above-the-clouds':
+            assert not switch.count()
+            continue
+        switch.uncheck()
+        off = snap()
+        assert page.evaluate('game.state()') == initial
+        switch.check()
+        if key=='reflect':
+            if not ImageChops.difference(active,off).getbbox():
+                raise RuntimeError('missing planar reflection')
+            pair.paste(off,(0,0))
+            pair.paste(active,(576,0))
+            pair.save(target.with_name(source.parent.name+'-water.jpg'),quality=96)
+    assert not ImageChops.difference(active,snap()).getbbox()
+    page.locator('#graphics > button').click()
     frames = []
     for i in range(40):
         yaw = .61 * math.sin(2 * math.pi * i / 40)
