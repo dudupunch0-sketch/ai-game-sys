@@ -86,7 +86,7 @@ const shallowsShader=`
   uniform vec2 banks[95];
   uniform float bankStart,waterTime,caustics;
   // Animated cell boundaries approximate light focused by intersecting waves.
-  float lightWeb(vec2 bed,float t){
+  float lightWeb(vec2 bed,float t,float distanceToEye){
     vec2 q=bed*.61;
     q+=.23*sin(q.yx*1.7+vec2(t,-.71*t))+.10*sin(q.yx*3.4-t*.8);
     vec2 cell=floor(q), f=fract(q);
@@ -100,7 +100,10 @@ const shallowsShader=`
       first=min(first,d);
     }
     float gap=sqrt(second)-sqrt(first);
-    return exp(-gap*19.)+.29*exp(-gap*6.);
+    // Broaden the line as the projected cell shrinks and fade subpixel detail.
+    float farMix=smoothstep(22.,68.,distanceToEye);
+    float web=exp(-gap*mix(13.,5.,farMix))+.31*exp(-gap*4.);
+    return web*(1.-.76*farMix)*(1.-smoothstep(54.,92.,distanceToEye));
   }
   vec3 riverColor(vec3 water,vec3 p,vec3 ray,float d,float wave){
     if(d>145.)return water;
@@ -118,8 +121,8 @@ const shallowsShader=`
     vec3 sand=mix(vec3(.58,.48,.31),vec3(.11,.45,.45),smoothstep(.0,1.65,depth));
     sand*=.78+.42*grit;
     if(caustics>.5){
-      float focus=lightWeb(bed-light.xz*depth,waterTime);
-      sand+=vec3(1.,.93,.60)*focus*.85*smoothstep(.01,.32,depth);
+      float focus=lightWeb(bed-light.xz*depth,waterTime,d);
+      sand+=vec3(1.,.93,.60)*focus*(.32+.32*grit)*smoothstep(.02,.48,depth);
     }
     return mix(water,sand,visible*.69);
   }
