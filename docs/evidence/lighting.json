@@ -1,0 +1,54 @@
+{
+  "run": "51909634135",
+  "matched": {
+    "above-the-clouds": true,
+    "sunset-drive": true,
+    "crowflight": true
+  },
+  "passes": {
+    "crowflight-ao": {
+      "area": [
+        0,
+        38,
+        576,
+        276
+      ],
+      "changed": 24941,
+      "over_10": 2425,
+      "max_difference": 45
+    },
+    "crowflight-shadows": {
+      "area": [
+        0,
+        47,
+        576,
+        324
+      ],
+      "changed": 62467,
+      "over_10": 17887,
+      "max_difference": 54
+    },
+    "sunset-drive-ao": {
+      "area": [
+        0,
+        1,
+        576,
+        324
+      ],
+      "changed": 23850,
+      "over_10": 4991,
+      "max_difference": 76
+    },
+    "sunset-drive-shadows": {
+      "area": [
+        0,
+        0,
+        576,
+        324
+      ],
+      "changed": 76972,
+      "over_10": 30933,
+      "max_difference": 74
+    }
+  }
+}

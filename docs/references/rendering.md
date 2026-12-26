@@ -22,3 +22,7 @@
 ## 강물의 움직임
 
 2026-12-26에 위 Three.js 커밋의 [Water.js](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/objects/Water.js)를 검토했다. 시간에 따라 다른 방향으로 움직이는 파형을 합성하는 원리를 참고했다. [강둑 보간과 빛무늬](../../game/crow.js)는 이 프로젝트의 강 지형에 맞게 작성했다.
+
+## 공간 차폐와 햇빛 그림자
+
+2026-12-26에 위 Three.js 버전의 [GTAONode](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/tsl/display/GTAONode.js)에서 주변 깊이의 반경과 거리 감쇠를, [그림자 셰이더](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/shadowmap_pars_fragment.glsl.js)에서 깊이 비교 필터를 검토했다. [자체 구현](../../game/lighting.js)은 화면 공간의 근접 샘플과 직교 그림자 지도를 사용한다.

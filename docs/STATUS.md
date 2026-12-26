@@ -4,16 +4,18 @@
 
 자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
 
-- [게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51902041712)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
-- [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51902040527)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
+- [게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51909634135)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
+- [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/51909632429)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
 
 - [공통 재질과 Blender 자산](architecture/materials.md)을 적용했다. [전후 비교](../README.md#재질-비교)와 [검증 기록](history/2026/12/2026-12-25-materials.md)을 확인할 수 있다.
 
 - [그래픽 체크리스트](rules/graphics.md)에 따라 장면 고정, 효과별 전환, 반사 해상도 자동 조절과 강·바다 평면 반사와 [얕은 강의 빛무늬](evidence/caustics.jpg)를 적용했다. [검증 기록](history/2026/12/2026-12-26-graphics.md)
 
+- 주행과 까마귀에 [접촉부 음영과 햇빛 그림자](../README.md#접촉부-음영과-햇빛-그림자)를 적용했다. [범위와 제약](architecture/materials.md#접촉부와-햇빛)
+
 ## 다음 작업
 
-- 바위와 지면, 타이어와 도로의 접촉부부터 주변 형상에 따른 음영을 구현하고 광원 방향에 따른 그림자와 분리해 비교한다.
+- 역광에서 얇은 잎과 깃털의 두께에 따라 빛이 통과하도록 하고, 이후 지형에 가려지는 안개 속 빛줄기를 비교한다.
 - 실제 스마트폰에서 프레임 속도와 터치 조작을 확인하고 장시간 연속 입력을 시험한다.
 - 까마귀의 선회 중 깃털 반사와 숲의 반복감을 개선한다.
 - 비행 중 산과 구름이 만나는 경계의 계단 현상을 줄인다.
