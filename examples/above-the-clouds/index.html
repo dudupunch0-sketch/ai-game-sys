@@ -123,7 +123,7 @@ const surfaceShader=`
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
-    reflect:active&&mode!=='flight',scale:.5,automatic:true}
+    caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
 function mountGraphics(options,mode,classic){
@@ -132,7 +132,7 @@ function mountGraphics(options,mode,classic){
   box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
   const panel=box.lastChild,status=panel.firstChild
   const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
-    reflect:'수면 반사',automatic:'반사 해상도 자동 조절'}
+    reflect:'수면 반사',caustics:'물결 빛무늬',automatic:'반사 해상도 자동 조절'}
   let paused=false,start=0,count=0,slow=0,fast=0
   function toggle(key,label){
     const row=document.createElement('label'),input=document.createElement('input')
@@ -146,6 +146,7 @@ function mountGraphics(options,mode,classic){
   }
   for(const [key,label] of Object.entries(labels)){
     if(classic&&key!=='rim')continue
+    if(key==='caustics'&&mode!=='crow')continue
     if(mode==='flight'&&['reflect','automatic'].includes(key))continue
     toggle(key,label)
   }
@@ -508,7 +509,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -522,6 +523,7 @@ function createWorld(cfg){
     out vec4 rgba;
     uniform sampler2D mirrorTex;
     uniform float reflectOn;
+    ${bird&&detail?shallowsShader:''}
     float billow(vec3 p){
       return noise3(p)*.56+noise3(p*2.12)*.27+noise3(p*4.36)*.12+noise3(p*9.)*.05;
     }
@@ -581,6 +583,7 @@ function createWorld(cfg){
           float weight=(.77+.16*ray.y)*smoothstep(.01,.08,-ray.y);
           water=water*(1.-weight*reflected.a)+weight*reflected.rgb*vec3(.83,.93,1.);
         }
+        ${bird&&detail?'water=riverColor(water,p,ray,d,wave);':''}
         c=mix(c,water,smoothstep(.0,.085,-ray.y));
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
@@ -709,6 +712,11 @@ function createWorld(cfg){
     if(cell!==id){
       if(ground){gl.deleteVertexArray(ground.vao);gl.deleteBuffer(ground.buffer)}
       ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees,detail):landscape(cfg.seed,flight,chunk,lane,cfg.relief,detail))
+      if(bird&&detail){
+        gl.useProgram(sky.program)
+        gl.uniform2fv(sky.uniforms['banks[0]'],shoreline(cfg.seed,chunk))
+        gl.uniform1f(sky.uniforms.bankStart,chunk*100-50)
+      }
       cell=id
     }
     const W=ctx.canvas.width,H=ctx.canvas.height
@@ -774,6 +782,10 @@ function createWorld(cfg){
     gl.viewport(0,0,W,H)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     use(sky)
+    if(bird&&detail){
+      gl.uniform1f(sky.uniforms.waterTime,state.waterTime)
+      gl.uniform1f(sky.uniforms.caustics,+fx.caustics)
+    }
     gl.uniform1i(sky.uniforms.mirrorTex,2)
     gl.uniform1f(sky.uniforms.reflectOn,reflect?1:0)
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)

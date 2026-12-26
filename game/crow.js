@@ -68,6 +68,63 @@ function crowMesh(paint){
   return new Float32Array(data)
 }
 
+// Each five-metre strip meets y=-17 at 80% of the first bank segment.
+function bankRadius(seed,z,side){
+  const r=Math.sin((z+side)*92.81+seed)*24368.34
+  return 24+Math.sin(z*.044+side)*5+(r-Math.floor(r))*2
+}
+function shoreline(seed,chunk){
+  const start=chunk*100-50, edges=new Float32Array(95*2)
+  for(let i=0;i<95;i++){
+    edges[2*i]=bankRadius(seed,start+i*5,-1)+.6
+    edges[2*i+1]=bankRadius(seed,start+i*5,1)+.6
+  }
+  return edges
+}
+
+const shallowsShader=`
+  uniform vec2 banks[95];
+  uniform float bankStart,waterTime,caustics;
+  // Animated cell boundaries approximate light focused by intersecting waves.
+  float lightWeb(vec2 bed,float t){
+    vec2 q=bed*.61;
+    q+=.23*sin(q.yx*1.7+vec2(t,-.71*t))+.10*sin(q.yx*3.4-t*.8);
+    vec2 cell=floor(q), f=fract(q);
+    float first=5.,second=5.;
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+      vec2 k=vec2(i,j);
+      vec2 phase=6.283*fract((cell+k)*mat2(.319,.693,.717,.123));
+      vec2 delta=k+.5+.32*sin(phase+vec2(t*.68,-t*.52))-f;
+      float d=dot(delta,delta);
+      second=min(second,max(first,d));
+      first=min(first,d);
+    }
+    float gap=sqrt(second)-sqrt(first);
+    return exp(-gap*19.)+.29*exp(-gap*6.);
+  }
+  vec3 riverColor(vec3 water,vec3 p,vec3 ray,float d,float wave){
+    if(d>145.)return water;
+    float row=(p.z-bankStart)*.2;
+    if(row<0. || row>=94.)return water;
+    int i=int(row);
+    vec2 b=mix(banks[i],banks[i+1],fract(row));
+    float inset=(p.x<0.?b.x:b.y)-abs(p.x);
+    if(inset<=0. || inset>=10.)return water;
+    float depth=inset*(.26+.07*noise3(p*.41));
+    float visible=(1.-smoothstep(.5,2.55,depth))*(1.-smoothstep(55.,145.,d))
+      *smoothstep(.035,.34,-ray.y);
+    vec2 bed=p.xz+refract(ray,vec3(0,1,0),.75).xz*depth+vec2(.17,.39)*(wave-.5);
+    float grit=noise3(vec3(bed*2.,.6));
+    vec3 sand=mix(vec3(.58,.48,.31),vec3(.11,.45,.45),smoothstep(.0,1.65,depth));
+    sand*=.78+.42*grit;
+    if(caustics>.5){
+      float focus=lightWeb(bed-light.xz*depth,waterTime);
+      sand+=vec3(1.,.93,.60)*focus*.85*smoothstep(.01,.32,depth);
+    }
+    return mix(water,sand,visible*.69);
+  }
+`
+
 function riverValley(seed,chunk,density,detail=false){
   const {sin,cos,PI,floor}=Math, data=[]
   const rand=n=>{const f=sin(n*92.81+seed)*24368.34;return f-floor(f)}
@@ -82,7 +139,7 @@ function riverValley(seed,chunk,density,detail=false){
   const start=chunk*100-50
   for(let t=start;t<start+470;t+=5){
     for(const s of [-1,1]){
-      const bank=v=>24+sin(v*.044+s)*5+rand(v+s)*2
+      const bank=v=>bankRadius(seed,v,s)
       const profile=v=>{
         const b=bank(v)
         return [[b-1,-19],[b+1,-16.5],[b+6,-14],[b+18,-11+rand(v)*7],
@@ -124,8 +181,10 @@ function createGame(canvas,cfg){
   const ctx=canvas.getContext('2d'), options=cfg.animal
   const world=typeof createWorld==='function'?createWorld(cfg):null
   const held=new Set(), clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+  let elapsed=0
   let x,y,z,v,bank,look,orbit,phase,beats,power,score,eyes,vertical,flash
   function reset(){
+    elapsed=0
     x=z=bank=look=orbit=phase=beats=power=score=vertical=flash=0
     y=15;v=options.cruise;eyes=options.view==='eyes';held.clear()
   }
@@ -140,6 +199,7 @@ function createGame(canvas,cfg){
     held.add(k)
   }
   function tick(dt){
+    elapsed+=dt
     const axis=(a,b)=>Number(held.has(a))-Number(held.has(b))
     turnView(orbit+axis('e','q')*dt*1.6)
     bank+=(axis('ArrowRight','ArrowLeft')-bank)*(1-Math.exp(-5*dt))
@@ -158,9 +218,9 @@ function createGame(canvas,cfg){
     flash=Math.max(0,flash-dt)
     if(z>=gate.z && Math.hypot(x-gate.x,y-gate.y)<gate.r){score++;flash=.8}
   }
-  function draw(show=true){
+  function draw(show=true,waterTime=elapsed){
     const w=canvas.width,h=canvas.height
-    if(world)world(ctx,{...state(),camera:x,look,orbit,power,vertical},show)
+    if(world)world(ctx,{...state(),camera:x,look,orbit,power,vertical,waterTime},show)
     else{
       const bg=ctx.createLinearGradient(0,0,0,h)
       bg.addColorStop(0,'#82acc2');bg.addColorStop(.49,'#fee2ac');bg.addColorStop(1,'#244852')

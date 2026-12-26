@@ -167,7 +167,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -181,6 +181,7 @@ function createWorld(cfg){
     out vec4 rgba;
     uniform sampler2D mirrorTex;
     uniform float reflectOn;
+    ${bird&&detail?shallowsShader:''}
     float billow(vec3 p){
       return noise3(p)*.56+noise3(p*2.12)*.27+noise3(p*4.36)*.12+noise3(p*9.)*.05;
     }
@@ -240,6 +241,7 @@ function createWorld(cfg){
           float weight=(.77+.16*ray.y)*smoothstep(.01,.08,-ray.y);
           water=water*(1.-weight*reflected.a)+weight*reflected.rgb*vec3(.83,.93,1.);
         }
+        ${bird&&detail?'water=riverColor(water,p,ray,d,wave);':''}
         c=mix(c,water,smoothstep(.0,.085,-ray.y));
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
@@ -368,6 +370,11 @@ function createWorld(cfg){
     if(cell!==id){
       if(ground){gl.deleteVertexArray(ground.vao);gl.deleteBuffer(ground.buffer)}
       ground=mesh(bird?riverValley(cfg.seed,chunk,cfg.animal.trees,detail):landscape(cfg.seed,flight,chunk,lane,cfg.relief,detail))
+      if(bird&&detail){
+        gl.useProgram(sky.program)
+        gl.uniform2fv(sky.uniforms['banks[0]'],shoreline(cfg.seed,chunk))
+        gl.uniform1f(sky.uniforms.bankStart,chunk*100-50)
+      }
       cell=id
     }
     const W=ctx.canvas.width,H=ctx.canvas.height
@@ -433,6 +440,10 @@ function createWorld(cfg){
     gl.viewport(0,0,W,H)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     use(sky)
+    if(bird&&detail){
+      gl.uniform1f(sky.uniforms.waterTime,state.waterTime)
+      gl.uniform1f(sky.uniforms.caustics,+fx.caustics)
+    }
     gl.uniform1i(sky.uniforms.mirrorTex,2)
     gl.uniform1f(sky.uniforms.reflectOn,reflect?1:0)
     gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)

@@ -2,7 +2,7 @@
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
-    reflect:active&&mode!=='flight',scale:.5,automatic:true}
+    caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
 function mountGraphics(options,mode,classic){
@@ -11,7 +11,7 @@ function mountGraphics(options,mode,classic){
   box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
   const panel=box.lastChild,status=panel.firstChild
   const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
-    reflect:'수면 반사',automatic:'반사 해상도 자동 조절'}
+    reflect:'수면 반사',caustics:'물결 빛무늬',automatic:'반사 해상도 자동 조절'}
   let paused=false,start=0,count=0,slow=0,fast=0
   function toggle(key,label){
     const row=document.createElement('label'),input=document.createElement('input')
@@ -25,6 +25,7 @@ function mountGraphics(options,mode,classic){
   }
   for(const [key,label] of Object.entries(labels)){
     if(classic&&key!=='rim')continue
+    if(key==='caustics'&&mode!=='crow')continue
     if(mode==='flight'&&['reflect','automatic'].includes(key))continue
     toggle(key,label)
   }

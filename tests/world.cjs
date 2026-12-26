@@ -33,3 +33,17 @@ for(const generate of [
   assert(enhanced.length>baseline.length)
   assert(enhanced.length%21===0 && enhanced.every(Number.isFinite))
 }
+
+// Bank crossings must coincide with the generated triangles on both sides.
+for(const chunk of [-1,0,1,9]){
+  const edges=scene.shoreline(37,chunk)
+  const next=scene.shoreline(37,chunk+1)
+  assert.deepEqual(edges.slice(40),next.slice(0,-40))
+  const strips=scene.riverValley(37,chunk,0,false)
+  for(let j=0;j<188;j++){
+    const offset=6*6*7*j
+    const x0=strips[offset],x1=strips[offset+35]
+    const t=(-17-strips[offset+1])/(strips[offset+36]-strips[offset+1])
+    assert(Math.abs(Math.abs(x0+(x1-x0)*t)-edges[j])<.00001)
+  }
+}

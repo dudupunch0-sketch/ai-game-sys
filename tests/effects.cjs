@@ -27,3 +27,6 @@ inputs['fx-automatic'].checked=false
 inputs['fx-automatic'].onchange()
 run(50,60)
 assert.equal(fx.scale,.5)
+assert(fx.caustics && inputs['fx-caustics'].checked)
+assert(!ctx.graphicsOptions('crow',true).caustics)
+for(const mode of ['drive','flight'])assert(!ctx.graphicsOptions(mode,false).caustics)

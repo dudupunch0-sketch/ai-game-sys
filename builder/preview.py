@@ -53,6 +53,26 @@ def capture(browser, source, target):
             pair.paste(off,(0,0))
             pair.paste(active,(576,0))
             pair.save(target.with_name(source.parent.name+'-water.jpg'),quality=96)
+    caustics=page.locator('#fx-caustics')
+    if source.parent.name=='crowflight':
+        caustics.uncheck()
+        off=snap()
+        caustics.check()
+        later=page.evaluate("()=>{game.draw(true,1.25);return surface.toDataURL().split(',')[1]}")
+        later=Image.open(io.BytesIO(base64.b64decode(later))).convert('RGB')
+        for other in (off,later):
+            delta=ImageChops.difference(active,other)
+            if delta.crop((263,255,313,298)).getbbox():
+                raise RuntimeError('caustic spill into the deep channel')
+            if not delta.crop((0,152,220,324)).getbbox() or not delta.crop((356,152,576,324)).getbbox():
+                raise RuntimeError('missing animated riverbank lighting')
+        pair.paste(off,(0,0))
+        pair.paste(active,(576,0))
+        pair.save(target.with_name('caustics.jpg'),quality=97)
+        later.save(target.with_name('caustics-later.png'))
+        assert page.evaluate('game.state()')==initial
+    else:
+        assert not caustics.count()
     assert not ImageChops.difference(active,snap()).getbbox()
     page.locator('#graphics > button').click()
     frames = []
