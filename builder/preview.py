@@ -38,15 +38,23 @@ def capture(browser, source, target):
         data = page.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
         return Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
     active = snap()
-    for key in ['grain','normal','rough','rim','reflect']:
+    for key in ['grain','normal','rough','rim','reflect','ao','shadows']:
         switch = page.locator('#fx-'+key)
-        if key=='reflect' and source.parent.name=='above-the-clouds':
+        if key in ('reflect','ao','shadows') and source.parent.name=='above-the-clouds':
             assert not switch.count()
             continue
         switch.uncheck()
         off = snap()
         assert page.evaluate('game.state()') == initial
         switch.check()
+        if key in ('ao','shadows'):
+            delta=ImageChops.difference(active,off)
+            if not delta.getbbox() or ImageChops.subtract(active,off).getbbox():
+                raise RuntimeError('missing or inverted lighting: '+key)
+            pair.paste(off,(0,0))
+            pair.paste(active,(576,0))
+            pair.save(target.with_name(source.parent.name+'-'+key+'.jpg'),quality=96)
+            delta.save(target.with_name(source.parent.name+'-'+key+'.png'))
         if key=='reflect':
             if not ImageChops.difference(active,off).getbbox():
                 raise RuntimeError('missing planar reflection')

@@ -123,6 +123,7 @@ const surfaceShader=`
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
+    ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
     caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
@@ -132,6 +133,7 @@ function mountGraphics(options,mode,classic){
   box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
   const panel=box.lastChild,status=panel.firstChild
   const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
+    ao:'접촉부 음영',shadows:'햇빛 그림자',
     reflect:'수면 반사',caustics:'물결 빛무늬',automatic:'반사 해상도 자동 조절'}
   let paused=false,start=0,count=0,slow=0,fast=0
   function toggle(key,label){
@@ -147,7 +149,7 @@ function mountGraphics(options,mode,classic){
   for(const [key,label] of Object.entries(labels)){
     if(classic&&key!=='rim')continue
     if(key==='caustics'&&mode!=='crow')continue
-    if(mode==='flight'&&['reflect','automatic'].includes(key))continue
+    if(mode==='flight'&&['reflect','automatic','ao','shadows'].includes(key))continue
     toggle(key,label)
   }
   const freeze=document.createElement('button')
@@ -221,6 +223,106 @@ function waterTarget(gl){
     return ready
   }
 }
+
+// Depth-only passes share the actual mesh buffers. Unit 3 holds camera depth,
+// unit 4 holds the light's orthographic view with hardware depth comparison.
+function depthTarget(gl,unit,resolution,compare){
+  const fb=gl.createFramebuffer(), texture=gl.createTexture(), t=gl.TEXTURE_2D
+  gl.activeTexture(gl.TEXTURE0+unit)
+  gl.bindTexture(t,texture)
+  gl.texImage2D(t,0,gl.DEPTH_COMPONENT24,resolution,resolution,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null)
+  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(t,key,compare?gl.LINEAR:gl.NEAREST)
+  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(t,key,gl.CLAMP_TO_EDGE)
+  if(compare)gl.texParameteri(t,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
+  gl.activeTexture(gl.TEXTURE0)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,t,texture,0)
+  gl.drawBuffers([gl.NONE])
+  gl.readBuffer(gl.NONE)
+  const ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  return ()=>{
+    if(!ready)return false
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb)
+    gl.viewport(0,0,resolution,resolution)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    return true
+  }
+}
+
+// Snap the light origin in its own plane to prevent sub-texel drift.
+function sunFrame(light,target,span,resolution){
+  const [x,y,z]=light,h=Math.hypot(x,z)
+  const right=[z/h,0,-x/h],up=[-x*y/h,h,-z*y/h]
+  const axes=[right,up,light]
+  const basis=[0,1,2].flatMap(i=>axes.map(axis=>axis[i]))
+  const center=axes.map((axis,i)=>{
+    const dot=axis.reduce((v,n,j)=>v+n*target[j],0)
+    return i===2?dot:Math.round(dot*resolution/span)*span/resolution
+  })
+  return {basis,center}
+}
+
+const lightSpace=`
+  uniform mat3 sunBasis;
+  uniform vec3 sunCenter;
+  uniform float span;
+  vec3 fromSun(vec3 p){
+    return (sunBasis*p-sunCenter)*vec3(2./span,2./span,-1./(span*1.6));
+  }
+`
+const depthVertex=lightSpace+`
+  layout(location=0) in vec3 position;
+  layout(location=2) in float kind;
+  uniform mat3 model;
+  uniform vec3 origin;
+  uniform float sunPass;
+  void main(){
+    vec3 p=model*position+origin;
+    vec3 q=view*(p-eye);
+    gl_Position=sunPass>.5?vec4(fromSun(p),1.):vec4(q.xy*lens,clipZ(q.z),q.z);
+    if(kind==13.||kind==15.)gl_Position=vec4(2.,2.,2.,1.);
+  }
+`
+
+const lightingShader=lightSpace+`
+  uniform highp sampler2D sceneDepth;
+  uniform highp sampler2DShadow sunDepth;
+  uniform vec2 lighting;
+  float occlusion(vec3 p,vec3 normal){
+    vec3 q=view*(p-eye);
+    vec3 n=view*normal;
+    vec2 uv=.5+.5*q.xy*lens/q.z;
+    float radius=clamp(.064*q.z,.42,3.6);
+    vec2 dir=vec2(.924,.383);
+    float sum=0.;
+    for(int i=0;i<12;i++){
+      float r=(float(i)+1.)/12.;
+      vec2 st=uv+dir*lens*(.5*radius*r/q.z);
+      dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
+      if(any(lessThan(st,vec2(0.)))||any(greaterThan(st,vec2(1.))))continue;
+      vec2 size=vec2(textureSize(sceneDepth,0));
+      st=(floor(st*size)+.5)/size;
+      float z=.1/(1.00005-texture(sceneDepth,st).r);
+      vec3 delta=vec3((st*2.-1.)/lens,1.)*z-q;
+      float d=length(delta);
+      sum+=max(0.,(dot(n,delta)-.018*radius)/max(d,.001)-.045)
+          *(1.-smoothstep(.32*radius,1.5*radius,d));
+    }
+    return min(.54,sum*.19)*(1.-smoothstep(48.,110.,q.z));
+  }
+  float castShade(vec3 p,vec3 n){
+    vec3 uv=fromSun(p+n*span*.0015)*.5+.5;
+    float fade=1.-smoothstep(.37,.49,max(abs(uv.x-.5),abs(uv.y-.5)));
+    if(fade<=0.||uv.z<0.||uv.z>1.)return 0.;
+    float lit=0.;
+    float stepUV=1./float(textureSize(sunDepth,0).x);
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+      lit+=texture(sunDepth,uv+vec3(vec2(i,j)*stepUV,-.00065));
+    return fade*(1.-lit/9.);
+  }
+`
 
 // Low-poly local space: +Y up, +Z forward. All geometry is built once.
 function vehicleMesh(flight,paint,detail=false) {
@@ -448,7 +550,7 @@ function landscape(seed,flight,chunk,lane,relief,detail=false){
       const x=t%32===16?-6.45:6.57,h=6.8+rand(t)*3.3
       tube(a(x),a(x+.54,h),.23,.11,0x573432)
       // The low sun projects long shadows onto the road.
-      if(x<0)quad(a(-5.29,.027),a(-4.94,.027),at(t-5,5.23,.03),at(t-5.56,5.23,.03),0x312b40,9)
+      if(!detail&&x<0)quad(a(-5.29,.027),a(-4.94,.027),at(t-5,5.23,.03),at(t-5.56,5.23,.03),0x312b40,9)
       for(let j=0;j<18;j++){
         const ang=j*2.4,span=2+rand(j+t)*1.66,rise=sin(j*1.91)*1.12
         function leaf(f,side){
@@ -509,7 +611,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -590,6 +692,8 @@ function createWorld(cfg){
       }`}
       rgba=vec4(c,1.);
     }`)
+  const shadowsEnabled=detail&&!flight
+  const depth=shadowsEnabled?link(depthVertex,'void main(){}'):null
   const solid=link(`
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 color;
@@ -622,6 +726,7 @@ function createWorld(cfg){
     in vec3 pos,tint,localPos;
     flat in float matId;
     ${surfaceShader}
+    ${shadowsEnabled?lightingShader:''}
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
@@ -656,13 +761,18 @@ function createWorld(cfg){
       if(detail>.5)value=finishSurface(value,N,V);
       if(matId==15.)value=tint;
       if(matId==13.)value=vec3(1.,.82,.26);
+      ${shadowsEnabled?`
+      if((matId<=8.||matId==14.) && length(pos-eye)<120.){
+        if(lighting.x>.5 && mirrored<.5)value*=1.-occlusion(pos,N);
+        if(lighting.y>.5)value*=vec3(1.)-castShade(pos,N)*vec3(.39,.32,.23);
+      }`:''}
       if((matId>=6. && matId<10.) || matId==14.){
         float dist=length(eye-pos);
         float k=dist*${flight?'0.00165':'0.0059'};
         vec3 haze=mix(vec3(.84,.53,.53),vec3(1.,.76,.45),pow(max(0.,dot(-V,light)),6.));
         value=mix(value,haze,1.-exp(-k*k));
       }
-      if(matId>=6. && matId<8. && abs(pos.y-car.y)<1.5){
+      if(detail<.5 && matId>=6. && matId<8. && abs(pos.y-car.y)<1.5){
         vec2 r=vec2(cos(heading),-sin(heading));
         vec2 d=(pos-car).xz;
         vec2 coords=vec2(dot(d,r),dot(d,vec2(-r.y,r.x)));
@@ -698,6 +808,9 @@ function createWorld(cfg){
   }
   const vehicle=mesh(bird?crowMesh(cfg.paint):vehicleMesh(flight,cfg.paint||"#ff3529",detail))
   const mirror=flight?null:waterTarget(gl)
+  const mapSize=768, span=bird?100:48
+  const cameraDepth=depth&&depthTarget(gl,3,512,false)
+  const lightDepth=depth&&depthTarget(gl,4,mapSize,true)
   let ground,cell
   const {sin,cos,atan,floor,min,max}=Math
   const identity=[1,0,0,0,1,0,0,0,1]
@@ -762,14 +875,39 @@ function createWorld(cfg){
       gl.uniform1f(u.clockZ,z)
       gl.uniform3fv(u.car,target);gl.uniform1f(u.heading,yaw)
     }
-    function draw(object,transform,origin){
+    const model=rotate(bodyYaw,-bank*(bird?cfg.animal.roll:flight?.43:.034),size)
+    function draw(object,transform,origin,pass=solid){
       gl.bindVertexArray(object.vao)
-      gl.uniformMatrix3fv(solid.uniforms.model,false,transform)
-      gl.uniform3fv(solid.uniforms.origin,origin)
+      gl.uniformMatrix3fv(pass.uniforms.model,false,transform)
+      gl.uniform3fv(pass.uniforms.origin,origin)
       gl.drawArrays(gl.TRIANGLES,0,object.count)
     }
-    use(solid)
     const u=solid.uniforms
+    if(depth){
+      const frame=sunFrame(light,target,span,mapSize)
+      function setSun(uniforms){
+        gl.uniformMatrix3fv(uniforms.sunBasis,false,frame.basis)
+        gl.uniform3fv(uniforms.sunCenter,frame.center)
+        gl.uniform1f(uniforms.span,span)
+      }
+      use(depth)
+      setSun(depth.uniforms)
+      function fill(begin,sun){
+        if(!begin())return 0
+        gl.uniform1f(depth.uniforms.sunPass,sun)
+        draw(ground,identity,[0,0,0],depth)
+        // Both silhouette-mask renders must have identical ground lighting.
+        if(!bird)draw(vehicle,model,target,depth)
+        return 1
+      }
+      const ao=fx.ao?fill(cameraDepth,0):0
+      const shade=fx.shadows?fill(lightDepth,1):0
+      use(solid)
+      setSun(u)
+      gl.uniform1i(u.sceneDepth,3)
+      gl.uniform1i(u.sunDepth,4)
+      gl.uniform2f(u.lighting,ao,shade)
+    }else use(solid)
     gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)
     const reflect=mirror && fx.reflect && mirror(W,H,fx.scale)
     if(reflect){
@@ -794,7 +932,7 @@ function createWorld(cfg){
     draw(ground,identity,[0,0,0])
     if(show&&!pov){
       if(bird)gl.uniform3f(solid.uniforms.motion,state.phase*2*Math.PI,state.power,bank)
-      draw(vehicle,rotate(bodyYaw,-bank*(bird?cfg.animal.roll:flight?.43:.034),size),target)
+      draw(vehicle,model,target)
     }
     ctx.drawImage(layer,0,0)
   }
