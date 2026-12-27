@@ -46,3 +46,4 @@ for(const a of [-1,-.2,.7]){
   const q=transform([3,7,11])
   assert(q.every((x,i)=>Math.abs(x-center[i])<=24/768))
 }
+assert(!ctx.graphicsOptions('arena',false).fog)

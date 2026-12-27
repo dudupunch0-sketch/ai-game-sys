@@ -2,7 +2,7 @@
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
-    fog:active&&mode!=='flight',transmission:active&&mode!=='flight',ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
+    fog:active&&mode!=='flight'&&mode!=='arena',transmission:active&&mode!=='flight',ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
     caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
@@ -26,6 +26,7 @@ function mountGraphics(options,mode,classic){
     row.append(input,label);panel.append(row)
   }
   for(const [key,label] of Object.entries(labels)){
+    if(mode==='arena'&&key==='fog')continue
     if(classic&&key!=='rim')continue
     if(key==='caustics'&&mode!=='crow')continue
     if(mode==='flight'&&['reflect','automatic','ao','shadows','transmission','fog'].includes(key))continue
