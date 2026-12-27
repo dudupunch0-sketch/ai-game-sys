@@ -169,10 +169,11 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting','fogOn'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
+  const shadowsEnabled=detail&&!flight
   const sky=link(`
     out vec2 uv;
     void main(){
@@ -181,6 +182,7 @@ function createWorld(cfg){
     }`,`
     in vec2 uv;
     out vec4 rgba;
+    ${shadowsEnabled?lightSpace+'uniform highp sampler2DShadow sunDepth;'+fogShader:''}
     uniform sampler2D mirrorTex;
     uniform float reflectOn;
     ${bird&&detail?shallowsShader:''}
@@ -189,6 +191,7 @@ function createWorld(cfg){
     }
     void main(){
       vec3 ray=normalize(transpose(view)*vec3(uv/lens,1.));
+      float hit=2000.;
       float day=max(ray.y,0.);
       float sun=length(ray-light);
       vec3 c=mix(vec3(1.,.62,.39),vec3(.13,.25,.49),smoothstep(0.,.58,day));
@@ -232,6 +235,7 @@ function createWorld(cfg){
       }`:`
       if(ray.y<0.){
         float d=(eye.y+17.)/-ray.y;
+        hit=d;
         vec3 p=eye+ray*d;
         float wave=billow(vec3(p.x*.12,p.z*.63,clockZ*.008));
         float glint=exp(-abs(ray.x-light.x+(wave-.5)*.38)*18.);
@@ -248,9 +252,9 @@ function createWorld(cfg){
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
       }`}
+      ${shadowsEnabled?'c+=shafts(ray,hit);':''}
       rgba=vec4(c,1.);
     }`)
-  const shadowsEnabled=detail&&!flight
   const depth=shadowsEnabled?link(depthVertex,'void main(){}'):null
   const solid=link(`
     layout(location=0) in vec3 position;
@@ -289,7 +293,7 @@ function createWorld(cfg){
     flat in float matId;
     in float thickness;
     ${surfaceShader}
-    ${shadowsEnabled?lightingShader:''}
+    ${shadowsEnabled?lightingShader+fogShader:''}
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
@@ -342,6 +346,7 @@ function createWorld(cfg){
         float shadow=length((coords+vec2(-.26,.35))/vec2(1.38,2.12));
         value*=.31+.69*smoothstep(.68,1.1,shadow);
       }
+      ${shadowsEnabled?'value+=shafts(-V,length(pos-eye));':''}
       rgba=vec4(value,1.);
     }`)
   const tex=gl.createTexture()
@@ -464,12 +469,17 @@ function createWorld(cfg){
         return 1
       }
       const ao=fx.ao?fill(cameraDepth,0):0
-      const shade=fx.shadows?fill(lightDepth,1):0
+      const shade=(fx.shadows||fx.fog)?fill(lightDepth,1):0
+      use(sky)
+      setSun(sky.uniforms)
+      gl.uniform1i(sky.uniforms.sunDepth,4)
+      gl.uniform1f(sky.uniforms.fogOn,fx.fog?shade:0)
       use(solid)
       setSun(u)
+      gl.uniform1f(u.fogOn,fx.fog?shade:0)
       gl.uniform1i(u.sceneDepth,3)
       gl.uniform1i(u.sunDepth,4)
-      gl.uniform2f(u.lighting,ao,shade)
+      gl.uniform2f(u.lighting,ao,fx.shadows?shade:0)
     }else use(solid)
     gl.uniform1f(u.transmission,+fx.transmission)
     gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)

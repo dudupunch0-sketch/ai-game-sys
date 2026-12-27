@@ -47,24 +47,39 @@ def capture(browser, source, target):
         data = page.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
         return Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
     active = snap()
-    for key in ['grain','normal','rough','rim','reflect','ao','shadows','transmission']:
+    for key in ['grain','normal','rough','rim','reflect','ao','shadows','transmission','fog']:
         switch = page.locator('#fx-'+key)
-        if key in ('reflect','ao','shadows','transmission') and source.parent.name=='above-the-clouds':
+        if key in ('reflect','ao','shadows','transmission','fog') and source.parent.name=='above-the-clouds':
             assert not switch.count()
             continue
         switch.uncheck()
         off = snap()
         assert page.evaluate('game.state()') == initial
         switch.check()
-        if key in ('ao','shadows','transmission'):
+        if key in ('ao','shadows','transmission','fog'):
             delta=ImageChops.difference(active,off)
-            wrong=ImageChops.subtract(off,active) if key=='transmission' else ImageChops.subtract(active,off)
+            wrong=ImageChops.subtract(off,active) if key in ('transmission','fog') else ImageChops.subtract(active,off)
             if not delta.getbbox() or wrong.getbbox():
                 raise RuntimeError('missing or inverted lighting: '+key)
             pair.paste(off,(0,0))
             pair.paste(active,(576,0))
             pair.save(target.with_name(source.parent.name+'-'+key+'.jpg'),quality=96)
             delta.save(target.with_name(source.parent.name+'-'+key+'.png'))
+        if key=='fog':
+            # Control render removes only visibility inside the volume.
+            control=browser.new_page(viewport={'width':576,'height':324})
+            clear=html.replace('float visible=texture(sunDepth,.5+.5*q);','float visible=1.;')
+            control.route('**/*',lambda r:r.fulfill(content_type='text/html',body=clear))
+            control.goto('https://game.invalid/#test')
+            assert control.evaluate('game.renderer')=='webgl2'
+            assert control.evaluate('game.state()')==initial
+            raw=control.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
+            full=Image.open(io.BytesIO(base64.b64decode(raw))).convert('RGB')
+            control.close()
+            blocked=ImageChops.subtract(full,active)
+            if not blocked.getbbox() or ImageChops.subtract(active,full).getbbox():
+                raise RuntimeError('invalid volume occlusion')
+            blocked.save(target.with_name(source.parent.name+'-blocked.png'))
         if key=='reflect':
             if not ImageChops.difference(active,off).getbbox():
                 raise RuntimeError('missing planar reflection')

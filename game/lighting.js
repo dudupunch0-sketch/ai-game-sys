@@ -97,3 +97,28 @@ const lightingShader=lightSpace+`
     return fade*(1.-lit/9.);
   }
 `
+
+// Integrate only the direct sunlight scattered toward the camera.
+// The sky and world use the same ray, clipped at water or solid geometry.
+const fogShader=`
+  uniform float fogOn;
+  vec3 shafts(vec3 ray,float distanceToHit){
+    if(fogOn<.5 || mirrored>.5)return vec3(0.);
+    float facing=smoothstep(.38,1.,dot(ray,light));
+    if(facing<=0.)return vec3(0.);
+    float reach=min(distanceToHit,span*.72);
+    vec3 start=fromSun(eye);
+    vec3 delta=fromSun(eye+ray*reach)-start;
+    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
+    float sum=0.;
+    for(int i=0;i<12;i++){
+      float t=(float(i)+jitter)/12.;
+      vec3 q=start+delta*t;
+      float edge=max(max(abs(q.x),abs(q.y)),abs(q.z));
+      float weight=1.-smoothstep(.74,.98,edge);
+      float visible=texture(sunDepth,.5+.5*q);
+      sum+=visible*weight*exp(-2.*t*reach/span);
+    }
+    return vec3(1.,.635,.315)*(.58*facing*facing*reach/span)*(sum/12.);
+  }
+`

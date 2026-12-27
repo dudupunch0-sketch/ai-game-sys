@@ -134,7 +134,7 @@ const surfaceShader=`
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
-    transmission:active&&mode!=='flight',ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
+    fog:active&&mode!=='flight',transmission:active&&mode!=='flight',ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
     caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
@@ -144,7 +144,7 @@ function mountGraphics(options,mode,classic){
   box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
   const panel=box.lastChild,status=panel.firstChild
   const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
-    transmission:'잎과 깃의 빛 투과',ao:'접촉부 음영',shadows:'햇빛 그림자',
+    fog:'안개 속 빛줄기',transmission:'잎과 깃의 빛 투과',ao:'접촉부 음영',shadows:'햇빛 그림자',
     reflect:'수면 반사',caustics:'물결 빛무늬',automatic:'반사 해상도 자동 조절'}
   let paused=false,start=0,count=0,slow=0,fast=0
   function toggle(key,label){
@@ -160,7 +160,7 @@ function mountGraphics(options,mode,classic){
   for(const [key,label] of Object.entries(labels)){
     if(classic&&key!=='rim')continue
     if(key==='caustics'&&mode!=='crow')continue
-    if(mode==='flight'&&['reflect','automatic','ao','shadows','transmission'].includes(key))continue
+    if(mode==='flight'&&['reflect','automatic','ao','shadows','transmission','fog'].includes(key))continue
     toggle(key,label)
   }
   const freeze=document.createElement('button')
@@ -335,6 +335,31 @@ const lightingShader=lightSpace+`
   }
 `
 
+// Integrate only the direct sunlight scattered toward the camera.
+// The sky and world use the same ray, clipped at water or solid geometry.
+const fogShader=`
+  uniform float fogOn;
+  vec3 shafts(vec3 ray,float distanceToHit){
+    if(fogOn<.5 || mirrored>.5)return vec3(0.);
+    float facing=smoothstep(.38,1.,dot(ray,light));
+    if(facing<=0.)return vec3(0.);
+    float reach=min(distanceToHit,span*.72);
+    vec3 start=fromSun(eye);
+    vec3 delta=fromSun(eye+ray*reach)-start;
+    float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
+    float sum=0.;
+    for(int i=0;i<12;i++){
+      float t=(float(i)+jitter)/12.;
+      vec3 q=start+delta*t;
+      float edge=max(max(abs(q.x),abs(q.y)),abs(q.z));
+      float weight=1.-smoothstep(.74,.98,edge);
+      float visible=texture(sunDepth,.5+.5*q);
+      sum+=visible*weight*exp(-2.*t*reach/span);
+    }
+    return vec3(1.,.635,.315)*(.58*facing*facing*reach/span)*(sum/12.);
+  }
+`
+
 // Right = +X, up = +Y, road progress = +Z. World units are metres.
 const routeX=t=>-16*Math.sin(t/61)-7*Math.sin(t/26)
 const routeY=t=>2.9*Math.sin(t/45+2)+1.15*Math.cos(t/19)
@@ -506,10 +531,11 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting','fogOn'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
+  const shadowsEnabled=detail&&!flight
   const sky=link(`
     out vec2 uv;
     void main(){
@@ -518,6 +544,7 @@ function createWorld(cfg){
     }`,`
     in vec2 uv;
     out vec4 rgba;
+    ${shadowsEnabled?lightSpace+'uniform highp sampler2DShadow sunDepth;'+fogShader:''}
     uniform sampler2D mirrorTex;
     uniform float reflectOn;
     ${bird&&detail?shallowsShader:''}
@@ -526,6 +553,7 @@ function createWorld(cfg){
     }
     void main(){
       vec3 ray=normalize(transpose(view)*vec3(uv/lens,1.));
+      float hit=2000.;
       float day=max(ray.y,0.);
       float sun=length(ray-light);
       vec3 c=mix(vec3(1.,.62,.39),vec3(.13,.25,.49),smoothstep(0.,.58,day));
@@ -569,6 +597,7 @@ function createWorld(cfg){
       }`:`
       if(ray.y<0.){
         float d=(eye.y+17.)/-ray.y;
+        hit=d;
         vec3 p=eye+ray*d;
         float wave=billow(vec3(p.x*.12,p.z*.63,clockZ*.008));
         float glint=exp(-abs(ray.x-light.x+(wave-.5)*.38)*18.);
@@ -585,9 +614,9 @@ function createWorld(cfg){
         float depth=d*(view*ray).z;
         gl_FragDepth=min(.999999,.5+.5*clipZ(depth)/depth);
       }`}
+      ${shadowsEnabled?'c+=shafts(ray,hit);':''}
       rgba=vec4(c,1.);
     }`)
-  const shadowsEnabled=detail&&!flight
   const depth=shadowsEnabled?link(depthVertex,'void main(){}'):null
   const solid=link(`
     layout(location=0) in vec3 position;
@@ -626,7 +655,7 @@ function createWorld(cfg){
     flat in float matId;
     in float thickness;
     ${surfaceShader}
-    ${shadowsEnabled?lightingShader:''}
+    ${shadowsEnabled?lightingShader+fogShader:''}
     out vec4 rgba;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
@@ -679,6 +708,7 @@ function createWorld(cfg){
         float shadow=length((coords+vec2(-.26,.35))/vec2(1.38,2.12));
         value*=.31+.69*smoothstep(.68,1.1,shadow);
       }
+      ${shadowsEnabled?'value+=shafts(-V,length(pos-eye));':''}
       rgba=vec4(value,1.);
     }`)
   const tex=gl.createTexture()
@@ -801,12 +831,17 @@ function createWorld(cfg){
         return 1
       }
       const ao=fx.ao?fill(cameraDepth,0):0
-      const shade=fx.shadows?fill(lightDepth,1):0
+      const shade=(fx.shadows||fx.fog)?fill(lightDepth,1):0
+      use(sky)
+      setSun(sky.uniforms)
+      gl.uniform1i(sky.uniforms.sunDepth,4)
+      gl.uniform1f(sky.uniforms.fogOn,fx.fog?shade:0)
       use(solid)
       setSun(u)
+      gl.uniform1f(u.fogOn,fx.fog?shade:0)
       gl.uniform1i(u.sceneDepth,3)
       gl.uniform1i(u.sunDepth,4)
-      gl.uniform2f(u.lighting,ao,shade)
+      gl.uniform2f(u.lighting,ao,fx.shadows?shade:0)
     }else use(solid)
     gl.uniform1f(u.transmission,+fx.transmission)
     gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)

@@ -30,7 +30,7 @@ assert.equal(fx.scale,.5)
 assert(fx.caustics && inputs['fx-caustics'].checked)
 assert(!ctx.graphicsOptions('crow',true).caustics)
 for(const mode of ['drive','flight'])assert(!ctx.graphicsOptions(mode,false).caustics)
-for(const key of ['ao','shadows','transmission']){
+for(const key of ['ao','shadows','transmission','fog']){
   assert(fx[key] && inputs['fx-'+key].checked)
   assert(ctx.graphicsOptions('drive',false)[key])
   assert(!ctx.graphicsOptions('flight',false)[key])
