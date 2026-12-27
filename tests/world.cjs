@@ -47,3 +47,23 @@ for(const chunk of [-1,0,1,9]){
     assert(Math.abs(Math.abs(x0+(x1-x0)*t)-edges[j])<.00001)
   }
 }
+
+// The integer part drives animation and surface choice. Only thin sheets
+// carry optical thickness in the fraction, including both ends of each plume.
+function thicknessRange(data, expected){
+  const ranges=new Map()
+  for(let i=6;i<data.length;i+=7){
+    const id=Math.floor(data[i]), t=data[i]-id
+    if(!t)continue
+    assert(expected.includes(id))
+    const [lo,hi]=ranges.get(id)||[1,0]
+    ranges.set(id,[Math.min(lo,t),Math.max(hi,t)])
+  }
+  for(const id of expected){
+    const [lo,hi]=ranges.get(id)
+    assert(lo>0 && lo<.1 && hi>.8 && hi<1)
+  }
+}
+thicknessRange(scene.crowMesh('#121524'),[11,12])
+thicknessRange(scene.landscape(87,false,0,0,.84,true),[6])
+thicknessRange(scene.landscape(87,true,0,0,.84,true),[])

@@ -26,3 +26,7 @@
 ## 공간 차폐와 햇빛 그림자
 
 2026-12-26에 위 Three.js 버전의 [GTAONode](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/examples/jsm/tsl/display/GTAONode.js)에서 주변 깊이의 반경과 거리 감쇠를, [그림자 셰이더](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/renderers/shaders/ShaderChunk/shadowmap_pars_fragment.glsl.js)에서 깊이 비교 필터를 검토했다. [자체 구현](../../game/lighting.js)은 화면 공간의 근접 샘플과 직교 그림자 지도를 사용한다.
+
+## 얇은 표면의 역광
+
+2026-12-27에 같은 Three.js 버전의 [MeshSSSNodeMaterial](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/materials/nodes/MeshSSSNodeMaterial.js)에서 시선, 광원 방향, 법선으로 산란광을 조절하는 부분을 검토했다. [이 프로젝트](../architecture/materials.md#잎과-깃의-빛-투과)는 깃대와 잎맥에 부여한 상대 두께에 따라 색상별 감쇠를 계산한다.
