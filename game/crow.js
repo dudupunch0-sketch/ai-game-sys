@@ -7,7 +7,7 @@ function crowMesh(paint){
   const data=[], ink=0x111423,blue=parseInt(paint.slice(1),16)
   function face(color,kind,a,b,c,d){
     const rgb=[color>>16,(color>>8)&255,color&255].map(x=>x/255)
-    for(const v of d?[a,b,c,a,c,d]:[a,b,c]) data.push(...v,...rgb,kind)
+    for(const v of d?[a,b,c,a,c,d]:[a,b,c]) data.push(...v,...rgb,kind+(v.thickness||0))
   }
   function oval(x,y,z,w,h,l,col){
     let prev
@@ -27,7 +27,11 @@ function crowMesh(paint){
   // A central ridge on each feather catches the low light independently.
   function plume(x,y,z,u,v,w,width,col,kind){
     const dx=u-x,dz=w-z,l=Math.hypot(dx,dz)
-    const p=(t,s)=>[x+t*dx+s*dz/l*width,y+(v-y)*t+(s===0?.014:0),z+t*dz-s*dx/l*width]
+    const p=(t,s)=>{
+      const point=[x+t*dx+s*dz/l*width,y+(v-y)*t+(s===0?.014:0),z+t*dz-s*dx/l*width]
+      point.thickness=.08+(s===0?.82:.24)*(1-t)
+      return point
+    }
     for(const s of [-1,1]){
       face(col,kind,p(0,0),p(.29,s),p(.83,s*.65),p(.76,0))
       face(s<0?ink:col,kind,p(.76,0),p(.83,s*.65),p(1,0))

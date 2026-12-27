@@ -8,7 +8,7 @@ function landscape(seed,flight,chunk,lane,relief,detail=false){
   function rand(n){const v=sin(n*127.1+seed)*43758.545;return v-floor(v)}
   function tri(a,b,c,col,kind=6){
     const r=(col>>16)/255,g=((col>>8)&255)/255,h=(col&255)/255
-    for(const p of [a,b,c])data.push(...p,r,g,h,kind)
+    for(const p of [a,b,c])data.push(...p,r,g,h,kind+(p.thickness||0))
   }
   function quad(a,b,c,d,col,kind){tri(a,b,c,col,kind);tri(a,c,d,col,kind)}
   function tube(a,b,r,s,col,sides=6){
@@ -111,8 +111,10 @@ function landscape(seed,flight,chunk,lane,relief,detail=false){
         const ang=j*2.4,span=2+rand(j+t)*1.66,rise=sin(j*1.91)*1.12
         function leaf(f,side){
           const w=side*.39*sin(f*PI)
-          return at(t+sin(ang)*f*span+cos(ang)*w,x+.54+cos(ang)*f*span-sin(ang)*w,
+          const point=at(t+sin(ang)*f*span+cos(ang)*w,x+.54+cos(ang)*f*span-sin(ang)*w,
                     h+4.4*f*(1-f)+rise*f-1.52*f*f-Math.abs(w)*.75)
+          point.thickness=.06+.81*(1-f)*(1-.76*Math.abs(side)*sin(f*PI))
+          return point
         }
         for(let k=0;k<5;k++)for(const side of [-1,1])
           quad(leaf(k/5,0),leaf(k/5,side),leaf((k+1)/5,side),leaf((k+1)/5,0),
@@ -167,7 +169,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -253,13 +255,17 @@ function createWorld(cfg){
   const solid=link(`
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 color;
-    layout(location=2) in float kind;
+    layout(location=2) in float packedKind;
+    out float thickness;
     uniform vec3 motion;
     uniform mat3 model;
     uniform vec3 origin;
     out vec3 pos,tint,localPos;
     flat out float matId;
     void main(){
+      // Preserve the seven-float stride. Zero fraction denotes opaque geometry.
+      float kind=floor(packedKind);
+      thickness=fract(packedKind);
       vec3 p0=position;
       if(kind==11.){
         float span=abs(p0.x);
@@ -281,6 +287,7 @@ function createWorld(cfg){
     }`,`
     in vec3 pos,tint,localPos;
     flat in float matId;
+    in float thickness;
     ${surfaceShader}
     ${shadowsEnabled?lightingShader:''}
     out vec4 rgba;
@@ -464,6 +471,7 @@ function createWorld(cfg){
       gl.uniform1i(u.sunDepth,4)
       gl.uniform2f(u.lighting,ao,shade)
     }else use(solid)
+    gl.uniform1f(u.transmission,+fx.transmission)
     gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)
     const reflect=mirror && fx.reflect && mirror(W,H,fx.scale)
     if(reflect){

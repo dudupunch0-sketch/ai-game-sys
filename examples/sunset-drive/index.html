@@ -57,6 +57,16 @@ function outcrop(tri,x,y,z,width,height,angle,color){
 
 const surfaceShader=`
   uniform sampler2D reliefMap;
+  uniform float transmission;
+  // Thin-sheet approximation. Dark shafts absorb more than the vanes.
+  vec3 transmitted(vec3 n,vec3 v,bool feather){
+    if(transmission<.5 || thickness<=0.)return vec3(0.);
+    float back=smoothstep(.05,.92,-dot(v,light));
+    float incidence=clamp(.25-dot(n,light),0.,1.);
+    vec3 pigment=feather?vec3(.33,.16,.085):vec3(.48,.43,.105);
+    vec3 extinction=feather?vec3(4.,5.,6.):vec3(3.6,3.,5.);
+    return pigment*back*sqrt(incidence)*exp(-extinction*thickness);
+  }
   uniform float detail;
   // Project tangent slopes onto the actual face, including sloping roads.
   vec3 finishSurface(vec3 base, vec3 n, vec3 v){
@@ -96,12 +106,13 @@ const surfaceShader=`
     if(feather){
       vec3 shaft=normalize(vec3(sign(p.x)*smoothstep(.13,.85,abs(p.x)),.06,-.83));
       float sheen=pow(max(0.,1.-abs(dot(shaft,H))),6.);
-      float edge=smoothstep(.16,.94,abs(p.x));
+      vec3 through=transmitted(N,v,true);
       float fiber=.5+.5*sin(138.*(abs(p.x)+.38*p.z));
       vec3 blue=mix(vec3(.065,.21,.28),vec3(.25,.15,.41),nv);
       return base*(.7+.22*cavity)+blue*(.28+sheen)*(.25+fiber*.33)
-        +warm*(fres*.34+edge*.17*max(0.,-dot(light,v)))*(1.-rough*.55);
+        +warm*fres*.34*(1.-rough*.55)+through*(.65+.35*fiber);
     }
+    if(matId==6. && thickness>0.)return base+transmitted(N,v,false);
     if(paint || matId==1. || matId==3.){
       float r=matId==1.?.13:matId==3.?.21:.22+rough*.24;
       float a2=r*r*r*r;
@@ -123,7 +134,7 @@ const surfaceShader=`
 function graphicsOptions(mode,classic){
   const active=!classic
   return {grain:active,normal:active,rough:active,rim:true,
-    ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
+    transmission:active&&mode!=='flight',ao:active&&mode!=='flight',shadows:active&&mode!=='flight',
     caustics:active&&mode==='crow',reflect:active&&mode!=='flight',scale:.5,automatic:true}
 }
 
@@ -133,7 +144,7 @@ function mountGraphics(options,mode,classic){
   box.innerHTML='<button type="button" aria-expanded="false">그래픽</button><div hidden><output></output></div>'
   const panel=box.lastChild,status=panel.firstChild
   const labels={grain:'지층과 표면 결',normal:'표면 요철',rough:'거칠기 변화',rim:'가장자리 빛',
-    ao:'접촉부 음영',shadows:'햇빛 그림자',
+    transmission:'잎과 깃의 빛 투과',ao:'접촉부 음영',shadows:'햇빛 그림자',
     reflect:'수면 반사',caustics:'물결 빛무늬',automatic:'반사 해상도 자동 조절'}
   let paused=false,start=0,count=0,slow=0,fast=0
   function toggle(key,label){
@@ -149,7 +160,7 @@ function mountGraphics(options,mode,classic){
   for(const [key,label] of Object.entries(labels)){
     if(classic&&key!=='rim')continue
     if(key==='caustics'&&mode!=='crow')continue
-    if(mode==='flight'&&['reflect','automatic','ao','shadows'].includes(key))continue
+    if(mode==='flight'&&['reflect','automatic','ao','shadows','transmission'].includes(key))continue
     toggle(key,label)
   }
   const freeze=document.createElement('button')
@@ -452,7 +463,7 @@ function landscape(seed,flight,chunk,lane,relief,detail=false){
   function rand(n){const v=sin(n*127.1+seed)*43758.545;return v-floor(v)}
   function tri(a,b,c,col,kind=6){
     const r=(col>>16)/255,g=((col>>8)&255)/255,h=(col&255)/255
-    for(const p of [a,b,c])data.push(...p,r,g,h,kind)
+    for(const p of [a,b,c])data.push(...p,r,g,h,kind+(p.thickness||0))
   }
   function quad(a,b,c,d,col,kind){tri(a,b,c,col,kind);tri(a,c,d,col,kind)}
   function tube(a,b,r,s,col,sides=6){
@@ -555,8 +566,10 @@ function landscape(seed,flight,chunk,lane,relief,detail=false){
         const ang=j*2.4,span=2+rand(j+t)*1.66,rise=sin(j*1.91)*1.12
         function leaf(f,side){
           const w=side*.39*sin(f*PI)
-          return at(t+sin(ang)*f*span+cos(ang)*w,x+.54+cos(ang)*f*span-sin(ang)*w,
+          const point=at(t+sin(ang)*f*span+cos(ang)*w,x+.54+cos(ang)*f*span-sin(ang)*w,
                     h+4.4*f*(1-f)+rise*f-1.52*f*f-Math.abs(w)*.75)
+          point.thickness=.06+.81*(1-f)*(1-.76*Math.abs(side)*sin(f*PI))
+          return point
         }
         for(let k=0;k<5;k++)for(const side of [-1,1])
           quad(leaf(k/5,0),leaf(k/5,side),leaf((k+1)/5,side),leaf((k+1)/5,0),
@@ -611,7 +624,7 @@ function createWorld(cfg){
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     const uniforms={}
-    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
+    for(const name of ['eye','view','lens','light','clockZ','model','origin','car','heading','motion','reliefMap','detail','transmission','effects','mirrored','mirrorTex','reflectOn','banks[0]','bankStart','waterTime','caustics','sunBasis','sunCenter','span','sunPass','sceneDepth','sunDepth','lighting'])
       uniforms[name]=gl.getUniformLocation(program,name)
     return {program,uniforms}
   }
@@ -697,13 +710,17 @@ function createWorld(cfg){
   const solid=link(`
     layout(location=0) in vec3 position;
     layout(location=1) in vec3 color;
-    layout(location=2) in float kind;
+    layout(location=2) in float packedKind;
+    out float thickness;
     uniform vec3 motion;
     uniform mat3 model;
     uniform vec3 origin;
     out vec3 pos,tint,localPos;
     flat out float matId;
     void main(){
+      // Preserve the seven-float stride. Zero fraction denotes opaque geometry.
+      float kind=floor(packedKind);
+      thickness=fract(packedKind);
       vec3 p0=position;
       if(kind==11.){
         float span=abs(p0.x);
@@ -725,6 +742,7 @@ function createWorld(cfg){
     }`,`
     in vec3 pos,tint,localPos;
     flat in float matId;
+    in float thickness;
     ${surfaceShader}
     ${shadowsEnabled?lightingShader:''}
     out vec4 rgba;
@@ -908,6 +926,7 @@ function createWorld(cfg){
       gl.uniform1i(u.sunDepth,4)
       gl.uniform2f(u.lighting,ao,shade)
     }else use(solid)
+    gl.uniform1f(u.transmission,+fx.transmission)
     gl.uniform4f(u.effects,+fx.grain,+fx.normal,+fx.rough,+fx.rim)
     const reflect=mirror && fx.reflect && mirror(W,H,fx.scale)
     if(reflect){

@@ -38,18 +38,19 @@ def capture(browser, source, target):
         data = page.evaluate("()=>{game.draw();return surface.toDataURL().split(',')[1]}")
         return Image.open(io.BytesIO(base64.b64decode(data))).convert('RGB')
     active = snap()
-    for key in ['grain','normal','rough','rim','reflect','ao','shadows']:
+    for key in ['grain','normal','rough','rim','reflect','ao','shadows','transmission']:
         switch = page.locator('#fx-'+key)
-        if key in ('reflect','ao','shadows') and source.parent.name=='above-the-clouds':
+        if key in ('reflect','ao','shadows','transmission') and source.parent.name=='above-the-clouds':
             assert not switch.count()
             continue
         switch.uncheck()
         off = snap()
         assert page.evaluate('game.state()') == initial
         switch.check()
-        if key in ('ao','shadows'):
+        if key in ('ao','shadows','transmission'):
             delta=ImageChops.difference(active,off)
-            if not delta.getbbox() or ImageChops.subtract(active,off).getbbox():
+            wrong=ImageChops.subtract(off,active) if key=='transmission' else ImageChops.subtract(active,off)
+            if not delta.getbbox() or wrong.getbbox():
                 raise RuntimeError('missing or inverted lighting: '+key)
             pair.paste(off,(0,0))
             pair.paste(active,(576,0))

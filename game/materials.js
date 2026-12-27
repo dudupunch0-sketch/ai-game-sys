@@ -31,6 +31,16 @@ function outcrop(tri,x,y,z,width,height,angle,color){
 
 const surfaceShader=`
   uniform sampler2D reliefMap;
+  uniform float transmission;
+  // Thin-sheet approximation. Dark shafts absorb more than the vanes.
+  vec3 transmitted(vec3 n,vec3 v,bool feather){
+    if(transmission<.5 || thickness<=0.)return vec3(0.);
+    float back=smoothstep(.05,.92,-dot(v,light));
+    float incidence=clamp(.25-dot(n,light),0.,1.);
+    vec3 pigment=feather?vec3(.33,.16,.085):vec3(.48,.43,.105);
+    vec3 extinction=feather?vec3(4.,5.,6.):vec3(3.6,3.,5.);
+    return pigment*back*sqrt(incidence)*exp(-extinction*thickness);
+  }
   uniform float detail;
   // Project tangent slopes onto the actual face, including sloping roads.
   vec3 finishSurface(vec3 base, vec3 n, vec3 v){
@@ -70,12 +80,13 @@ const surfaceShader=`
     if(feather){
       vec3 shaft=normalize(vec3(sign(p.x)*smoothstep(.13,.85,abs(p.x)),.06,-.83));
       float sheen=pow(max(0.,1.-abs(dot(shaft,H))),6.);
-      float edge=smoothstep(.16,.94,abs(p.x));
+      vec3 through=transmitted(N,v,true);
       float fiber=.5+.5*sin(138.*(abs(p.x)+.38*p.z));
       vec3 blue=mix(vec3(.065,.21,.28),vec3(.25,.15,.41),nv);
       return base*(.7+.22*cavity)+blue*(.28+sheen)*(.25+fiber*.33)
-        +warm*(fres*.34+edge*.17*max(0.,-dot(light,v)))*(1.-rough*.55);
+        +warm*fres*.34*(1.-rough*.55)+through*(.65+.35*fiber);
     }
+    if(matId==6. && thickness>0.)return base+transmitted(N,v,false);
     if(paint || matId==1. || matId==3.){
       float r=matId==1.?.13:matId==3.?.21:.22+rough*.24;
       float a2=r*r*r*r;
