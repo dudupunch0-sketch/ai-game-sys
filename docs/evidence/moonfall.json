@@ -1,0 +1,746 @@
+{
+  "replays": [
+    {
+      "spec": {
+        "intent": "몰려오는 적을 자동 검과 돌진으로 사냥하는 무쌍 서바이벌",
+        "title": "월하검무 · Moonfall",
+        "seed": 71,
+        "paint": "#ff4937",
+        "scale": 0.18,
+        "subject": [
+          0.06,
+          0.17
+        ],
+        "visual": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+        "steps": [
+          {
+            "keys": [],
+            "frames": 0,
+            "checks": []
+          },
+          {
+            "keys": [
+              "ArrowRight",
+              "f"
+            ],
+            "frames": 9,
+            "checks": [
+              [
+                "x",
+                ">",
+                0
+              ],
+              [
+                "slashes",
+                ">",
+                0
+              ],
+              [
+                "manual",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "ArrowUp"
+            ],
+            "frames": 150,
+            "checks": [
+              [
+                "auto",
+                ">",
+                0
+              ],
+              [
+                "z",
+                "<",
+                2
+              ],
+              [
+                "score",
+                ">",
+                2
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "score",
+                "=",
+                0
+              ],
+              [
+                "x",
+                "=",
+                0
+              ],
+              [
+                "hp",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "w"
+            ],
+            "frames": 40,
+            "checks": [
+              [
+                "auto",
+                ">",
+                0
+              ],
+              [
+                "slashes",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "auto",
+                "=",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "iterations": [
+        {
+          "config": {
+            "mode": "arena",
+            "title": "월하검무 · Moonfall",
+            "scale": 0.18,
+            "seed": 71,
+            "paint": "#ff4937",
+            "sun": 0.36,
+            "relief": 1
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.14702581369248036,
+            "framed": true,
+            "measurements": {
+              "start": {
+                "box": [
+                  413,
+                  230,
+                  544,
+                  308
+                ],
+                "pixels": 3887,
+                "width": 0.14702581369248036
+              },
+              "move": {
+                "box": [
+                  413,
+                  230,
+                  544,
+                  308
+                ],
+                "pixels": 3623,
+                "width": 0.14702581369248036
+              },
+              "mobile": {
+                "box": [
+                  162,
+                  422,
+                  226,
+                  460
+                ],
+                "pixels": 973,
+                "width": 0.1641025641025641
+              }
+            },
+            "review": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "enemies": 95
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "enemies": 95
+              },
+              {
+                "x": 4.2,
+                "z": 0,
+                "hp": 100,
+                "score": 4,
+                "manual": 2,
+                "auto": 2,
+                "slashes": 1,
+                "level": 1,
+                "time": 0.15,
+                "phase": "play",
+                "enemies": 93
+              },
+              {
+                "x": 5.320000000000001,
+                "z": -12.059999999999986,
+                "hp": 73,
+                "score": 16,
+                "manual": 4,
+                "auto": 12,
+                "slashes": 1,
+                "level": 2,
+                "time": 2.4333333333333296,
+                "phase": "upgrade",
+                "enemies": 102
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "enemies": 95
+              },
+              {
+                "x": 0,
+                "z": -3.5999999999999983,
+                "hp": 91,
+                "score": 4,
+                "manual": 0,
+                "auto": 4,
+                "slashes": 0,
+                "level": 1,
+                "time": 0.6666666666666671,
+                "phase": "play",
+                "enemies": 98
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "enemies": 95
+              }
+            ]
+          },
+          "decision": {
+            "decision": "pass",
+            "reason": "automated checks passed",
+            "iteration": 1,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 1
+          }
+        }
+      ]
+    }
+  ],
+  "initialFraming": [
+    {
+      "config": {
+        "mode": "arena",
+        "title": "월하검무 · Moonfall",
+        "scale": 0.18,
+        "seed": 71,
+        "paint": "#ff4937",
+        "sun": 0.36,
+        "relief": 1
+      },
+      "renderer": {
+        "vehicle": "webgl2"
+      },
+      "evaluation": {
+        "failures": [],
+        "width": 0.14702581369248036,
+        "framed": false,
+        "measurements": {
+          "start": {
+            "box": [
+              413,
+              230,
+              544,
+              308
+            ],
+            "pixels": 3887,
+            "width": 0.14702581369248036
+          },
+          "move": {
+            "box": [
+              413,
+              230,
+              544,
+              308
+            ],
+            "pixels": 3623,
+            "width": 0.14702581369248036
+          },
+          "mobile": {
+            "box": [
+              143,
+              405,
+              244,
+              466
+            ],
+            "pixels": 2327,
+            "width": 0.258974358974359
+          }
+        },
+        "review": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+        "method": "paired frame mask + state",
+        "states": [
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 4.2,
+            "z": 0,
+            "hp": 100,
+            "score": 4,
+            "manual": 2,
+            "auto": 2,
+            "slashes": 1,
+            "level": 1,
+            "time": 0.15,
+            "phase": "play",
+            "enemies": 93
+          },
+          {
+            "x": 5.320000000000001,
+            "z": -12.059999999999986,
+            "hp": 73,
+            "score": 16,
+            "manual": 4,
+            "auto": 12,
+            "slashes": 1,
+            "level": 2,
+            "time": 2.4333333333333296,
+            "phase": "upgrade",
+            "enemies": 102
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": -3.5999999999999983,
+            "hp": 91,
+            "score": 4,
+            "manual": 0,
+            "auto": 4,
+            "slashes": 0,
+            "level": 1,
+            "time": 0.6666666666666671,
+            "phase": "play",
+            "enemies": 98
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          }
+        ]
+      },
+      "decision": {
+        "decision": "retry",
+        "reason": "subject width outside target",
+        "iteration": 1,
+        "engine": "browser",
+        "spent": 0,
+        "selected": 1
+      }
+    },
+    {
+      "config": {
+        "mode": "arena",
+        "title": "월하검무 · Moonfall",
+        "scale": 0.1407916030534351,
+        "seed": 71,
+        "paint": "#ff4937",
+        "sun": 0.36,
+        "relief": 1
+      },
+      "renderer": {
+        "vehicle": "webgl2"
+      },
+      "evaluation": {
+        "failures": [],
+        "width": 0.11560044893378227,
+        "framed": false,
+        "measurements": {
+          "start": {
+            "box": [
+              427,
+              242,
+              530,
+              304
+            ],
+            "pixels": 2451,
+            "width": 0.11560044893378227
+          },
+          "move": {
+            "box": [
+              428,
+              242,
+              530,
+              304
+            ],
+            "pixels": 2100,
+            "width": 0.11447811447811448
+          },
+          "mobile": {
+            "box": [
+              154,
+              415,
+              233,
+              462
+            ],
+            "pixels": 1486,
+            "width": 0.20256410256410257
+          }
+        },
+        "review": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+        "method": "paired frame mask + state",
+        "states": [
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 4.2,
+            "z": 0,
+            "hp": 100,
+            "score": 4,
+            "manual": 2,
+            "auto": 2,
+            "slashes": 1,
+            "level": 1,
+            "time": 0.15,
+            "phase": "play",
+            "enemies": 93
+          },
+          {
+            "x": 5.320000000000001,
+            "z": -12.059999999999986,
+            "hp": 73,
+            "score": 16,
+            "manual": 4,
+            "auto": 12,
+            "slashes": 1,
+            "level": 2,
+            "time": 2.4333333333333296,
+            "phase": "upgrade",
+            "enemies": 102
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": -3.5999999999999983,
+            "hp": 91,
+            "score": 4,
+            "manual": 0,
+            "auto": 4,
+            "slashes": 0,
+            "level": 1,
+            "time": 0.6666666666666671,
+            "phase": "play",
+            "enemies": 98
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          }
+        ]
+      },
+      "decision": {
+        "decision": "retry",
+        "reason": "subject width outside target",
+        "iteration": 2,
+        "engine": "browser",
+        "spent": 0,
+        "selected": 2
+      }
+    },
+    {
+      "config": {
+        "mode": "arena",
+        "title": "월하검무 · Moonfall",
+        "scale": 0.14006030686281773,
+        "seed": 71,
+        "paint": "#ff4937",
+        "sun": 0.36,
+        "relief": 1
+      },
+      "renderer": {
+        "vehicle": "webgl2"
+      },
+      "evaluation": {
+        "failures": [],
+        "width": 0.11447811447811448,
+        "framed": false,
+        "measurements": {
+          "start": {
+            "box": [
+              428,
+              243,
+              530,
+              304
+            ],
+            "pixels": 2428,
+            "width": 0.11447811447811448
+          },
+          "move": {
+            "box": [
+              428,
+              243,
+              530,
+              304
+            ],
+            "pixels": 2085,
+            "width": 0.11447811447811448
+          },
+          "mobile": {
+            "box": [
+              155,
+              415,
+              233,
+              462
+            ],
+            "pixels": 1479,
+            "width": 0.2
+          }
+        },
+        "review": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+        "method": "paired frame mask + state",
+        "states": [
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 4.2,
+            "z": 0,
+            "hp": 100,
+            "score": 4,
+            "manual": 2,
+            "auto": 2,
+            "slashes": 1,
+            "level": 1,
+            "time": 0.15,
+            "phase": "play",
+            "enemies": 93
+          },
+          {
+            "x": 5.320000000000001,
+            "z": -12.059999999999986,
+            "hp": 73,
+            "score": 16,
+            "manual": 4,
+            "auto": 12,
+            "slashes": 1,
+            "level": 2,
+            "time": 2.4333333333333296,
+            "phase": "upgrade",
+            "enemies": 102
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          },
+          {
+            "x": 0,
+            "z": -3.5999999999999983,
+            "hp": 91,
+            "score": 4,
+            "manual": 0,
+            "auto": 4,
+            "slashes": 0,
+            "level": 1,
+            "time": 0.6666666666666671,
+            "phase": "play",
+            "enemies": 98
+          },
+          {
+            "x": 0,
+            "z": 0,
+            "hp": 100,
+            "score": 0,
+            "manual": 0,
+            "auto": 0,
+            "slashes": 0,
+            "level": 1,
+            "time": 0,
+            "phase": "ready",
+            "enemies": 95
+          }
+        ]
+      },
+      "decision": {
+        "decision": "fail",
+        "reason": "iteration limit",
+        "iteration": 3,
+        "engine": "browser",
+        "spent": 0,
+        "selected": 2
+      }
+    }
+  ]
+}

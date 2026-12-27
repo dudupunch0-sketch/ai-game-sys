@@ -10,7 +10,7 @@ from builder.runtime import ROOT, build
 class PublishedGames(unittest.TestCase):
     def test_reproduce_examples(self):
         replays = []
-        for file in ('webgl.json', 'crowflight.json'):
+        for file in ('webgl.json', 'crowflight.json', 'moonfall.json'):
             report = json.loads((ROOT/'docs/evidence'/file).read_text(encoding='utf-8'))
             replays.extend(report['replays'])
         specs = sorted((ROOT/'examples').glob('*/spec.json'))

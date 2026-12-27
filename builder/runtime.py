@@ -11,8 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 def build(out, config):
     names = ('world.js','crow.js') if config['mode']=='crow' else ('mesh.js','world.js','atmosphere.js','scene.js')
     names = ('assets.js','materials.js','effects.js','lighting.js') + names
+    if config['mode']=='arena':
+        names = ('materials.js','effects.js','horde.js','arena.js')
     scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in names)
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
+    controls = 'arena-controls.js' if config['mode']=='arena' else 'travel-controls.js'
+    template = template.replace('/*CONTROLS*/', (ROOT/'game'/controls).read_text(encoding='utf-8'))
     html = template.replace('/*SCENE*/', scene).replace(
         '/*CONFIG*/', json.dumps(config).replace('<', r'\u003c'))
     (out/'index.html').write_text(html,encoding='utf-8',newline='\n')
@@ -97,6 +101,16 @@ def browser(data):
         if page.evaluate('document.documentElement.scrollWidth > innerWidth'):
             raise RuntimeError('mobile overflow')
         capture('mobile')
+        if data['config']['mode']=='arena':
+            page.locator('[aria-label=f]').tap()
+            page.evaluate("for(let i=0;i<9;i++)game.tick(1/60);game.draw()")
+            if page.evaluate('game.state().manual') < 1:
+                raise RuntimeError('touch dash failed')
+            page.set_viewport_size({'width':844,'height':390})
+            page.evaluate('game.draw()')
+            page.screenshot(path='landscape.jpg')
+            if renderer=='webgl2' and page.evaluate("surface.getContext('webgl2').getError()"):
+                raise RuntimeError('arena WebGL error')
         if bird:
             page.locator('summary').click()
             page.locator('#cruise').fill('22')

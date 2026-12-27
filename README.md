@@ -6,21 +6,28 @@
 
 ## 바로 플레이
 
-브라우저에서 바로 열기 · [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/) · [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/) · [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)
+브라우저에서 바로 열기 · [월하검무](https://dudupunch0-sketch.github.io/ai-game-sys/examples/moonfall/) · [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/) · [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/) · [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)
 
 **PC**에서 아래 HTML 파일을 선택하고 GitHub의 **Download raw file**로 저장한 뒤 브라우저에서 연다. 게임 실행에는 개발 도구가 필요 없다.
 
 | 게임과 조작 안내 | HTML 파일 | 주요 조작 |
 | --- | --- | --- |
+| [월하검무](docs/games/moonfall.md) | [전투](examples/moonfall/index.html) | WASD 이동, Space 돌진, 1~3 강화 |
 | [Crowflight](docs/games/crowflight.md) | [까마귀](examples/crowflight/index.html) | 방향키, F 날갯짓, V 시점 전환 |
 | [Sunset Drive](docs/games/sunset-drive.md) | [자동차](examples/sunset-drive/index.html) | ← → 조향, ↑ ↓ 가감속 |
 | [Above the Clouds](docs/games/above-the-clouds.md) | [비행기](examples/above-the-clouds/index.html) | 방향키, W S 속도 조절 |
 
 터치 화면에서는 하단 버튼으로 조작한다. R 또는 ↻로 다시 시작한다.
 
+## 월하검무
+
+자동 비검으로 가까운 적을 정리하고 돌진 베기로 포위를 뚫어 90초를 버틴다. [조작과 강화](docs/games/moonfall.md)
+
+![월하검무 돌진](docs/evidence/moonfall.jpg)
+
 ## 그래픽 효과 비교
 
-WebGL 2에서 **그래픽 → 장면 고정**을 누르고 효과를 하나씩 끄거나 켜 본다. **계속 플레이**로 복귀한다. 수면 반사는 까마귀와 자동차에서만 쓸 수 있다. [체크리스트](docs/rules/graphics.md) · [공통 구조와 자동 조절](docs/architecture/materials.md#공통-효과와-게임별-차이)
+주행과 비행 예제의 WebGL 2에서 **그래픽 → 장면 고정**을 누르고 효과를 하나씩 끄거나 켜 본다. **계속 플레이**로 복귀한다. 수면 반사는 까마귀와 자동차에서만 쓸 수 있다. [체크리스트](docs/rules/graphics.md) · [공통 구조와 자동 조절](docs/architecture/materials.md#공통-효과와-게임별-차이)
 
 ### 잎과 깃의 빛 투과
 

@@ -6,7 +6,7 @@ from .runtime import ROOT, build
 def accepted_configs():
     evidence = ROOT / 'docs/evidence'
     records = []
-    for name in ('webgl.json', 'crowflight.json'):
+    for name in ('webgl.json', 'crowflight.json', 'moonfall.json'):
         records.extend(json.loads((evidence / name).read_text(encoding='utf8'))['replays'])
     for path in sorted((ROOT / 'examples').glob('*/spec.json')):
         spec = json.loads(path.read_text(encoding='utf8'))

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),{createCanvas}=require('@napi-rs/canvas')
 const {config,steps}=JSON.parse(fs.readFileSync(0,'utf8'))
 const canvas=createCanvas(960,540)
-const game=require(config.mode==='crow'?'../game/crow.js':'../game/scene.js').createGame(canvas,config)
+const game=require(config.mode==='arena'?'../game/arena.js':config.mode==='crow'?'../game/crow.js':'../game/scene.js').createGame(canvas,config)
 let states=[game.state()]
 for(const {keys,frames} of steps){
   keys.forEach(k=>game.key(k,true))

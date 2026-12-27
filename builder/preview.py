@@ -32,6 +32,15 @@ def capture(browser, source, target):
     if ImageChops.difference(pair.crop((0,0,576,324)),pair.crop((576,0,1152,324))).getbbox() is None:
         raise RuntimeError('unchanged material pass')
     # Isolate the new pass from historical camera or material changes.
+    if source.parent.name == 'moonfall':
+        page.evaluate("game.key('f',true);for(let i=0;i<9;i++)game.tick(1/60);game.draw()")
+        assert page.evaluate('game.state().manual') > 0
+        page.screenshot(path=target.with_name('moonfall-strike.jpg'))
+        page.evaluate("game.key('r',true);game.turnView(.55);game.draw()")
+        assert page.evaluate('game.state()') == initial
+        assert page.evaluate("surface.getContext('webgl2').getError()") == 0
+        page.close()
+        return
     page.locator('#graphics > button').click()
     page.locator('#graphics div button').click()
     def snap():

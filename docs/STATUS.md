@@ -2,9 +2,10 @@
 
 [문서 색인](INDEX.md) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
-자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
+월하검무, 자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
 
-- [게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52041641841)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
+- [월하검무](games/moonfall.md)에 자동 사냥과 수동 돌진, 전투 재생 검사를 추가했다. [검증과 남은 과제](history/2026/12/2026-12-27-moonfall.md)
+- [기존 게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52041641841)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
 - [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52041640542)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
 
 - [공통 재질과 Blender 자산](architecture/materials.md)을 적용했다. [전후 비교](../README.md#재질-비교)와 [검증 기록](history/2026/12/2026-12-25-materials.md)을 확인할 수 있다.

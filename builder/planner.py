@@ -107,7 +107,8 @@ def validate(spec):
         if not isinstance(step['checks'],list):
             raise ValueError('invalid checks')
         for field, op, ref in step['checks']:
-            if field not in FIELDS or op not in ('<','>','=') or type(ref) is not int or not 0 <= ref < i:
+            allowed = FIELDS | ({'manual','auto','hp','slashes','level','enemies'} if mode == 'arena' else set())
+            if field not in allowed or op not in ('<','>','=') or type(ref) is not int or not 0 <= ref < i:
                 raise ValueError('invalid replay assertion')
     if not any(s['checks'] for s in steps):
         raise ValueError('missing checks')
