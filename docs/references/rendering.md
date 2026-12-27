@@ -30,3 +30,7 @@
 ## 얇은 표면의 역광
 
 2026-12-27에 같은 Three.js 버전의 [MeshSSSNodeMaterial](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/materials/nodes/MeshSSSNodeMaterial.js)에서 시선, 광원 방향, 법선으로 산란광을 조절하는 부분을 검토했다. [이 프로젝트](../architecture/materials.md#잎과-깃의-빛-투과)는 깃대와 잎맥에 부여한 상대 두께에 따라 색상별 감쇠를 계산한다.
+
+## 안개 속 빛줄기
+
+2026-12-27에 위 Three.js 버전의 [VolumeNodeMaterial](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/materials/nodes/VolumeNodeMaterial.js)과 [VolumetricLightingModel](https://github.com/mrdoob/three.js/blob/6f694ad364203de760f9bfe917970625eb2267ac/src/nodes/functions/VolumetricLightingModel.js)을 검토했다. 장면 깊이에서 적분을 멈추고 광선 경로에서 그림자를 검사하는 원리를 참고했다. [공통 셰이더](../../game/lighting.js)는 각 표면까지의 거리와 기존 햇빛 지도를 사용한다.

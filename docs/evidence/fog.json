@@ -1,0 +1,30 @@
+{
+  "run": "52045571277",
+  "matched": {
+    "above-the-clouds": true,
+    "sunset-drive": true,
+    "crowflight": true
+  },
+  "captures": {
+    "sunset-drive-fog": {
+      "changed": 165198,
+      "above_10": 92465,
+      "max": 42
+    },
+    "sunset-drive-blocked": {
+      "changed": 49108,
+      "above_10": 4,
+      "max": 11
+    },
+    "crowflight-fog": {
+      "changed": 183951,
+      "above_10": 130384,
+      "max": 42
+    },
+    "crowflight-blocked": {
+      "changed": 75089,
+      "above_10": 39989,
+      "max": 26
+    }
+  }
+}

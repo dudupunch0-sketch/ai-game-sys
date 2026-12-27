@@ -28,7 +28,7 @@
 - [x] 04 Ambient Occlusion · 주행과 까마귀의 화면 깊이로 지형과 바퀴의 접촉부를 어둡게 한다. [주행](../evidence/sunset-drive-ao.jpg) · [강둑](../evidence/crowflight-ao.jpg)
 - [x] 05 Soft Directional Shadows · 주행과 까마귀의 근거리 지형 및 차량에 햇빛 방향으로 부드러운 그림자를 드리운다. [주행](../evidence/sunset-drive-shadows.jpg) · [강둑](../evidence/crowflight-shadows.jpg)
 - [x] 06 Subsurface Scattering · 야자수 잎과 까마귀 깃털에 상대 두께에 따른 역광 투과를 근사한다. [확인 범위와 비교](../history/2026/12/2026-12-27-transmission.md)
-- [ ] 10 Volumetric Fog · 지형이 빛을 가릴 때 안개 속 빛줄기도 끊긴다. 현재는 거리 안개와 비행 장면의 체적 구름을 사용한다.
+- [x] 10 Volumetric Fog · 주행과 까마귀에서 근거리 지형이 가린 구간을 안개 속 직사광 계산에서 제외한다. [대조 검사](../history/2026/12/2026-12-27-fog.md)
 
 ## 후처리
 
