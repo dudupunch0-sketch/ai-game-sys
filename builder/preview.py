@@ -16,6 +16,32 @@ def capture(browser, source, target):
     page.route('**/*', lambda route: route.fulfill(content_type='text/html', body=html)
                if route.request.url == 'https://game.invalid/' else route.abort())
     page.goto('https://game.invalid/#test')
+    if source.parent.name == 'crosswalk':
+        page.wait_for_function('!dirty')
+        frames = []
+        for time, mode, subject, hidden in [
+                (2, 'eye', 'driver', False), (7, 'eye', 'driver', True),
+                (7, 'orbit', 'kid', False), (7, 'eye', 'kid', None)]:
+            encoded, occluded = page.evaluate("""([time,mode,subject]) => {
+                t=time
+                manual(mode,subject)
+                stage.width=canvas.width=576;stage.height=canvas.height=324
+                draw()
+                const url=canvas.toDataURL()
+                const view=camera.pose(t)
+                render(view,scene(t),false)
+                const full=stage.toDataURL()
+                render(view,scene(t),true)
+                return [url.split(',')[1],full===stage.toDataURL()]
+            }""", [time, mode, subject])
+            if hidden is not None and occluded != hidden:
+                raise RuntimeError(f'Unexpected child visibility at {time}s in {mode}')
+            frames.append(Image.open(io.BytesIO(base64.b64decode(encoded))).convert('RGB'))
+        if any(not ImageChops.difference(a,b).getbbox() for a,b in zip(frames,frames[1:])):
+            raise RuntimeError('Crosswalk preview did not change')
+        frames[0].save(target, save_all=True, append_images=frames[1:], duration=1500, loop=0)
+        page.close()
+        return
     if page.evaluate('game.renderer') != 'webgl2':
         raise RuntimeError('WebGL 2 required for orbit preview')
     initial = page.evaluate('game.state()')
