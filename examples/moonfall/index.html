@@ -232,8 +232,46 @@ function waterTarget(gl){
   }
 }
 
+// Coordinates are in the same XZ plane as the combat simulation.
+const rooms=[
+  {name:'외성 광장',round:1,w:16,h:16,tint:0x355768,waves:[95,78],pillars:[],doors:[[-7,1],[7,2]]},
+  {name:'죽림',round:2,w:15,h:16,tint:0x255856,waves:[88,108],
+    pillars:[[-8,-7],[0,-7],[8,-7],[-5,0],[5,0],[-8,7],[0,7],[8,7]],doors:[[0,3]]},
+  {name:'성벽 다리',round:2,w:6,h:22,tint:0x62505c,waves:[106,138],pillars:[],doors:[[0,3]]},
+  {name:'월식궁',round:3,w:15,h:15,tint:0x503653,waves:[120,96],
+    pillars:[[-8,-6],[8,-6],[-8,6],[8,6]],doors:[]}
+]
+function confine(room,p){
+  p.x=Math.max(-room.w,Math.min(room.w,p.x))
+  p.z=Math.max(-room.h,Math.min(room.h,p.z))
+  for(const [x,z] of room.pillars){
+    const a=p.x-x,b=p.z-z,r=a*a+b*b
+    if(r<1.69){
+      const d=Math.sqrt(r)||1
+      p.x=x+(r?a/d:1)*1.3;p.z=z+b/d*1.3
+    }
+  }
+}
+// Tangent steering around the first column along the chase path.
+function detour(room,u,dx,dz,d){
+  let nearest=d,side=0
+  for(const [x,z] of room.pillars){
+    const a=x-u.x,b=z-u.z,f=(a*dx+b*dz)/d,c=(a*dz-b*dx)/d
+    if(f>0&&f<nearest&&f<3&&Math.abs(c)<1.34){
+      nearest=f;side=c>=0?1:-1
+    }
+  }
+  return side
+}
+if(typeof module!=='undefined')module.exports={rooms,confine,detour}
+
 // Deterministic XZ combat. Rendering and input devices never consume the spawn RNG.
-function createHorde(seed){
+function createHorde(seed,campaign=false){
+  const maps=typeof module==='undefined'?{rooms,confine,detour}:require('./rooms.js')
+  const defaultMode=campaign
+  let yaw=0,top=false
+  function look(angle){yaw=angle}
+  function view(){return {yaw,top}}
   const {sin,cos,hypot,max,min,PI}=Math
   const keys=new Set()
   let s,random,spawnIn,shotIn,bossAt,serial,stick
@@ -242,14 +280,56 @@ function createHorde(seed){
     s.units.push({x,z,id:++serial,boss,hp:boss?12:1,speed:boss?1.9:1.3+random()*1.35+s.time*.009,
       wind:0,rest:0,hit:0})
   }
+  function wave(){
+    const room=s.room
+    s.wave++
+    const count=room.waves[s.wave-1]
+    if(s.stage===0&&s.wave===1){
+      spawn(2.6,false,0);spawn(2.6,false,-PI/2)
+      for(let i=2;i<count;i++)spawn(4.1+random()*10,false,i*2.4)
+    }else{
+      for(let i=0;i<count;i++){
+        // Spawn along the walls, with a safe radius around the entrance.
+        const a=random()*PI*2
+        spawn(0)
+        const u=s.units.at(-1)
+        u.x=(room.w-random()*3)*cos(a)
+        u.z=(room.h-random()*3)*sin(a)
+        if(hypot(u.x-s.x,u.z-s.z)<5){u.x*=-1;u.z*=-1}
+        maps.confine(room,u)
+      }
+    }
+    if(s.wave===room.waves.length){
+      spawn(0,true)
+      const boss=s.units.at(-1)
+      Object.assign(boss,{x:0,z:s.z<0?room.h-3:3-room.h,hp:[10,18,22,48][s.stage],king:s.stage===3})
+      boss.maxHp=boss.hp
+      if(boss.king)boss.speed=3.4
+    }
+  }
+  function enter(id){
+    s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
+    s.meteor=null
+    s.x=0;s.z=id?s.room.h-4:0;s.dx=0;s.dz=-1
+    s.dash=0;s.cd=0;s.immune=1;s.fx=[];s.units=[];shotIn=0
+    if(id===1)s.hp=min(100,s.hp+35)
+    if(id===2)s.count+=2
+    if(id===3)s.hp=min(100,s.hp+25)
+    wave()
+  }
+  function travel(index){
+    const door=s.room?.doors[index]
+    if(s.phase==='play'&&s.open&&door)enter(door[1])
+  }
   function reset(){
-    keys.clear()
+    keys.clear();yaw=0
     let value=seed
     random=()=>((value=Math.imul(value,1664525)+1013904223)>>>0)/4294967296
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
       level:1,need:16,xp:0,range:2.35,count:2,period:.47,cd:0,dash:0,immune:0,
       phase:'ready',units:[],fx:[],flash:0}
+    if(campaign)return enter(0)
     spawn(3,false,0)
     for(let i=0;i<94;i++)spawn(4.1+random()*10,false,i*2.4)
   }
@@ -263,13 +343,17 @@ function createHorde(seed){
   function key(k,on){
     if(k===' ')k='f'
     if(!on){keys.delete(k);return}
-    if(k==='r')return reset()
+    if(k==='v'){top=!top;return}
+    if(k==='r'){campaign=defaultMode;return reset()}
+    if(k==='b'&&s.phase==='ready'){campaign=false;reset();s.phase='play';return}
+    if(s.open&&['1','2'].includes(k))return travel(Number(k)-1)
     if(k==='p'||k==='Escape'){
       if(s.phase==='play')s.phase='pause'
       else if(s.phase==='pause')s.phase='play'
       return
     }
     if(s.phase==='upgrade')return choose(['1','2','3'].indexOf(k))
+    if(k==='q'||k==='e'){keys.add(k);return}
     if(!['w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
     if(s.phase==='ready')s.phase='play'
     keys.add(k)
@@ -288,48 +372,74 @@ function createHorde(seed){
     if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
     u.hp-=manual?5:1;u.hit=.13
     if(u.hp>0)return
+    if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
     if(manual)s.manual++
     else s.auto++
     s.fx.push({kind:'spark',x:u.x,z:u.z,t:.3})
   }
   function tick(dt){
-    if(s.phase!=='play')return
     if(dt>1/60){
       const steps=Math.ceil(dt*60)
       for(let i=0;i<steps;i++)tick(dt/steps)
       return
     }
     const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    if(s.phase==='play'||s.phase==='ready')yaw+=dt*2.5*(Number(keys.has('e'))-Number(keys.has('q')))
+    if(s.phase!=='play')return
     let x=stick[0]+down('ArrowRight','d')-down('ArrowLeft','a')
     let z=stick[1]+down('ArrowDown','s')-down('ArrowUp','w')
     const len=hypot(x,z)
-    s.time=min(90,s.time+dt)
+    s.time=campaign?s.time+dt:min(90,s.time+dt)
     for(const k of ['immune','flash','cd','request'])s[k]=max(0,(s[k]||0)-dt)
     for(const f of s.fx)f.t-=dt
     s.fx=s.fx.filter(f=>f.t>0)
-    if(!s.dash&&len>.05){s.dx=x/len;s.dz=z/len}
+    if(!s.dash&&len>.05){s.dx=(x*cos(yaw)-z*sin(yaw))/len;s.dz=(x*sin(yaw)+z*cos(yaw))/len}
     if(!s.cd&&(s.request||keys.has('f'))){
       s.cd=s.recharge||1.75;s.dash=.19;s.immune=max(s.immune,.38);s.slashes++
       s.fromX=s.x;s.fromZ=s.z;s.request=0
     }
     const step=s.dash?min(dt,s.dash)*28:len>.05?dt*5.4:0
     s.x+=s.dx*step;s.z+=s.dz*step
-    spawnIn-=dt
-    while(spawnIn<=0){
-      if(s.units.length<280)spawn(11+random()*3)
-      spawnIn+=1/(9+s.time*.19)
+    if(campaign){
+      maps.confine(s.room,s)
+      if(s.open){
+        s.dash=max(0,s.dash-dt)
+        const i=s.room.doors.findIndex(([X])=>Math.abs(X-s.x)<2.5&&s.z<1.6-s.room.h)
+        if(i>=0)travel(i)
+        return
+      }
+    }else{
+      spawnIn-=dt
+      while(spawnIn<=0){
+        if(s.units.length<280)spawn(11+random()*3)
+        spawnIn+=1/(9+s.time*.19)
+      }
+      if(s.time>=bossAt&&s.time<90){
+        spawn(8,true,Math.atan2(s.dz,s.dx))
+        bossAt+=18
+      }
     }
-    if(s.time>=bossAt&&s.time<90){
-      spawn(8,true,Math.atan2(s.dz,s.dx))
-      bossAt+=18
+    // The king marks the current position, giving time to move or dash.
+    if(s.meteor){
+      const mark=s.meteor
+      mark.t-=dt
+      if(mark.t<=0){
+        if(hypot(mark.x-s.x,mark.z-s.z)<mark.r)hurt(21)
+        s.fx.push({...mark,kind:'blast',t:.25})
+        s.meteor=null
+      }
     }
     // Separate neighbours locally. A cell is wider than a grunt.
     const grid=new Map(),targets=[]
     for(const u of s.units){
+      if(u.king&&s.time>=(u.cast||0)){
+        s.meteor={x:s.x,z:s.z,r:3.5,t:1.25}
+        u.cast=s.time+(u.hp<24?2.4:3.6)
+      }
       u.hit=max(0,u.hit-dt)
       let dx=s.x-u.x,dz=s.z-u.z,d=hypot(dx,dz)||.001
-      if(d>23&&!u.wind){
+      if(!campaign&&d>23&&!u.wind){
         const a=Math.atan2(s.dz,s.dx)+(random()-.5)*2.7
         u.x=s.x+13*cos(a);u.z=s.z+13*sin(a);continue
       }
@@ -337,20 +447,24 @@ function createHorde(seed){
         u.cut=s.slashes;strike(u,true)
       }
       if(u.hp<=0)continue
-      if(shotIn<=dt&&d<9){u.distance=d;targets.push(u)}
+      if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
       if(u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
-          if(d<3.1)hurt(28)
-          u.rest=1.4;s.fx.push({kind:'blast',x:u.x,z:u.z,t:.24})
+          if(d<(u.king?5:3.1))hurt(28)
+          u.rest=1.4;s.fx.push({kind:'blast',r:u.king?5:3.1,x:u.x,z:u.z,t:.24})
         }
         continue
       }
       u.rest-=dt
-      if(u.boss&&d<2.6&&u.rest<=0){u.wind=1;continue}
+      if(u.boss&&d<(u.king?4.6:2.6)&&u.rest<=0){u.wind=1;continue}
       if(!u.boss&&d<.74)hurt(9)
       const a=Math.floor(u.x),b=Math.floor(u.z)
       let vx=dx/d*u.speed,vz=dz/d*u.speed
+      if(campaign){
+        const side=maps.detour(s.room,u,dx,dz,d)
+        if(side){const old=vx;vx-=vz*side*1.6;vz+=old*side*1.6}
+      }
       for(let j=b-1;j<=b+1;j++)for(let i=a-1;i<=a+1;i++){
         const list=grid.get(i+j*65536)
         if(!list)continue
@@ -375,16 +489,22 @@ function createHorde(seed){
       shotIn=s.period
     }
     s.units=s.units.filter(u=>u.hp>0)
-    if(!s.hp)s.phase='lost'
-    else if(s.time>=90)s.phase='won'
+    if(campaign)for(const u of s.units)maps.confine(s.room,u)
+    if(!s.hp){s.phase='lost';return}
+    if(campaign&&!s.units.length){
+      if(s.wave<s.room.waves.length)wave()
+      else if(s.room.doors.length){s.open=true;s.dash=0;return}
+      else{s.phase='won';return}
+    }
+    if(!campaign&&s.time>=90)s.phase='won'
     else if(s.xp>=s.need){
       s.xp-=s.need;s.need+=14;s.level++;s.phase='upgrade'
     }
   }
   reset()
-  return {key,move,tick,choose,get data(){return s},state(){
+  return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
-    return {x,z,hp,score,manual,auto,slashes,level,time,phase,enemies:units.length}
+    return {x,z,hp,score,manual,auto,slashes,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}
 }
 if(typeof module!=='undefined')module.exports={createHorde}
@@ -395,9 +515,11 @@ function arenaRenderer(canvas,config){
   try{gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})}catch{}
   const {sin,cos,PI,hypot}=Math
   const buf=new Float32Array(16384*12)
-  let n=0,flush
+  let n=0,flush,bridge=false,base=0
+  const height=z=>bridge?Math.max(0,2.4-.16*Math.abs(z)):0
   function rod(x,y,z,X,Y,Z,r,R,c,lit=1){
     if(n>=buf.length)return
+    if(bridge&&lit!==-2){y+=height(z)-base;Y+=height(Z)-base}
     buf[n++]=x;buf[n++]=y;buf[n++]=z;buf[n++]=r
     buf[n++]=X;buf[n++]=Y;buf[n++]=Z;buf[n++]=R
     buf[n++]=(c>>16)/255;buf[n++]=(c>>8&255)/255;buf[n++]=(c&255)/255;buf[n++]=lit
@@ -416,6 +538,8 @@ function arenaRenderer(canvas,config){
     layout(location=3) in vec4 paint;
     uniform vec4 cam;
     uniform vec2 zoom;
+    uniform bool overhead;
+    uniform float aspect;
     out vec3 pos;
     flat out vec4 color;
     void main(){
@@ -426,7 +550,18 @@ function arenaRenderer(canvas,config){
       pos=axis.xyz+axis.w*(u*vertex.x+v*vertex.y);
       vec2 p=pos.xz-cam.xy;
       vec2 q=vec2(dot(p,cam.zw),dot(p,vec2(-cam.w,cam.z)));
-      gl_Position=vec4(q.x*zoom.x,(pos.y*.72-q.y*.694)*zoom.y-.066,-(pos.y*.694+q.y*.72)/64.,1.);
+      if(gl_InstanceID==0){
+        pos=vec3(2.*vertex.xy,0.);
+        gl_Position=vec4(pos.xy,.99999,1.);
+      }else if(overhead){
+        gl_Position=vec4(q.x*zoom.x,-q.y*zoom.y,-pos.y/64.,1.);
+      }else{
+        float pitch=mix(.77,.45,smoothstep(.45,1.2,aspect));
+        float V=sin(pitch),F=cos(pitch);
+        float depth=12.-F*q.y-V*pos.y;
+        gl_Position=vec4(q.x*zoom.x*12.,(pos.y*F-q.y*V)*zoom.y*12.-mix(.04,.28,smoothstep(.45,1.2,aspect))*depth,
+                        depth*1.003-.38,depth);
+      }
       color=paint;
     }`)
     shader(gl.FRAGMENT_SHADER,`#version 300 es
@@ -436,11 +571,29 @@ function arenaRenderer(canvas,config){
     uniform sampler2D grain;
     uniform vec4 cam;
     uniform float detail;
+    uniform bool overhead;
+    uniform vec2 field;
+    uniform float aspect;
     out vec4 pixel;
     void main(){
       vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
       vec3 c=color.rgb;
+      if(color.w< -1.5){
+        if(overhead){pixel=vec4(.045,.066,.134,1.);return;}
+        vec2 sky=vec2(pos.x*aspect,pos.y);
+        float a=sky.x+atan(cam.w,cam.z);
+        float r=length(sky-vec2(min(.36,aspect*.48),.68));
+        vec3 haze=mix(vec3(.53,.31,.38),vec3(.035,.065,.18),smoothstep(.28,1.05,sky.y));
+        haze+=vec3(.9,.66,.32)*(.7*exp(-7.*r)+1.-smoothstep(.112,.116,r));
+        for(int i=0;i<3;i++){
+          float j=float(i),x=a*4.+j*4.;
+          float ridge=.45-.105*j+.16*sin(x)+.052*sin(3.*x)+.013*sin(14.*x);
+          if(sky.y<ridge)haze=vec3(.24,.20,.32)-j*vec3(.076,.055,.065);
+        }
+        pixel=vec4(haze,1.);return;
+      }
       if(color.w<0.){
+        if(any(greaterThan(abs(pos.xz),field+.6)))discard;
         vec2 p=pos.xz;
         vec2 tile=abs(fract(p/2.)-.5);
         float h=texture(grain,p*.078).a;
@@ -456,7 +609,7 @@ function arenaRenderer(canvas,config){
         c+=vec3(.05,.17,.21)*max(0.,-N.z);
       }
       float dist=length(pos.xz-cam.xy);
-      pixel=vec4(mix(c,vec3(.035,.065,.122),smoothstep(8.,23.,dist)*.86),1.);
+      pixel=vec4(mix(c,vec3(.035,.065,.122),smoothstep(13.,47.,dist)*.7),1.);
     }`)
     gl.linkProgram(program)
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
@@ -480,21 +633,29 @@ function arenaRenderer(canvas,config){
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(config.seed))
     gl.generateMipmap(gl.TEXTURE_2D)
-    flush=(x,z,yaw,k,w,h)=>{
+    flush=(x,z,yaw,k,w,h,top,room)=>{
       gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.uniform4f(uniform('cam'),x,z,cos(yaw),sin(yaw))
       gl.uniform2f(uniform('zoom'),2*k/w,2*k/h)
+      gl.uniform1i(uniform('overhead'),top?1:0)
+      gl.uniform1f(uniform('aspect'),w/h)
+      gl.uniform2f(uniform('field'),room?.w||10000,room?.h||10000)
       gl.uniform1f(uniform('detail'),config.fx.grain?1:0)
       gl.bufferSubData(gl.ARRAY_BUFFER,0,buf,0,n)
       gl.drawArraysInstanced(gl.TRIANGLES,0,mesh.length/3,n/12)
     }
   }else{
     const ctx=canvas.getContext('2d')
-    flush=(x,z,yaw,k,w,h)=>{
+    flush=(x,z,yaw,k,w,h,top,room)=>{
       ctx.fillStyle='#244454';ctx.fillRect(0,0,w,h)
-      const point=(a,b,c)=>[w/2+k*((a-x)*cos(yaw)+(c-z)*sin(yaw)),h*.533+k*(.694*((c-z)*cos(yaw)-(a-x)*sin(yaw))-.72*b)]
+      function point(a,b,c){
+        const u=(a-x)*cos(yaw)+(c-z)*sin(yaw),v=(c-z)*cos(yaw)-(a-x)*sin(yaw)
+        if(top)return [w/2+k*u,h/2+k*v]
+        const scale=k*12/Math.max(.5,12-.9*v-.436*b)
+        return [w/2+scale*u,h*.64+scale*(.436*v-.9*b)]
+      }
       ctx.lineCap='round'
-      for(let i=12;i<n;i+=12){
+      for(let i=24;i<n;i+=12){
         ctx.strokeStyle='rgb('+[8,9,10].map(j=>Math.round(buf[i+j]*255)).join(',')+')'
         ctx.lineWidth=k*(buf[i+3]+buf[i+7])
         ctx.beginPath();ctx.moveTo(...point(buf[i],buf[i+1],buf[i+2]))
@@ -502,9 +663,13 @@ function arenaRenderer(canvas,config){
       }
     }
   }
-  function draw(s,show,yaw){
+  function draw(s,show,{yaw,top}){
     n=0
-    const {x,z,time:t}=s,w=canvas.width,h=canvas.height,k=Math.max(w/42,Math.min(w/25.5,h/17))
+    const {x,z,time:t}=s,w=canvas.width,h=canvas.height,k=top?Math.min(w/23,h/23):Math.min(w/13.5,h/14)
+    const room=s.room
+    bridge=s.stage===2;base=height(z)
+    // Suppress tall props between the chase camera and the hero.
+    const hidden=(X,Z)=>!top&&(Z-z)*cos(yaw)-(X-x)*sin(yaw)>0&&Math.abs((X-x)*cos(yaw)+(Z-z)*sin(yaw))<2.5
     function post(x,z,y,H,r,R,c,l){rod(x,y,z,x,y+H,z,r,R,c,l)}
     function arc(x,z,y,r,a,b,c,width){
       const steps=Math.ceil((b-a)*7)
@@ -513,10 +678,75 @@ function arenaRenderer(canvas,config){
         rod(x+r*cos(A),y,z+r*sin(A),x+r*cos(B),y,z+r*sin(B),width,width,c,0)
       }
     }
-    post(x,z,-1,1,60,60,0x355768,-1)
+    post(x,z,-5,1,1,1,0,-2)
+    if(bridge){
+      for(let j=-room.h;j<=room.h;j++){
+        const tint=j%2?0x865b48:0x754c40
+        rod(-6.4,-.75,j,6.4,-.75,j,.75,.75,tint)
+        for(const a of [-1,1])rod(a*6,.85,j,a*6,.85,j+1,.095,.095,0xe98d4e)
+      }
+    }else post(x,z,-1,1,70,70,room?.tint||0x355768,-1)
+    if(room){
+      const {w:W,h:H}=room
+      const beam=(X,Z,Y,U,V,r,color)=>rod(X,Y,Z,U,Y,V,r,r,color)
+      for(const side of [-1,1]){
+        beam(-W,H*side,.1,W,H*side,.16,0xe4ae59)
+        beam(W*side,-H,.1,W*side,H,.16,0xe4ae59)
+        for(let i=-H;i<=H;i+=3){
+          post(side*(W+.25),i,0,1,.21,.17,0x211a35)
+          post(side*(W+.25),i,1,.13,.24,.16,0xffb953,0)
+        }
+        for(let i=-W;i<=W;i+=3){
+          if(side<0&&room.doors.some(([X])=>Math.abs(i-X)<2.7))continue
+          post(i,side*(H+.25),0,.85,.18,.14,0x211a35)
+        }
+      }
+      for(const [X,Z] of room.pillars){
+        post(X,Z,0,.35,1,.83,0x151a30)
+        if(hidden(X,Z))continue
+        if(s.stage===1){
+          for(let i=0;i<5;i++){
+            const a=i*2.4,A=X+.57*cos(a),B=Z+.57*sin(a)
+            post(A,B,0,4+i*.6,.15,.09,0x48aa84)
+            for(let j=1;j<5;j++)post(A,B,j,.08,.16,.16,0xa8c780)
+            rod(A,3.4,B,A+cos(a),4.3,B+sin(a),.32,0,0x6db459)
+          }
+        }else{
+          post(X,Z,.3,4.5,.71,.56,0xa12b34)
+          for(const y of [.4,3.9,4.6])post(X,Z,y,.2,.8,.8,0xffbe5b)
+          post(X,Z,4.8,.55,1.25,.28,0x171831)
+        }
+      }
+      for(const [X] of room.doors){
+        const Z=-H
+        const light=s.open?0x65ffcb:0xff683e
+        arc(X,Z,.12,2.4,0,PI,light,.09)
+        if(hidden(X,Z)||(top&&s.open))continue
+        for(const side of [-1,1]){
+          const A=X+side*2.5
+          post(A,Z,0,5,.34,.24,0xb63629)
+          post(A,Z,0,.85,.49,.39,0x171c36)
+          post(A,Z,3.7,.34,.35,.35,0xf6b549)
+          post(A-side*.8,Z,2.6,.94,.33,.32,light,0)
+        }
+        beam(X-3.2,Z,3.9,X+3.2,Z,.16,0xca3926)
+        beam(X-3.8,Z,4.85,X+3.8,Z,.32,0xbf3728)
+        beam(X-4,Z,5.21,X+4,Z,.28,0x101931)
+        for(const a of [-1,1])rod(X+4*a,5.21,Z,X+4.9*a,5.58,Z,.28,.06,0x101931)
+        if(!s.open)for(let a=-2;a<=2;a+=.5)post(X+a,Z,0,3.85,.22,.22,0x422438)
+      }
+      if(s.stage===3){
+        for(let i=0;i<4;i++){
+          post(0,-H-4,2*i,1.6,6-i,5-i,0x931d36)
+          post(0,-H-4,2*i+1.6,.6,8-i,4-i,0x111733)
+          post(0,-H-4,2*i+1.48,.12,8-i,8-i,0xf6a344,0)
+        }
+      }
+    }
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
       const X=12*(Math.floor(x/12)+i)+6,Z=12*(Math.floor(z/12)+j)+6
-      if(hypot(X-x,Z-z)<2.6||hypot(X-x,Z-z)>24)continue
+      if(room&&(Math.abs(X)<room.w-1||Math.abs(Z)>room.h+8))continue
+      if(hidden(X,Z)||hypot(X-x,Z-z)<2.6||hypot(X-x,Z-z)>24)continue
       post(X,Z,0,.25,.84,.69,0x162339)
       post(X,Z,.25,1.35,.44,.32,0x30344a)
       post(X,Z,1.6,.18,.52,.61,0xd58843)
@@ -529,10 +759,10 @@ function arenaRenderer(canvas,config){
       }
     }
     for(const u of s.units){
-      const X=u.x,Z=u.z,r=u.boss?1.85:.83,b=.09*sin(8*t+u.id)
+      const X=u.x,Z=u.z,r=u.king?2.65:u.boss?1.85:.83,b=.09*sin(8*t+u.id)
       if(u.wind>0){
-        arc(X,Z,.045,3.1,0,2*PI,0xff4b39,.05)
-        arc(X,Z,.055,3.1*(1-u.wind),0,2*PI,0xff9f43,.075)
+        arc(X,Z,.045,u.king?5:3.1,0,2*PI,0xff4b39,.05)
+        arc(X,Z,.055,(u.king?5:3.1)*(1-u.wind),0,2*PI,0xff9f43,.075)
       }
       post(X,Z,.01,.012,.56*r,.56*r,0x132638,0)
       post(X,Z,.1,.7*r+b,.51*r,.29*r,u.hit?0xffd888:u.boss?0xd03435:0x37253f)
@@ -542,11 +772,17 @@ function arenaRenderer(canvas,config){
         rod(X+side*.29*r,y+.32*r,Z,X+side*.54*r,y+.77*r,Z-.1*r,.14*r,0,u.boss?0xffcd56:0xee5947)
         rod(X+side*.06*r,y+.17*r,Z+.43*r,X+side*.29*r,y+.24*r,Z+.33*r,.055*r,.073*r,0xff924b,0)
       }
-      if(u.boss)arc(X,Z,.08,1.15,0,u.hp/12*PI*2,0xffae49,.055)
+      if(u.boss)arc(X,Z,.08,1.15,0,u.hp/(u.maxHp||12)*PI*2,0xffae49,.055)
+    }
+    if(s.meteor){
+      const m=s.meteor
+      arc(m.x,m.z,.08,m.r,0,2*PI,0xff443f,.085)
+      arc(m.x,m.z,.1,m.r*m.t/1.25,0,2*PI,0xffbb54,.08)
+      post(m.x,m.z,m.t*7,.85,.21,.43,0xff563a,0)
     }
     for(const f of s.fx){
       if(f.kind==='bolt')rod(f.x,1,f.z,f.X,.8,f.Z,.025,.095,0x8affff,0)
-      else if(f.kind==='blast')arc(f.x,f.z,.15,3.1,0,PI*2,0xff4b28,.35*f.t)
+      else if(f.kind==='blast')arc(f.x,f.z,.15,f.r,0,PI*2,0xff4b28,.35*f.t)
       else for(let i=0;i<5;i++){
         const a=i*2.4,r=(.31-f.t)*4,X=f.x+cos(a)*r,Z=f.z+sin(a)*r
         rod(X,.4+r,Z,X+cos(a)*.3,.6+r,Z+sin(a)*.3,.32*f.t,0,i%2?0xff8741:0xffef9c,0)
@@ -578,16 +814,15 @@ function arenaRenderer(canvas,config){
       rod(...tip(A+.39,.33,.9),...tip(A+.39,2.15,1.3),.107*r,.025*r,0xdffff8,0)
       rod(...tip(A+.39,.64,.98),...tip(A+.39,.74,1),.21*r,.21*r,0xffb238,0)
     }
-    flush(x,z,yaw,k,w,h)
+    flush(x,z,yaw,k,w,h,top,room)
   }
   return {draw,renderer:gl?'webgl2':'canvas'}
 }
 function createGame(canvas,config){
-  const sim=(typeof module==='undefined'?createHorde:require('./horde.js').createHorde)(config.seed)
+  const sim=(typeof module==='undefined'?createHorde:require('./horde.js').createHorde)(config.seed,true)
   const view=arenaRenderer(canvas,config)
-  let yaw=0
-  return Object.assign(sim,{renderer:view.renderer,turnView(a){yaw=a},
-    draw(show=true){view.draw(sim.data,show,yaw);sim.hud?.(sim.data)}})
+  return Object.assign(sim,{renderer:view.renderer,turnView(a){sim.look(a)},
+    draw(show=true){view.draw(sim.data,show,sim.view());sim.hud?.(sim.data)}})
 }
 if(typeof module!=='undefined')module.exports={createGame}
 
@@ -632,17 +867,54 @@ small{font:bold 11px system-ui;letter-spacing:.22em;color:#ffda87}
 #hint{background:#061729b0;border-radius:20px;padding:9px 16px}
 @media(max-width:670px),(pointer:coarse){#hint{display:none}#intro{top:60%}#clock{font-size:18px}#life{font-size:12px}}
 @media(max-height:510px){#intro{top:61%;font-size:12px}#intro small{display:none}#intro strong{font-size:23px}#intro button{margin-top:4px;height:34px}#hint{display:none}#dialog{padding:0}#menu button{height:32px}}
+
+#switch{position:absolute;right:0;top:47px;width:auto!important;padding:0 14px!important;color:#fff3ca;border-color:#eaba61}
+#map{position:absolute;left:4%;top:82px;width:94px;height:94px;background:#091228b8;border:1px solid #fce9bc55;border-radius:12px}
+#clock{text-align:center;font:700 16px system-ui;white-space:pre-line;background:#0b183c99;border-radius:12px;padding:7px 15px}
+#intro{top:auto;bottom:6%;font-size:13px;text-shadow:0 1px 5px #010511,0 1px 6px black}
+#intro button{padding:0 16px;margin:9px 3px 0}
+#intro #legacy{color:#fff4cd;background:#09152ddd;border:1px solid #ffdf93}
+#route{text-align:center;position:absolute;top:23%;left:50%;transform:translateX(-50%);width:100%}
+#route button{margin:3px;color:#9bffdf;border-color:#58efcb;background:#08192df2}
+#boss{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;width:min(44%,320px);color:#ffdc95}
+#boss meter{height:10px}
+@media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#route{top:27%}#route button{font-size:12px;padding:0 9px}#boss{top:13%}}
+@media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#route{top:31%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
 </style>
 <div id="hud">
-<header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button aria-label="r">↻</button></div></header>
-<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 P 일시정지</div><button id="cut" aria-label="f">돌진</button></footer>
-<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>자동 비검과 돌진 베기로 90초 생존<br><button>전투 시작</button></div>
+<header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button id="switch" aria-label="시점 전환">탑뷰</button><button aria-label="r">↻</button></div></header>
+<canvas id="map" width="200" height="200"></canvas><div id="route"></div><div id="boss" hidden>월식의 군주<meter></meter></div>
+<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 Q E 회전　 V 시점</div><button id="cut" aria-label="f">돌진</button></footer>
+<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>성문을 열고 월식궁까지 돌파하세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
 <div id="dialog" hidden></div></div>`)
 const el=id=>document.getElementById(id)
 const tap=k=>{document.activeElement.blur();input(k,true);input(k,false)}
 el('menu').firstChild.onclick=()=>tap('p')
 el('menu').lastChild.onclick=()=>tap('r')
-el('intro').lastChild.onclick=()=>tap('Enter')
+el('campaign').onclick=()=>tap('Enter')
+el('legacy').onclick=()=>tap('b')
+el('switch').onclick=()=>{tap('v');game.draw()}
+const radar=el('map').getContext('2d')
+function mapHUD(s){
+  el('map').hidden=!s.room
+  if(!s.room)return
+  const {yaw}=game.view(),{w,h,doors,pillars}=s.room
+  const c=radar,k=90/Math.max(w,h)
+  c.clearRect(0,0,200,200)
+  c.save();c.translate(100,100);c.scale(k,k)
+  c.strokeStyle='#d6c9a0';c.lineWidth=.4;c.strokeRect(-w,-h,w*2,h*2)
+  c.fillStyle='#759ca3'
+  for(const [X,Z] of pillars)c.fillRect(X-1,Z-1,2,2)
+  for(const [X] of doors){c.fillStyle=s.open?'#46ffd1':'#ffc57f';c.fillRect(X-2,-h-.6,4,1.2)}
+  for(const u of s.units){
+    c.fillStyle=u.boss?'#ffd365':'#ff7a68'
+    const a=u.boss?1.2:.43
+    c.fillRect(u.x-a,u.z-a,2*a,2*a)
+  }
+  c.translate(s.x,s.z);c.rotate(yaw)
+  c.fillStyle='#87fff1';c.beginPath();c.moveTo(0,-2.7);c.lineTo(-1.5,1.3);c.lineTo(1.5,1.3);c.fill()
+  c.restore()
+}
 const cut=el('cut'),pad=el('pad')
 cut.onpointerdown=e=>{e.preventDefault();cut.setPointerCapture(e.pointerId);input('f',true)}
 cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=()=>input('f',false)
@@ -655,37 +927,56 @@ function steer(e){
 for(const node of [pad,surface]){
   node.onpointerdown=e=>{
     node.setPointerCapture(e.pointerId)
-    if(node===surface&&e.pointerType==='mouse'){drag=e.clientX;return}
+    if(node===surface&&(e.pointerType==='mouse'||e.clientX>innerWidth/2)){
+      drag={x:e.clientX,yaw:game.view().yaw,id:e.pointerId};return
+    }
     const r=pad.getBoundingClientRect()
     origin=node===pad?[r.left+r.width/2,r.top+r.height/2]:[e.clientX,e.clientY]
     pointer=e.pointerId;steer(e)
   }
   node.onpointermove=e=>{
-    if(drag!==null)game.turnView((e.clientX-drag)*2.4/innerWidth)
+    if(drag?.id===e.pointerId)game.turnView(drag.yaw+(e.clientX-drag.x)*5/innerWidth)
     else steer(e)
   }
   node.onlostpointercapture=node.onpointercancel=node.onpointerup=e=>{
     if(e.pointerId===pointer){game.move(0,0);pointer=null;el('nub').style.transform=''}
-    drag=null;game.turnView(0)
+    if(drag?.id===e.pointerId)drag=null
   }
 }
 addEventListener('blur',()=>{
-  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f'])input(k,false)
+  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','q','e'])input(k,false)
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
-let last=''
+let last='',routes=''
 game.hud=s=>{
   const left=Math.ceil(90-s.time),phase=s.phase
   el('stats').textContent='Lv.'+s.level+'　'+s.score+' 처치'
   el('hp').value=s.hp;el('xp').max=s.need;el('xp').value=s.xp
   el('clock').textContent='0'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+  mapHUD(s)
+  el('switch').textContent=game.view().top?'3인칭':'탑뷰'
+  el('switch').setAttribute('aria-pressed',String(game.view().top))
+  if(s.room)el('clock').textContent=s.room.round+' / 3　'+s.room.name+'\n'+(s.open?'성문 개방':'웨이브 '+s.wave+' / 2 · '+s.units.length+' 남음')
+  const king=s.units.find(u=>u.king)
+  el('boss').hidden=!king
+  if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
+  const status=s.open&&phase==='play'?s.stage:''
+  if(status!==routes){
+    routes=status;el('route').replaceChildren()
+    if(status!=='')s.room.doors.forEach(([,id],i)=>{
+      const b=document.createElement('button')
+      b.textContent=(i+1)+'　'+rooms[id].name+' · '+['','회복 +35','비검 +2','회복 +25'][id]
+      b.onclick=()=>game.travel(i);el('route').append(b)
+    })
+  }
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''
   if(phase===last)return
   last=phase
   el('intro').hidden=phase!=='ready'
+  el('hint').hidden=phase!=='play'
   const panel=el('dialog')
   panel.hidden=['ready','play'].includes(phase)
   if(panel.hidden)return

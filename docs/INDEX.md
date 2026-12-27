@@ -20,7 +20,7 @@
 
 | 대상 | 사용법과 확장 | 구현 근거 |
 | --- | --- | --- |
-| 전투 | [월하검무](games/moonfall.md) | [전투 재생](evidence/moonfall.json) · [돌진 화면](evidence/moonfall.jpg) |
+| 전투 | [월하검무](games/moonfall.md) | [전투 재생](evidence/moonfall.json) · [3인칭](evidence/moonfall-chase.jpg) · [탑뷰](evidence/moonfall-top.jpg) |
 | 자동차 | [Sunset Drive](games/sunset-drive.md) | [지형과 카메라](references/rendering.md) |
 | 비행기 | [Above the Clouds](games/above-the-clouds.md) | [구름과 시점](references/rendering.md) |
 | 까마귀 | [Crowflight](games/crowflight.md) | [동물 눈높이와 날갯짓](references/animals.md) |
@@ -39,7 +39,7 @@
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
 | 2026-12-27 | 안개 | [빛줄기와 지형 가림 검증](history/2026/12/2026-12-27-fog.md) · [측정값](evidence/fog.json) |
-| 2026-12-27 | 월하검무 | [자동 비검, 돌진, 군중과 전투 재생](history/2026/12/2026-12-27-moonfall.md) |
+| 2026-12-27 | 월하검무 | [원정 경로, 군중 전투와 시점 전환](history/2026/12/2026-12-27-moonfall.md) |
 | 2026-12-27 | 역광 | [야자수 잎과 까마귀 깃털의 빛 투과](history/2026/12/2026-12-27-transmission.md) |
 | 2026-12-26 | 그래픽 | [공통 설정, 강물, 공간 차폐와 햇빛 그림자](history/2026/12/2026-12-26-graphics.md) |
 | 2026-12-25 | 재질 개선 | [공통 셰이더와 Blender 모델](history/2026/12/2026-12-25-materials.md) |

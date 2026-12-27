@@ -1,5 +1,10 @@
 // Deterministic XZ combat. Rendering and input devices never consume the spawn RNG.
-function createHorde(seed){
+function createHorde(seed,campaign=false){
+  const maps=typeof module==='undefined'?{rooms,confine,detour}:require('./rooms.js')
+  const defaultMode=campaign
+  let yaw=0,top=false
+  function look(angle){yaw=angle}
+  function view(){return {yaw,top}}
   const {sin,cos,hypot,max,min,PI}=Math
   const keys=new Set()
   let s,random,spawnIn,shotIn,bossAt,serial,stick
@@ -8,14 +13,56 @@ function createHorde(seed){
     s.units.push({x,z,id:++serial,boss,hp:boss?12:1,speed:boss?1.9:1.3+random()*1.35+s.time*.009,
       wind:0,rest:0,hit:0})
   }
+  function wave(){
+    const room=s.room
+    s.wave++
+    const count=room.waves[s.wave-1]
+    if(s.stage===0&&s.wave===1){
+      spawn(2.6,false,0);spawn(2.6,false,-PI/2)
+      for(let i=2;i<count;i++)spawn(4.1+random()*10,false,i*2.4)
+    }else{
+      for(let i=0;i<count;i++){
+        // Spawn along the walls, with a safe radius around the entrance.
+        const a=random()*PI*2
+        spawn(0)
+        const u=s.units.at(-1)
+        u.x=(room.w-random()*3)*cos(a)
+        u.z=(room.h-random()*3)*sin(a)
+        if(hypot(u.x-s.x,u.z-s.z)<5){u.x*=-1;u.z*=-1}
+        maps.confine(room,u)
+      }
+    }
+    if(s.wave===room.waves.length){
+      spawn(0,true)
+      const boss=s.units.at(-1)
+      Object.assign(boss,{x:0,z:s.z<0?room.h-3:3-room.h,hp:[10,18,22,48][s.stage],king:s.stage===3})
+      boss.maxHp=boss.hp
+      if(boss.king)boss.speed=3.4
+    }
+  }
+  function enter(id){
+    s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
+    s.meteor=null
+    s.x=0;s.z=id?s.room.h-4:0;s.dx=0;s.dz=-1
+    s.dash=0;s.cd=0;s.immune=1;s.fx=[];s.units=[];shotIn=0
+    if(id===1)s.hp=min(100,s.hp+35)
+    if(id===2)s.count+=2
+    if(id===3)s.hp=min(100,s.hp+25)
+    wave()
+  }
+  function travel(index){
+    const door=s.room?.doors[index]
+    if(s.phase==='play'&&s.open&&door)enter(door[1])
+  }
   function reset(){
-    keys.clear()
+    keys.clear();yaw=0
     let value=seed
     random=()=>((value=Math.imul(value,1664525)+1013904223)>>>0)/4294967296
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
       level:1,need:16,xp:0,range:2.35,count:2,period:.47,cd:0,dash:0,immune:0,
       phase:'ready',units:[],fx:[],flash:0}
+    if(campaign)return enter(0)
     spawn(3,false,0)
     for(let i=0;i<94;i++)spawn(4.1+random()*10,false,i*2.4)
   }
@@ -29,13 +76,17 @@ function createHorde(seed){
   function key(k,on){
     if(k===' ')k='f'
     if(!on){keys.delete(k);return}
-    if(k==='r')return reset()
+    if(k==='v'){top=!top;return}
+    if(k==='r'){campaign=defaultMode;return reset()}
+    if(k==='b'&&s.phase==='ready'){campaign=false;reset();s.phase='play';return}
+    if(s.open&&['1','2'].includes(k))return travel(Number(k)-1)
     if(k==='p'||k==='Escape'){
       if(s.phase==='play')s.phase='pause'
       else if(s.phase==='pause')s.phase='play'
       return
     }
     if(s.phase==='upgrade')return choose(['1','2','3'].indexOf(k))
+    if(k==='q'||k==='e'){keys.add(k);return}
     if(!['w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
     if(s.phase==='ready')s.phase='play'
     keys.add(k)
@@ -54,48 +105,74 @@ function createHorde(seed){
     if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
     u.hp-=manual?5:1;u.hit=.13
     if(u.hp>0)return
+    if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
     if(manual)s.manual++
     else s.auto++
     s.fx.push({kind:'spark',x:u.x,z:u.z,t:.3})
   }
   function tick(dt){
-    if(s.phase!=='play')return
     if(dt>1/60){
       const steps=Math.ceil(dt*60)
       for(let i=0;i<steps;i++)tick(dt/steps)
       return
     }
     const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    if(s.phase==='play'||s.phase==='ready')yaw+=dt*2.5*(Number(keys.has('e'))-Number(keys.has('q')))
+    if(s.phase!=='play')return
     let x=stick[0]+down('ArrowRight','d')-down('ArrowLeft','a')
     let z=stick[1]+down('ArrowDown','s')-down('ArrowUp','w')
     const len=hypot(x,z)
-    s.time=min(90,s.time+dt)
+    s.time=campaign?s.time+dt:min(90,s.time+dt)
     for(const k of ['immune','flash','cd','request'])s[k]=max(0,(s[k]||0)-dt)
     for(const f of s.fx)f.t-=dt
     s.fx=s.fx.filter(f=>f.t>0)
-    if(!s.dash&&len>.05){s.dx=x/len;s.dz=z/len}
+    if(!s.dash&&len>.05){s.dx=(x*cos(yaw)-z*sin(yaw))/len;s.dz=(x*sin(yaw)+z*cos(yaw))/len}
     if(!s.cd&&(s.request||keys.has('f'))){
       s.cd=s.recharge||1.75;s.dash=.19;s.immune=max(s.immune,.38);s.slashes++
       s.fromX=s.x;s.fromZ=s.z;s.request=0
     }
     const step=s.dash?min(dt,s.dash)*28:len>.05?dt*5.4:0
     s.x+=s.dx*step;s.z+=s.dz*step
-    spawnIn-=dt
-    while(spawnIn<=0){
-      if(s.units.length<280)spawn(11+random()*3)
-      spawnIn+=1/(9+s.time*.19)
+    if(campaign){
+      maps.confine(s.room,s)
+      if(s.open){
+        s.dash=max(0,s.dash-dt)
+        const i=s.room.doors.findIndex(([X])=>Math.abs(X-s.x)<2.5&&s.z<1.6-s.room.h)
+        if(i>=0)travel(i)
+        return
+      }
+    }else{
+      spawnIn-=dt
+      while(spawnIn<=0){
+        if(s.units.length<280)spawn(11+random()*3)
+        spawnIn+=1/(9+s.time*.19)
+      }
+      if(s.time>=bossAt&&s.time<90){
+        spawn(8,true,Math.atan2(s.dz,s.dx))
+        bossAt+=18
+      }
     }
-    if(s.time>=bossAt&&s.time<90){
-      spawn(8,true,Math.atan2(s.dz,s.dx))
-      bossAt+=18
+    // The king marks the current position, giving time to move or dash.
+    if(s.meteor){
+      const mark=s.meteor
+      mark.t-=dt
+      if(mark.t<=0){
+        if(hypot(mark.x-s.x,mark.z-s.z)<mark.r)hurt(21)
+        s.fx.push({...mark,kind:'blast',t:.25})
+        s.meteor=null
+      }
     }
     // Separate neighbours locally. A cell is wider than a grunt.
     const grid=new Map(),targets=[]
     for(const u of s.units){
+      if(u.king&&s.time>=(u.cast||0)){
+        s.meteor={x:s.x,z:s.z,r:3.5,t:1.25}
+        u.cast=s.time+(u.hp<24?2.4:3.6)
+      }
       u.hit=max(0,u.hit-dt)
       let dx=s.x-u.x,dz=s.z-u.z,d=hypot(dx,dz)||.001
-      if(d>23&&!u.wind){
+      if(!campaign&&d>23&&!u.wind){
         const a=Math.atan2(s.dz,s.dx)+(random()-.5)*2.7
         u.x=s.x+13*cos(a);u.z=s.z+13*sin(a);continue
       }
@@ -103,20 +180,24 @@ function createHorde(seed){
         u.cut=s.slashes;strike(u,true)
       }
       if(u.hp<=0)continue
-      if(shotIn<=dt&&d<9){u.distance=d;targets.push(u)}
+      if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
       if(u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
-          if(d<3.1)hurt(28)
-          u.rest=1.4;s.fx.push({kind:'blast',x:u.x,z:u.z,t:.24})
+          if(d<(u.king?5:3.1))hurt(28)
+          u.rest=1.4;s.fx.push({kind:'blast',r:u.king?5:3.1,x:u.x,z:u.z,t:.24})
         }
         continue
       }
       u.rest-=dt
-      if(u.boss&&d<2.6&&u.rest<=0){u.wind=1;continue}
+      if(u.boss&&d<(u.king?4.6:2.6)&&u.rest<=0){u.wind=1;continue}
       if(!u.boss&&d<.74)hurt(9)
       const a=Math.floor(u.x),b=Math.floor(u.z)
       let vx=dx/d*u.speed,vz=dz/d*u.speed
+      if(campaign){
+        const side=maps.detour(s.room,u,dx,dz,d)
+        if(side){const old=vx;vx-=vz*side*1.6;vz+=old*side*1.6}
+      }
       for(let j=b-1;j<=b+1;j++)for(let i=a-1;i<=a+1;i++){
         const list=grid.get(i+j*65536)
         if(!list)continue
@@ -141,16 +222,22 @@ function createHorde(seed){
       shotIn=s.period
     }
     s.units=s.units.filter(u=>u.hp>0)
-    if(!s.hp)s.phase='lost'
-    else if(s.time>=90)s.phase='won'
+    if(campaign)for(const u of s.units)maps.confine(s.room,u)
+    if(!s.hp){s.phase='lost';return}
+    if(campaign&&!s.units.length){
+      if(s.wave<s.room.waves.length)wave()
+      else if(s.room.doors.length){s.open=true;s.dash=0;return}
+      else{s.phase='won';return}
+    }
+    if(!campaign&&s.time>=90)s.phase='won'
     else if(s.xp>=s.need){
       s.xp-=s.need;s.need+=14;s.level++;s.phase='upgrade'
     }
   }
   reset()
-  return {key,move,tick,choose,get data(){return s},state(){
+  return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
-    return {x,z,hp,score,manual,auto,slashes,level,time,phase,enemies:units.length}
+    return {x,z,hp,score,manual,auto,slashes,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}
 }
 if(typeof module!=='undefined')module.exports={createHorde}

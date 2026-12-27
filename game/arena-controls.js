@@ -27,17 +27,54 @@ small{font:bold 11px system-ui;letter-spacing:.22em;color:#ffda87}
 #hint{background:#061729b0;border-radius:20px;padding:9px 16px}
 @media(max-width:670px),(pointer:coarse){#hint{display:none}#intro{top:60%}#clock{font-size:18px}#life{font-size:12px}}
 @media(max-height:510px){#intro{top:61%;font-size:12px}#intro small{display:none}#intro strong{font-size:23px}#intro button{margin-top:4px;height:34px}#hint{display:none}#dialog{padding:0}#menu button{height:32px}}
+
+#switch{position:absolute;right:0;top:47px;width:auto!important;padding:0 14px!important;color:#fff3ca;border-color:#eaba61}
+#map{position:absolute;left:4%;top:82px;width:94px;height:94px;background:#091228b8;border:1px solid #fce9bc55;border-radius:12px}
+#clock{text-align:center;font:700 16px system-ui;white-space:pre-line;background:#0b183c99;border-radius:12px;padding:7px 15px}
+#intro{top:auto;bottom:6%;font-size:13px;text-shadow:0 1px 5px #010511,0 1px 6px black}
+#intro button{padding:0 16px;margin:9px 3px 0}
+#intro #legacy{color:#fff4cd;background:#09152ddd;border:1px solid #ffdf93}
+#route{text-align:center;position:absolute;top:23%;left:50%;transform:translateX(-50%);width:100%}
+#route button{margin:3px;color:#9bffdf;border-color:#58efcb;background:#08192df2}
+#boss{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;width:min(44%,320px);color:#ffdc95}
+#boss meter{height:10px}
+@media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#route{top:27%}#route button{font-size:12px;padding:0 9px}#boss{top:13%}}
+@media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#route{top:31%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
 </style>
 <div id="hud">
-<header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button aria-label="r">↻</button></div></header>
-<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 P 일시정지</div><button id="cut" aria-label="f">돌진</button></footer>
-<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>자동 비검과 돌진 베기로 90초 생존<br><button>전투 시작</button></div>
+<header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button id="switch" aria-label="시점 전환">탑뷰</button><button aria-label="r">↻</button></div></header>
+<canvas id="map" width="200" height="200"></canvas><div id="route"></div><div id="boss" hidden>월식의 군주<meter></meter></div>
+<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 Q E 회전　 V 시점</div><button id="cut" aria-label="f">돌진</button></footer>
+<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>성문을 열고 월식궁까지 돌파하세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
 <div id="dialog" hidden></div></div>`)
 const el=id=>document.getElementById(id)
 const tap=k=>{document.activeElement.blur();input(k,true);input(k,false)}
 el('menu').firstChild.onclick=()=>tap('p')
 el('menu').lastChild.onclick=()=>tap('r')
-el('intro').lastChild.onclick=()=>tap('Enter')
+el('campaign').onclick=()=>tap('Enter')
+el('legacy').onclick=()=>tap('b')
+el('switch').onclick=()=>{tap('v');game.draw()}
+const radar=el('map').getContext('2d')
+function mapHUD(s){
+  el('map').hidden=!s.room
+  if(!s.room)return
+  const {yaw}=game.view(),{w,h,doors,pillars}=s.room
+  const c=radar,k=90/Math.max(w,h)
+  c.clearRect(0,0,200,200)
+  c.save();c.translate(100,100);c.scale(k,k)
+  c.strokeStyle='#d6c9a0';c.lineWidth=.4;c.strokeRect(-w,-h,w*2,h*2)
+  c.fillStyle='#759ca3'
+  for(const [X,Z] of pillars)c.fillRect(X-1,Z-1,2,2)
+  for(const [X] of doors){c.fillStyle=s.open?'#46ffd1':'#ffc57f';c.fillRect(X-2,-h-.6,4,1.2)}
+  for(const u of s.units){
+    c.fillStyle=u.boss?'#ffd365':'#ff7a68'
+    const a=u.boss?1.2:.43
+    c.fillRect(u.x-a,u.z-a,2*a,2*a)
+  }
+  c.translate(s.x,s.z);c.rotate(yaw)
+  c.fillStyle='#87fff1';c.beginPath();c.moveTo(0,-2.7);c.lineTo(-1.5,1.3);c.lineTo(1.5,1.3);c.fill()
+  c.restore()
+}
 const cut=el('cut'),pad=el('pad')
 cut.onpointerdown=e=>{e.preventDefault();cut.setPointerCapture(e.pointerId);input('f',true)}
 cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=()=>input('f',false)
@@ -50,37 +87,56 @@ function steer(e){
 for(const node of [pad,surface]){
   node.onpointerdown=e=>{
     node.setPointerCapture(e.pointerId)
-    if(node===surface&&e.pointerType==='mouse'){drag=e.clientX;return}
+    if(node===surface&&(e.pointerType==='mouse'||e.clientX>innerWidth/2)){
+      drag={x:e.clientX,yaw:game.view().yaw,id:e.pointerId};return
+    }
     const r=pad.getBoundingClientRect()
     origin=node===pad?[r.left+r.width/2,r.top+r.height/2]:[e.clientX,e.clientY]
     pointer=e.pointerId;steer(e)
   }
   node.onpointermove=e=>{
-    if(drag!==null)game.turnView((e.clientX-drag)*2.4/innerWidth)
+    if(drag?.id===e.pointerId)game.turnView(drag.yaw+(e.clientX-drag.x)*5/innerWidth)
     else steer(e)
   }
   node.onlostpointercapture=node.onpointercancel=node.onpointerup=e=>{
     if(e.pointerId===pointer){game.move(0,0);pointer=null;el('nub').style.transform=''}
-    drag=null;game.turnView(0)
+    if(drag?.id===e.pointerId)drag=null
   }
 }
 addEventListener('blur',()=>{
-  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f'])input(k,false)
+  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','q','e'])input(k,false)
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
-let last=''
+let last='',routes=''
 game.hud=s=>{
   const left=Math.ceil(90-s.time),phase=s.phase
   el('stats').textContent='Lv.'+s.level+'　'+s.score+' 처치'
   el('hp').value=s.hp;el('xp').max=s.need;el('xp').value=s.xp
   el('clock').textContent='0'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
+  mapHUD(s)
+  el('switch').textContent=game.view().top?'3인칭':'탑뷰'
+  el('switch').setAttribute('aria-pressed',String(game.view().top))
+  if(s.room)el('clock').textContent=s.room.round+' / 3　'+s.room.name+'\n'+(s.open?'성문 개방':'웨이브 '+s.wave+' / 2 · '+s.units.length+' 남음')
+  const king=s.units.find(u=>u.king)
+  el('boss').hidden=!king
+  if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
+  const status=s.open&&phase==='play'?s.stage:''
+  if(status!==routes){
+    routes=status;el('route').replaceChildren()
+    if(status!=='')s.room.doors.forEach(([,id],i)=>{
+      const b=document.createElement('button')
+      b.textContent=(i+1)+'　'+rooms[id].name+' · '+['','회복 +35','비검 +2','회복 +25'][id]
+      b.onclick=()=>game.travel(i);el('route').append(b)
+    })
+  }
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''
   if(phase===last)return
   last=phase
   el('intro').hidden=phase!=='ready'
+  el('hint').hidden=phase!=='play'
   const panel=el('dialog')
   panel.hidden=['ready','play'].includes(phase)
   if(panel.hidden)return

@@ -12,7 +12,7 @@
 
 | 게임과 조작 안내 | HTML 파일 | 주요 조작 |
 | --- | --- | --- |
-| [월하검무](docs/games/moonfall.md) | [전투](examples/moonfall/index.html) | WASD 이동, Space 돌진, 1~3 강화 |
+| [월하검무](docs/games/moonfall.md) | [전투](examples/moonfall/index.html) | WASD 이동, Space 돌진, V 시점, Q/E 회전 |
 | [Crowflight](docs/games/crowflight.md) | [까마귀](examples/crowflight/index.html) | 방향키, F 날갯짓, V 시점 전환 |
 | [Sunset Drive](docs/games/sunset-drive.md) | [자동차](examples/sunset-drive/index.html) | ← → 조향, ↑ ↓ 가감속 |
 | [Above the Clouds](docs/games/above-the-clouds.md) | [비행기](examples/above-the-clouds/index.html) | 방향키, W S 속도 조절 |
@@ -21,9 +21,11 @@
 
 ## 월하검무
 
-자동 비검으로 가까운 적을 정리하고 돌진 베기로 포위를 뚫어 90초를 버틴다. [조작과 강화](docs/games/moonfall.md)
+원정에서 외성을 돌파하고 죽림과 성벽 다리 중 한 곳을 거쳐 월식궁 보스에 도전한다. 오른쪽 위 버튼이나 V로 언제든 3인칭과 탑뷰를 오갈 수 있다. 기존 90초 생존도 시작 화면에서 선택할 수 있다. [조작과 강화](docs/games/moonfall.md)
 
-![월하검무 돌진](docs/evidence/moonfall.jpg)
+| 3인칭 | 탑뷰 |
+| --- | --- |
+| ![월하검무 추적 시점](docs/evidence/moonfall-chase.jpg) | ![월하검무 수직 시점](docs/evidence/moonfall-top.jpg) |
 
 ## 그래픽 효과 비교
 
