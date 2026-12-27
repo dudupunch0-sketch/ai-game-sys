@@ -1,0 +1,447 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>초록불에 잠깐! · 횡단보도 촬영실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a23;color:#eff6fa;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header,nav,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header,footer{padding:10px max(12px,3vw)}header{background:#172633}strong{font-size:17px;margin-right:auto}strong i{color:#62e7ba;font-style:normal}
+button,select{border:1px solid #405363;background:#233748;color:inherit;border-radius:9px;font:inherit;font-weight:600;padding:9px 13px;cursor:pointer;touch-action:none}
+button:hover{border-color:#95c8d5}button.on,#play{color:#0b302e;background:#70e6bc;border-color:transparent}#rec{color:#ff9b95}#rec.on{background:#bf3b44;color:white}
+main{position:relative;flex:1;min-height:0;background:#172633}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#10202ee8;padding:5px;border-radius:14px;flex-wrap:nowrap;white-space:nowrap}
+nav button{border:none;background:transparent}footer{flex-direction:column;gap:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}.row{width:min(100%,1060px);justify-content:center}
+input{flex:1;min-width:30px;accent-color:#71e5ba}output{font-variant-numeric:tabular-nums;color:#adbfcc}small{color:#a4bdce}#pad{position:absolute;left:10px;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#pad button{background:#10202ec9}
+[hidden]{display:none!important}#note{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#182937;padding:12px;border-radius:10px}
+@media(max-width:680px),(max-height:520px){body{font-size:12px}strong{font-size:14px}button,select{padding:8px 9px}header,footer{padding:6px;gap:5px}nav{top:6px;gap:2px}.row{gap:4px}small{display:none}}
+@media(max-height:480px){header{position:absolute;right:0;z-index:1;background:transparent}strong,#sub{display:none}nav{left:6px;transform:none}footer{flex-direction:row;flex-wrap:nowrap}.row{width:auto;flex:1}#options{flex:1.4}}
+</style>
+<header><strong><i>●</i> 초록불에 잠깐!</strong><button id="sub" class="on">자막</button><button id="photo">사진 저장</button><button id="rec">● 녹화</button></header>
+<main><canvas></canvas>
+<nav><button id="story">▶ 교육 영상</button><button id="driver">운전석</button><button id="kid">아이</button><button id="orbit">3인칭</button><button id="free">자유</button></nav>
+<div id="pad" hidden><button data-key="q">하강</button><button data-key="w">↑</button><button data-key="e">상승</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
+<div id="note" hidden></div></main>
+<footer><div class="row"><button id="reset">↺</button><button id="play">재생</button><input aria-label="장면 시간" type="range" id="time" min="0" max="14" step=".01"><output></output>
+<select id="rate" aria-label="속도"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></div>
+<div class="row" id="options">
+<select id="target" aria-label="카메라 대상"><option value="kid">아이</option><option value="driver">버스 운전석</option><option value="signal">신호등</option></select>
+<button id="eye">1인칭</button><button id="near">거리 −</button><button id="far">거리 +</button><button id="arc">자동 회전</button><button id="pin">구도 고정</button>
+</div><small></small></footer>
+<script>
+// Metres, +Y up, yaw zero along +Z. Targets are sampled at scene time.
+function filmCamera(targets) {
+  const {sin,cos}=Math, clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
+  let mode,subject,yaw,pitch,radius,origin,lock,arc=false
+  function pose(time){
+    if(lock)return lock
+    const {eye,focus,heading=0}=targets[subject](time)
+    let a=yaw, p=pitch, pos=origin
+    if(mode==='eye'){pos=eye;a+=heading}
+    if(mode==='orbit'){
+      if(arc)a+=.56*sin(time*.48)
+      pos=[focus[0]-radius*sin(a)*cos(p),focus[1]-radius*sin(p),focus[2]-radius*cos(a)*cos(p)]
+    }
+    return {pos,yaw:a,pitch:p}
+  }
+  function set(kind,id,time){
+    const old=mode&&pose(time)
+    mode=kind;subject=id;lock=null;arc=false
+    if(kind==='free'&&old){
+      origin=old.pos.slice();yaw=old.yaw;pitch=old.pitch
+    }else if(kind==='orbit'){
+      yaw=-2.66;pitch=-.36;radius=5.4
+    }else{
+      yaw=0;pitch=targets[id](time).tilt||0
+    }
+  }
+  function move(forward,right,up){
+    if(lock||mode!=='free')return
+    origin[0]+=forward*sin(yaw)*cos(pitch)+right*cos(yaw)
+    origin[1]+=forward*sin(pitch)+up
+    origin[2]+=forward*cos(yaw)*cos(pitch)-right*sin(yaw)
+  }
+  function turn(x,y){
+    if(lock)return
+    yaw+=x;pitch=clamp(pitch+y,-1.56,1.56)
+  }
+  function zoom(d){
+    if(lock)return
+    if(mode==='orbit')radius=clamp(radius*Math.exp(d),.5,60)
+    if(mode==='free')move(-d*3,0,0)
+  }
+  function pin(time){
+    if(lock){lock=null;return}
+    const v=pose(time)
+    lock={...v,pos:v.pos.slice()}
+  }
+  function sweep(time){
+    if(lock||mode!=='orbit')return
+    yaw+=(arc?1:-1)*.56*sin(time*.48);arc=!arc
+  }
+  function place(v){origin=v.pos.slice();yaw=v.yaw;pitch=v.pitch}
+  return {pose,set,place,move,turn,zoom,pin,sweep,get state(){return {mode,subject,arc,locked:!!lock,radius}}}
+}
+
+// A small flat-shaded stage. All views draw the same solids, including the windscreen sill.
+function street(canvas){
+ const g=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})
+ if(!g)throw Error('WebGL 2를 지원하는 브라우저에서 열어 주세요.')
+ const program=g.createProgram()
+ function shader(type,src){
+   const s=g.createShader(type);g.shaderSource(s,'#version 300 es\n'+src);g.compileShader(s)
+   if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(s))
+   g.attachShader(program,s)
+ }
+ shader(g.VERTEX_SHADER,`
+ in vec3 point,paint;
+ uniform vec3 eye,front,right,up;
+ uniform vec2 scale;
+ out vec3 col,delta;
+ void main(){
+   vec3 v=point-eye;
+   float d=dot(v,front);
+   gl_Position=vec4(vec2(dot(v,right),dot(v,up))*scale,d*1.0005-.06,d);
+   col=paint;delta=v;
+ }`)
+ shader(g.FRAGMENT_SHADER,`
+ precision highp float;
+ in vec3 col,delta;
+ out vec4 pixel;
+ void main(){pixel=vec4(mix(col,vec3(.80,.91,.98),smoothstep(9.,56.,length(delta))),1.);}`)
+ g.linkProgram(program)
+ if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error(g.getProgramInfoLog(program))
+ g.useProgram(program);g.enable(g.DEPTH_TEST);g.clearColor(.65,.86,.98,1)
+ const {sin,cos,PI}=Math, data=new Float32Array(1200000)
+ let n=0
+ function face(c,l,a,b,d,e){
+   const r=(c>>16)*l/255,h=(c>>8&255)*l/255,k=(c&255)*l/255
+   for(const v of [a,b,d,a,d,e]){
+     data[n++]=v[0];data[n++]=v[1];data[n++]=v[2];data[n++]=r;data[n++]=h;data[n++]=k
+   }
+ }
+ function box(c,x,y,z,w,h,d){
+   const X=x+w/2,Y=y+h/2,Z=z+d/2
+   x-=w/2;y-=h/2;z-=d/2
+   const a=[x,y,z],b=[X,y,z],u=[X,Y,z],v=[x,Y,z],i=[x,y,Z],j=[X,y,Z],k=[X,Y,Z],m=[x,Y,Z]
+   face(c,.83,a,b,u,v);face(c,.96,i,j,k,m);face(c,.72,b,j,k,u);face(c,.91,a,i,m,v)
+   face(c,1.09,v,u,k,m);face(c,.57,a,b,j,i)
+ }
+ function oval(c,x,y,z,w,h=w,d=w,steps=10){
+   const point=(i,j)=>{
+     const a=i*2*PI/steps,b=j*PI/6
+     return [x+w*sin(a)*sin(b),y+h*cos(b),z+d*cos(a)*sin(b)]
+   }
+   for(let i=0;i<steps;i++)for(let j=0;j<6;j++)
+     face(c,.83+.21*cos((j+.5)*PI/6)+.09*cos((i+2)*2*PI/steps),
+          point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1))
+ }
+ const ink=0x233648,white=0xfff9e9,blue=0x179ecc,gold=0xffbe24,glass=0x355468
+ box(0x687887,-2,-.1,0,100,.2,120)
+ for(let i=-12;i<=12;i++){
+   box(white,-1.85,.01,i*4,.09,.012,2)
+   for(const x of [-5.24,1.55])box(gold,x,.012,i*4,.08,.01,4)
+ }
+ for(let x=-5;x<1.6;x+=.8)box(white,x,.018,1.65,.46,.02,3.2)
+ box(white,0,.02,-.4,3.3,.02,.26)
+ for(const s of [-1,1]){
+   const edge=s>0?1.72:-5.4
+   box(0xe7dac6,edge+s*9,0,0,18,.22,120)
+   box(0xffc649,edge+s*.39,.12,1.6,.44,.02,3.3)
+   for(let i=-20;i<=20;i++)box(0xbdc6bf,edge+s*.09,.06,i*2,.18,.13,1.97)
+   for(let i=-5;i<=5;i++){
+     const z=i*8+1,x=edge+s*8,h=7+(i*i+7)%5
+     box([0xffdbaf,0xf9eee1,0xc0dcdb,0xf2b698][(i+8)%4],x,h/2,z,6,h,7.9)
+     for(let j=1.6;j<h;j+=2.7){
+       for(let k=-1;k<=1;k++)box(0x698fa2,x-s*3,j,z+k*2.35,.08,1.55,1.6)
+       box(white,x-s*3,j-.8,z,.26,.12,7.8)
+     }
+     box(i%2?0xea795b:0x299d90,x-s*3.3,2.65,z,.92,.38,7.4)
+     if(i===0)continue
+     const a=edge+s*1.6,b=z+4
+     oval(0xbebdaa,a,.115,b,1.3,.01,1.45)
+     box(0x795442,a,1.5,b,.23,3,.24)
+     oval(0x509b70,a,3.2,b,1.45,1.75,1.5)
+     oval(0x8bc664,a-.38,4,b+.35,1.26,1.24,1.22)
+   }
+ }
+ const sx=-5.83,sz=2.4
+ box(ink,sx,1.45,sz,.11,2.9,.11)
+ box(ink,sx,2.45,sz,.36,1.54,.79)
+ for(const y of [2.1,2.81])box(ink,sx+.29,y+.29,sz,.38,.055,.68)
+ const fixed=n
+ function light(green){
+   for(const [y,c] of [[2.81,green?0x503b42:0xff4032],[2.1,green?0x14ff98:0x254c49]]){
+     const part=(a,b,w,h)=>box(c,sx+.2,y+a,sz+b,.04,h,w)
+     part(.18,0,.108,.105);part(.025,0,.105,.18)
+     for(let i=1;i<5;i++)for(const sign of [-1,1]){
+       part(-.05-i*.04,sign*i*(y<2.5?.033:.015),.064,.062)
+       part(.10-i*.03,sign*(.045+i*.029),.055,.055)
+     }
+   }
+ }
+ function bus(z,view){
+   box(0x465563,0,.036,z-4,2.69,.02,8.2)
+   box(blue,0,.91,z-4,2.46,1.34,8)
+   box(white,0,1.31,z-4,2.48,.23,8.01)
+   box(ink,0,1.58,z-4,2.47,.16,8.02)
+   box(ink,0,2.91,z-4,2.48,.37,8)
+   box(blue,0,3.15,z-4,2.5,.15,8.05)
+   box(white,0,3.31,z-4,1.72,.2,4)
+   box(glass,0,2.1,z-2,2.42,1.26,.1)
+   for(const s of [-1,1]){
+     box(ink,s*1.16,2.13,z-.085,.16,1.39,.18)
+     box(glass,s*1.19,2.18,z-5,.08,1.14,6)
+     for(let i=1;i<=5;i++)box(ink,s*1.2,2.15,z-i*1.31,.09,1.26,.09)
+     box(ink,s*1.39,2.66,z-.03,.51,.06,.07)
+     box(ink,s*1.55,2.39,z,.23,.52,.14)
+     box(0x83b9cf,s*1.55,2.39,z-.08,.19,.47,.025)
+     box(ink,s*.86,.77,z,.54,.3,.08)
+     box(0xfff2bd,s*.79,.77,z+.05,.34,.18,.04)
+     box(gold,s*1.045,.77,z+.05,.1,.18,.04)
+     for(const a of [1.6,6.5]){
+       oval(0x202c39,s*1.19,.455,z-a,.16,.455,.455,16)
+       oval(0x9aabb6,s*1.32,.455,z-a,.06,.26,.26,16)
+     }
+   }
+   for(let i=0;i<4;i++)box(ink,0,.72+i*.088,z,.97,.045,.055)
+   box(gold,0,.45,z,.48,.17,.07)
+   box(ink,0,1.59,z-.32,2.35,.26,.65)
+   box(0x445568,-.58,1.73,z-.51,.8,.07,.32)
+   if(Math.hypot(view[0]+.58,view[1]-2.12,view[2]-z+1.31)>.32){
+     oval(0x325887,-.58,1.75,z-1.38,.29,.35,.19)
+     oval(0xffc59e,-.58,2.11,z-1.34,.157,.199,.161)
+     oval(ink,-.58,2.248,z-1.34,.176,.095,.19)
+     for(const s of [-1,1]){
+       oval(ink,-.58+s*.066,2.117,z-1.19,.014,.023,.015)
+       oval(0x325887,-.58+s*.234,1.778,z-1.12,.078,.08,.3)
+       oval(0xffc59e,-.58+s*.234,1.762,z-.844,.071)
+     }
+   }
+   for(let i=0;i<48;i++){
+     const a=i*PI/24
+     oval(0x172637,-.58+.25*cos(a),1.651+.204*sin(a),z-.78+.1*sin(a),.036,.036,.036,6)
+   }
+   box(ink,-.58,1.66,z-.78,.47,.065,.05)
+   oval(0x405065,-.58,1.66,z-.8,.102,.075,.053)
+   for(let i=0;i<6;i++)box(i%2?0x51daca:gold,.15+i*.09,1.73,z-.58,.068,.038,.081)
+ }
+ function child(x,walk){
+   const skin=0xffc496,hair=0x482d2b
+   const start=n
+   oval(0x505b64,x,.146,.72,.29,.01,.25)
+   for(const s of [-1,1]){
+     const a=x+s*walk*.115
+     box(ink,a,.339,.72+s*.087,.13,.36,.123)
+     box(0xf55337,a-.026,.18,.72+s*.087,.19,.102,.139)
+     oval(gold,x-s*walk*.076,.64,.72+s*.186,.075,.193,.071)
+     oval(skin,x-s*walk*.09,.477,.72+s*.186,.061)
+   }
+   oval(gold,x,.645,.72,.168,.255,.19)
+   box(0xd64532,x+.159,.66,.72,.155,.31,.31)
+   box(0xff7351,x+.244,.613,.72,.052,.134,.231)
+   oval(hair,x,.988,.72,.196,.205,.212)
+   oval(skin,x-.062,.965,.72,.165,.167,.19)
+   for(const s of [-1,1]){
+     oval(hair,x-.21,.975,.72+s*.078,.017,.028,.018)
+     oval(0xfa9075,x-.177,.926,.72+s*.124,.018,.023,.027)
+   }
+   oval(gold,x,1.103,.72,.222,.144,.228)
+   oval(gold,x-.128,1.086,.72,.196,.025,.226)
+   const drop=.093*Math.max(0,Math.min(1,(1.82-x)*4,(x+5.53)*4))
+   for(let i=start+1;i<n;i+=6)data[i]-=drop
+ }
+ const buffer=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,buffer)
+ g.bufferData(g.ARRAY_BUFFER,data.byteLength,g.DYNAMIC_DRAW)
+ g.bufferSubData(g.ARRAY_BUFFER,0,data.subarray(0,fixed))
+ for(const [name,offset] of [['point',0],['paint',12]]){
+   const a=g.getAttribLocation(program,name);g.enableVertexAttribArray(a);g.vertexAttribPointer(a,3,g.FLOAT,false,24,offset)
+ }
+ const uniform=name=>g.getUniformLocation(program,name)
+ return ({pos,yaw:a,pitch:b},state,inside)=>{
+   n=fixed;light(state.green);bus(state.z,pos)
+   if(!inside)child(state.x,state.walk)
+   if(n>data.length)throw Error('장면 용량 초과')
+   g.bufferSubData(g.ARRAY_BUFFER,fixed*4,data.subarray(fixed,n))
+   g.viewport(0,0,canvas.width,canvas.height)
+   g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)
+   g.uniform3fv(uniform('eye'),pos)
+   g.uniform3f(uniform('front'),sin(a)*cos(b),sin(b),cos(a)*cos(b))
+   g.uniform3f(uniform('right'),cos(a),0,-sin(a))
+   g.uniform3f(uniform('up'),-sin(a)*sin(b),cos(b),-cos(a)*sin(b))
+   const f=Math.min(1.73,1.15*canvas.width/canvas.height)
+   g.uniform2f(uniform('scale'),f*canvas.height/canvas.width,f)
+   g.drawArrays(g.TRIANGLES,0,n/6)
+ }
+}
+
+const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const stage=document.createElement('canvas')
+function notice(msg){
+  $('note').hidden=false;$('note').textContent=msg
+  clearTimeout(notice.timer);notice.timer=setTimeout(()=>$('note').hidden=true,4200)
+}
+let render
+try{render=street(stage)}catch(e){$('note').hidden=false;$('note').textContent=e.message;throw e}
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
+function scene(t){
+  const step=clamp(t-6,0,7)
+  return {green:t>=2,z:-.61-3.8*Math.max(0,1-t/3.6)**2,x:2.32-1.21*step,
+          walk:Math.sin(step*Math.PI*2)*Math.min(1,step*4,(7-step)*4)}
+}
+const camera=filmCamera({
+  driver:t=>({eye:[-.58,2.12,scene(t).z-1.31],focus:[0,1.48,scene(t).z-1.7],heading:.74,tilt:-.2}),
+  kid:t=>({eye:[scene(t).x-.16,.98,.72],focus:[scene(t).x,.86,.72],heading:-Math.PI/2,tilt:.035}),
+  signal:()=>({eye:[-5.32,2.12,2.4],focus:[-5.83,2.1,2.4],heading:1.78,tilt:-.16})
+})
+let t=0,playing=false,auto=false,subtitles=true,recorder,shot='',dirty=true
+function select(mode,id){
+  camera.set(mode,id,t);$('target').value=id;dirty=true
+}
+function manual(mode,id=$('target').value){
+  const prev=auto&&mode==='free'?direct():null
+  auto=false;select(mode,id)
+  if(prev)camera.place(prev)
+  sync()
+}
+function direct(){
+  // Cuts use absolute time so reverse scrubbing reproduces the shot.
+  const next=t<2.6?'signal':t<5.9?'look':t<8.9?'cab':t<11?'wide':'walk'
+  if(next!==shot){
+    shot=next
+    if(next==='signal'||next==='look')select('eye','kid')
+    if(next==='cab')select('eye','driver')
+    if(next==='wide'||next==='walk')select('orbit','kid')
+    if(next==='wide'){camera.turn(-.42,-.13);camera.zoom(.22)}
+    if(next==='walk'){camera.turn(.33,.04);camera.zoom(-.17)}
+    sync()
+  }
+  const v=camera.pose(t)
+  if(next==='look')v.yaw-=.98*Math.sin(2*Math.PI*(t-2.6)/3.3)
+  if(next==='walk')v.pos[2]+=.15*(t-11)
+  return v
+}
+function sync(){
+  const {mode,subject,locked,arc}=camera.state
+  for(const id of ['story','driver','kid','orbit','free','eye','pin','arc'])$(id).classList.remove('on')
+  if(auto)$('story').classList.add('on')
+  else{
+    $(mode).classList.add('on')
+    if(mode==='eye'&&subject!=='signal')$(subject).classList.add('on')
+  }
+  $('options').hidden=auto
+  $('pad').hidden=auto||mode!=='free'||locked
+  for(const id of ['near','far','arc'])$(id).hidden=mode!=='orbit'||locked
+  $('pin').classList.toggle('on',locked);$('pin').textContent=locked?'고정 해제':'구도 고정'
+  $('arc').classList.toggle('on',arc)
+  $('play').textContent=playing?'정지':'재생'
+  document.querySelector('small').textContent=auto?'교육 영상 재생 중에도 원하는 시점으로 전환할 수 있어요.':locked?'카메라 위치와 방향이 고정됐어요. 장면을 재생해 보세요.':
+   '드래그로 둘러보기  ·  '+(mode==='free'?'WASD 이동  ·  Q/E 하강·상승  ·  Shift 가속':mode==='orbit'?'휠로 거리 조절  ·  자동 회전은 장면 시간에 맞춰 움직여요':'대상을 선택해 눈높이를 바꿔 보세요')+'  ·  Space 재생 / 정지'
+  dirty=true
+}
+function draw(){
+  const v=auto?direct():camera.pose(t),state=scene(t)
+  const {mode,subject}=camera.state
+  render(v,state,Math.hypot(v.pos[0]-state.x,v.pos[1]-.99,v.pos[2]-.72)<.24)
+  const w=canvas.width,h=canvas.height
+  ctx.drawImage(stage,0,0)
+  if(auto&&shot==='cab'){
+    // Same time, second projection. Do not advance the animation between renders.
+    const width=w*.36,height=h*.36,x=w-width-w*.025,y=h*.13
+    render({pos:[1.1,2.54,4.7],yaw:-2.94,pitch:-.31},state,false)
+    ctx.fillStyle='#f8f7ec';ctx.fillRect(x-3,y-3,width+6,height+6)
+    ctx.drawImage(stage,x,y,width,height)
+  }
+  if(subtitles){
+    const view=mode==='eye'?{kid:'아이 눈높이',driver:'버스 운전석',signal:'신호등'}[subject]:mode==='orbit'?'바깥에서 보기':'자유 카메라'
+    const line=t<2?'빨간불이에요. 인도에서 기다려요.':t<3.8?'초록불! 바로 뛰어도 될까요?':t<5.9?'잠깐! 좌우를 보고 차가 멈췄는지 확인해요.':t<8.9?(subject==='driver'&&mode==='eye'?'버스 앞에 있는 아이가 잘 안 보여요.':'버스 바로 앞은 운전자가 보기 어려울 수 있어요.'):t<11?'차가 멈춘 걸 확인하고 천천히 걸어요.':'건너는 동안에도 양쪽을 살펴요.'
+    const size=Math.min(w*.038,h*.048)
+    function label(msg,x,y,f,bg,fg){
+      ctx.font='bold '+f+'px system-ui,sans-serif'
+      const width=ctx.measureText(msg).width+f*1.5
+      ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(x-width/2,y-f*.93,width,f*1.86,f*.46);ctx.fill()
+      ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(msg,x,y,width-f)
+    }
+    label(line,w*.5,h-size*1.62,size,'#0c2034e8','#fff')
+    label(view,w*.5,h-size*3.45,size*.63,'#72e8bd','#102d32')
+  }
+  $('time').value=t;document.querySelector('output').textContent=t.toFixed(1)+' / 14초'
+  dirty=false
+}
+function resize(){
+  if(recorder?.state==='recording')return
+  const scale=Math.min(devicePixelRatio,1920/canvas.clientWidth,1440/canvas.clientHeight)
+  stage.width=canvas.width=Math.max(1,Math.round(canvas.clientWidth*scale))
+  stage.height=canvas.height=Math.max(1,Math.round(canvas.clientHeight*scale))
+  dirty=true
+}
+new ResizeObserver(resize).observe(canvas)
+$('story').onclick=()=>{auto=true;shot='';playing=true;t=0;sync()}
+for(const id of ['driver','kid'])$(id).onclick=()=>manual('eye',id)
+for(const id of ['eye','orbit','free'])$(id).onclick=()=>manual(id)
+$('target').onchange=()=>manual(camera.state.mode==='orbit'?'orbit':'eye')
+$('arc').onclick=()=>{camera.sweep(t);sync()}
+$('pin').onclick=()=>{camera.pin(t);sync()}
+$('near').onclick=()=>{camera.zoom(-.17);dirty=true}
+$('far').onclick=()=>{camera.zoom(.17);dirty=true}
+$('reset').onclick=()=>{t=0;playing=false;sync()}
+$('sub').onclick=()=>{$('sub').classList.toggle('on',subtitles=!subtitles);dirty=true}
+$('time').oninput=e=>{playing=false;t=+e.target.value;sync()}
+$('play').onclick=()=>{if(t>=14)t=0;playing=!playing;sync()}
+const keys=new Set()
+onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('play').click()}
+  else keys.add(e.key.toLowerCase())
+}
+onkeyup=e=>keys.delete(e.key.toLowerCase())
+onblur=()=>keys.clear()
+for(const b of document.querySelectorAll('[data-key]')){
+  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)}
+  b.onlostpointercapture=()=>keys.delete(b.dataset.key)
+}
+let drag
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
+canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+  if(auto||!drag)return
+  camera.turn((e.clientX-drag[0])*.006,(drag[1]-e.clientY)*.006)
+  drag=[e.clientX,e.clientY];dirty=true
+}
+canvas.onwheel=e=>{if(!auto){camera.zoom(clamp(e.deltaY*.001,-.3,.3));dirty=true}}
+function save(blob,name){
+  if(!blob)return notice('파일을 만들지 못했어요.')
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob)
+  a.download='crosswalk-'+Date.now()+'.'+name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+}
+$('photo').onclick=()=>{draw();canvas.toBlob(blob=>save(blob,'png'))}
+$('rec').onclick=()=>{
+  if(recorder?.state==='recording'){recorder.stop();return}
+  let stream
+  try{
+    stream=canvas.captureStream(30)
+    const chunks=[],mimeType=['video/mp4','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))
+    const r=recorder=new MediaRecorder(stream,mimeType?{mimeType}:{})
+    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+    r.onstop=()=>{
+      stream.getTracks().forEach(track=>track.stop())
+      if(chunks.length)save(new Blob(chunks,{type:r.mimeType}),r.mimeType.includes('mp4')?'mp4':'webm')
+      else notice('녹화된 프레임이 없어요.')
+      $('rec').textContent='● 녹화';$('rec').classList.remove('on');resize()
+    }
+    r.start();dirty=true;$('rec').textContent='■ 저장';$('rec').classList.add('on')
+  }catch{stream?.getTracks().forEach(track=>track.stop());notice('이 브라우저에서는 영상 녹화를 시작할 수 없어요.')}
+}
+let last=performance.now()
+function frame(now){
+  const dt=Math.min(.15,(now-last)/1000);last=now
+  if(playing){
+    t=Math.min(14,t+dt*Number($('rate').value));dirty=true
+    if(t>=14){playing=false;sync()}
+  }
+  if(keys.size&&!auto){
+    const speed=dt*(keys.has('shift')?9:3),axis=(a,b)=>speed*(Number(keys.has(a))-Number(keys.has(b)))
+    camera.move(axis('w','s'),axis('d','a'),axis('e','q'));dirty=true
+  }
+  if(dirty||recorder?.state==='recording')draw()
+  requestAnimationFrame(frame)
+}
+manual('orbit','kid');resize();requestAnimationFrame(frame)
+
+</script></html>

@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+[횡단보도 촬영실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crosswalk/) · [시점 전환과 녹화](docs/games/crosswalk.md)
+
 브라우저에서 바로 열기 · [월하검무](https://dudupunch0-sketch.github.io/ai-game-sys/examples/moonfall/) · [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/) · [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/) · [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)
 
 **PC**에서 아래 HTML 파일을 선택하고 GitHub의 **Download raw file**로 저장한 뒤 브라우저에서 연다. 게임 실행에는 개발 도구가 필요 없다.

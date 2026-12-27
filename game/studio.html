@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>초록불에 잠깐! · 횡단보도 촬영실</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a23;color:#eff6fa;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header,nav,footer,.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}header,footer{padding:10px max(12px,3vw)}header{background:#172633}strong{font-size:17px;margin-right:auto}strong i{color:#62e7ba;font-style:normal}
+button,select{border:1px solid #405363;background:#233748;color:inherit;border-radius:9px;font:inherit;font-weight:600;padding:9px 13px;cursor:pointer;touch-action:none}
+button:hover{border-color:#95c8d5}button.on,#play{color:#0b302e;background:#70e6bc;border-color:transparent}#rec{color:#ff9b95}#rec.on{background:#bf3b44;color:white}
+main{position:relative;flex:1;min-height:0;background:#172633}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+nav{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#10202ee8;padding:5px;border-radius:14px;flex-wrap:nowrap;white-space:nowrap}
+nav button{border:none;background:transparent}footer{flex-direction:column;gap:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}.row{width:min(100%,1060px);justify-content:center}
+input{flex:1;min-width:30px;accent-color:#71e5ba}output{font-variant-numeric:tabular-nums;color:#adbfcc}small{color:#a4bdce}#pad{position:absolute;left:10px;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#pad button{background:#10202ec9}
+[hidden]{display:none!important}#note{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#182937;padding:12px;border-radius:10px}
+@media(max-width:680px),(max-height:520px){body{font-size:12px}strong{font-size:14px}button,select{padding:8px 9px}header,footer{padding:6px;gap:5px}nav{top:6px;gap:2px}.row{gap:4px}small{display:none}}
+@media(max-height:480px){header{position:absolute;right:0;z-index:1;background:transparent}strong,#sub{display:none}nav{left:6px;transform:none}footer{flex-direction:row;flex-wrap:nowrap}.row{width:auto;flex:1}#options{flex:1.4}}
+</style>
+<header><strong><i>●</i> 초록불에 잠깐!</strong><button id="sub" class="on">자막</button><button id="photo">사진 저장</button><button id="rec">● 녹화</button></header>
+<main><canvas></canvas>
+<nav><button id="story">▶ 교육 영상</button><button id="driver">운전석</button><button id="kid">아이</button><button id="orbit">3인칭</button><button id="free">자유</button></nav>
+<div id="pad" hidden><button data-key="q">하강</button><button data-key="w">↑</button><button data-key="e">상승</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
+<div id="note" hidden></div></main>
+<footer><div class="row"><button id="reset">↺</button><button id="play">재생</button><input aria-label="장면 시간" type="range" id="time" min="0" max="14" step=".01"><output></output>
+<select id="rate" aria-label="속도"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></div>
+<div class="row" id="options">
+<select id="target" aria-label="카메라 대상"><option value="kid">아이</option><option value="driver">버스 운전석</option><option value="signal">신호등</option></select>
+<button id="eye">1인칭</button><button id="near">거리 −</button><button id="far">거리 +</button><button id="arc">자동 회전</button><button id="pin">구도 고정</button>
+</div><small></small></footer>
+<script>
+/* CAMERA */
+/* STREET */
+/* STUDIO */
+</script></html>
