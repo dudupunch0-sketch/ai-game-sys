@@ -269,8 +269,20 @@ function arenaRenderer(canvas,config){
       arc(m.x,m.z,.1,m.r*m.t/1.25,0,2*PI,0xffbb54,.08)
       post(m.x,m.z,m.t*7,.85,.21,.43,0xff563a,0)
     }
+    if(s.army)for(const u of s.army.slots){
+      if(!u||u.hp<=0)continue
+      const t=s.army.types[u.type],X=u.x,Z=u.z,H=u.type>=3?1.3:1
+      const c=u.guard>.52&&s.time>1?0xffffff:t.color
+      post(X,Z,.02,.04,.48,.48,0x163446)
+      post(X,Z,.08,.66*H,.4,.24,c)
+      post(X,Z,.66*H,.32,.24,.27,0x12354d)
+      post(X,Z,.66*H+.32,t.reach>3?.45:.22,.4,.06,c,0)
+      rod(X+.24,.4,Z,X+.48,1.34*H,Z,.066,.03,t.reach>3?0xffbb54:0xcafffa,0)
+      rod(X-.39,1.85*H,Z,X+.39,1.85*H,Z,.049,.049,0x102031,0)
+      rod(X-.39,1.85*H+.025,Z,X-.39+.78*u.hp/t.hp,1.85*H+.025,Z,.05,.05,u.hp<t.hp*.4?0xff7350:0x63ffd2,0)
+    }
     for(const f of s.fx){
-      if(f.kind==='bolt')rod(f.x,1,f.z,f.X,.8,f.Z,.025,.095,0x8affff,0)
+      if(f.kind==='bolt')rod(f.x,1,f.z,f.X,.8,f.Z,.025,.095,f.color||0x8affff,0)
       else if(f.kind==='blast')arc(f.x,f.z,.15,f.r,0,PI*2,0xff4b28,.35*f.t)
       else for(let i=0;i<5;i++){
         const a=i*2.4,r=(.31-f.t)*4,X=f.x+cos(a)*r,Z=f.z+sin(a)*r

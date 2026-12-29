@@ -48,11 +48,12 @@ function createHorde(seed,campaign=false){
     if(id===1)s.hp=min(100,s.hp+35)
     if(id===2)s.count+=2
     if(id===3)s.hp=min(100,s.hp+25)
+    s.army.deploy(s)
     wave()
   }
   function travel(index){
     const door=s.room?.doors[index]
-    if(s.phase!=='play'||!s.open||!door||s.trip)return
+    if(s.phase!=='play'||!s.open||!door||s.trip||s.army.camp)return
     s.trip={to:door[1],elapsed:0,duration:1.65}
     s.mapOpen=true
     keys.clear();stick=[0,0];s.request=0
@@ -65,7 +66,10 @@ function createHorde(seed,campaign=false){
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
       level:1,need:16,xp:0,range:2.35,count:2,period:.47,cd:0,dash:0,immune:0,
       phase:'ready',units:[],fx:[],flash:0}
-    if(campaign)return enter(0)
+    if(campaign){
+      s.army=(typeof module==='undefined'?createCompany:require('./company.js').createCompany)()
+      return enter(0)
+    }
     spawn(3,false,0)
     for(let i=0;i<94;i++)spawn(4.1+random()*10,false,i*2.4)
   }
@@ -79,10 +83,21 @@ function createHorde(seed,campaign=false){
   function key(k,on){
     if(k===' ')k='f'
     if(!on){keys.delete(k);return}
+    if(s.army?.camp){
+      if(k==='Escape'||k==='m'){
+        s.army.camp=false;s.mapOpen=!!s.open
+        if(!s.open)s.army.deploy(s)
+      }
+      return
+    }
     if(k==='v'){top=!top;return}
     if(k==='r'){campaign=defaultMode;return reset()}
     if(k==='b'&&s.phase==='ready'){campaign=false;reset();s.phase='play';return}
     if(s.trip)return
+    if(s.army&&k==='c'&&(s.phase==='ready'||(s.phase==='play'&&s.open))){
+      s.army.camp=true;s.mapOpen=false;keys.clear();stick=[0,0];return
+    }
+    if(s.army&&k==='g'&&s.phase==='play'&&!s.open){s.army.rally();return}
     if(s.open&&s.phase==='play'&&(k==='m'||k==='Escape')){
       s.mapOpen=!s.mapOpen
       return
@@ -101,6 +116,7 @@ function createHorde(seed,campaign=false){
     if(k==='f')s.request=.16
   }
   function move(x,z){
+    if(s.army?.camp)return
     stick=[x,z]
     if(s.phase==='ready'&&(x||z))s.phase='play'
   }
@@ -108,14 +124,17 @@ function createHorde(seed,campaign=false){
     if(s.immune>0)return
     s.hp=max(0,s.hp-n);s.immune=.68;s.flash=.16
   }
-  function strike(u,manual){
+  function strike(u,manual,ally){
     if(u.hp<=0)return
-    if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
-    u.hp-=manual?5:1;u.hit=.13
+    if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
+    else if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
+    u.hp-=ally?s.army.types[ally.type].power:manual?5:1;u.hit=.13
     if(u.hp>0)return
     if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
-    if(manual)s.manual++
+    if(s.army)s.army.gold+=u.boss?15:Number(s.score%3===0)
+    if(ally)s.army.kills++
+    else if(manual)s.manual++
     else s.auto++
     s.fx.push({kind:'spark',x:u.x,z:u.z,t:.3})
   }
@@ -138,7 +157,7 @@ function createHorde(seed,campaign=false){
       s.arrival=max(0,s.arrival-dt)
       return
     }
-    if(s.mapOpen)return
+    if(s.mapOpen||s.army?.camp)return
     if(s.phase==='play'||s.phase==='ready')yaw+=dt*2.5*(Number(keys.has('e'))-Number(keys.has('q')))
     if(s.phase!=='play')return
     let x=stick[0]+down('ArrowRight','d')-down('ArrowLeft','a')
@@ -179,6 +198,7 @@ function createHorde(seed,campaign=false){
       const mark=s.meteor
       mark.t-=dt
       if(mark.t<=0){
+        s.army.blast(mark.x,mark.z,mark.r)
         if(hypot(mark.x-s.x,mark.z-s.z)<mark.r)hurt(21)
         s.fx.push({...mark,kind:'blast',t:.25})
         s.meteor=null
@@ -205,6 +225,7 @@ function createHorde(seed,campaign=false){
       if(u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
+          s.army?.blast(u.x,u.z,u.king?5:3.1)
           if(d<(u.king?5:3.1))hurt(28)
           u.rest=1.4;s.fx.push({kind:'blast',r:u.king?5:3.1,x:u.x,z:u.z,t:.24})
         }
@@ -242,12 +263,13 @@ function createHorde(seed,campaign=false){
       for(const u of targets.slice(0,s.count))strike(u,false)
       shotIn=s.period
     }
+    if(campaign)s.army.fight(s,dt,maps.confine,strike)
     s.units=s.units.filter(u=>u.hp>0)
     if(campaign)for(const u of s.units)maps.confine(s.room,u)
     if(!s.hp){s.phase='lost';return}
     if(campaign&&!s.units.length){
       if(s.wave<s.room.waves.length)wave()
-      else if(s.room.doors.length){s.open=true;s.mapOpen=true;s.dash=0;keys.clear();stick=[0,0];return}
+      else if(s.room.doors.length){s.army.finish();s.open=true;s.mapOpen=false;s.dash=0;keys.clear();stick=[0,0];return}
       else{s.phase='won';return}
     }
     if(!campaign&&s.time>=90)s.phase='won'

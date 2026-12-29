@@ -108,11 +108,13 @@ addEventListener('blur',()=>{
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
+const drawCamp=mountCamp(game)
 const drawItinerary=mountItinerary(game)
 let last=''
 game.hud=s=>{
   const left=Math.ceil(90-s.time),phase=s.phase
   el('stats').textContent='Lv.'+s.level+'　'+s.score+' 처치'
+  if(s.army)el('stats').textContent+=' · '+s.army.slots.filter(u=>u?.hp>0).length+'명'
   el('hp').value=s.hp;el('xp').max=s.need;el('xp').value=s.xp
   el('clock').textContent='0'+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')
   mapHUD(s)
@@ -123,6 +125,7 @@ game.hud=s=>{
   el('boss').hidden=!king
   if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
   drawItinerary(s)
+  drawCamp(s)
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''
@@ -134,7 +137,7 @@ game.hud=s=>{
   panel.hidden=['ready','play'].includes(phase)
   if(panel.hidden)return
   const upgrade=phase==='upgrade',pause=phase==='pause'
-  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>비검 '+s.auto+'　·　돌진 '+s.manual+' 처치</p>'
+  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>비검 '+s.auto+'　·　돌진 '+s.manual+(s.army?'　·　부대 '+s.army.kills:'')+' 처치</p>'
   const choices=upgrade?['1　비검 한 자루 추가','2　돌진 범위 확대 · 재사용 단축','3　체력 35 회복 · 비검 가속']:[pause?'계속하기':'다시 도전']
   choices.forEach((text,i)=>{
     const b=document.createElement('button');b.textContent=text

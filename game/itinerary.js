@@ -32,13 +32,15 @@ function mountItinerary(game){
   <article aria-label="원정 지도">
   <svg class="terrain" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true"></svg>
   <h2>원정 지도</h2><p aria-live="polite"></p>
-  <button id="atlasClose">지도 접기</button></article>`
+  <button id="atlasCamp" style="position:absolute;left:3%;bottom:3%;height:34px">병영</button><button id="atlasClose">지도 접기</button></article>`
   const open=document.createElement('button')
   open.id='atlasOpen';open.textContent='원정 지도 열기';open.hidden=true
   document.body.append(root,open)
   const article=root.querySelector('article'),svg=root.querySelector('.terrain')
   const close=root.querySelector('#atlasClose'),message=root.querySelector('p')
   close.onclick=open.onclick=()=>{game.key('m',true);game.key('m',false);game.draw()}
+  const camp=root.querySelector('#atlasCamp')
+  camp.onclick=()=>{game.key('c',true);game.key('c',false);game.draw()}
   const points=[[400,470],[162,295],[638,295],[400,121]]
   const art=[
     '<path fill="#e15838" d="M18 26h9v43h-9zM63 26h9v43h-9zM10 37h70v5H10zM8 20h74v8H8z"/><path fill="#1a2435" stroke="#ffdb86" d="M1 12Q45 22 89 12L82 22H8Z"/><path fill="#ffd77d" d="M33 28h24v8H33zM29 44h5v10h-5zM56 44h5v10h-5z"/>',
@@ -85,7 +87,7 @@ function mountItinerary(game){
     if(!visible){previous='';return}
     const target=s.trip?.to,key=s.stage+'/'+target
     if(key!==previous){
-      previous=key;close.hidden=!!s.trip
+      previous=key;camp.hidden=!!s.trip;close.hidden=!!s.trip
       message.textContent=s.trip?rooms[target].name+' 이동 중':'빛나는 목적지를 선택하세요'
       let roads=''
       links.forEach(({from,to},i)=>{

@@ -12,7 +12,7 @@ def build(out, config):
     names = ('world.js','crow.js') if config['mode']=='crow' else ('mesh.js','world.js','atmosphere.js','scene.js')
     names = ('assets.js','materials.js','effects.js','lighting.js') + names
     if config['mode']=='arena':
-        names = ('materials.js','effects.js','rooms.js','itinerary.js','horde.js','arena.js')
+        names = ('materials.js','effects.js','rooms.js','company.js','camp.js','itinerary.js','horde.js','arena.js')
     scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in names)
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     controls = 'arena-controls.js' if config['mode']=='arena' else 'travel-controls.js'
@@ -125,13 +125,26 @@ def browser(data):
             if renderer=='webgl2' and page.evaluate("surface.getContext('webgl2').getError()"):
                 raise RuntimeError('arena WebGL error')
             page.evaluate('''()=>{
-              game.key('r',true);game.key('f',true)
+              game.key('r',true);game.key('Enter',true)
               for(let i=0;i<8000&&!game.data.open;i++){
-                if(game.data.phase==='upgrade')game.choose(game.data.hp<65?2:game.data.level%2)
+                if(game.data.phase==='upgrade')game.choose(0)
                 game.move(Math.cos(i/80),Math.sin(i/80));game.tick(1/60)
               }
               game.draw()
             }''')
+            if not page.locator('#camp').is_visible():
+                raise RuntimeError('missing rest camp')
+            page.screenshot(path='recover.jpg')
+            before = page.evaluate('game.data.army.gold')
+            if page.evaluate('game.data.army.losses.length') != 3:
+                raise RuntimeError('expected loss of the starting squad')
+            page.locator('[data-do=all]').tap(timeout=3000)
+            if not page.evaluate('''gold=>{
+              const a=game.data.army
+              return a.gold===gold-100 && a.losses.length===0 && a.count().join()==='2,1,0,0,0,0'
+            }''',before):
+                raise RuntimeError('incorrect replacement price or roster')
+            page.locator('#depart').tap(timeout=3000)
             if page.locator('#atlas .place:enabled').count()!=2:
                 raise RuntimeError('missing expedition fork')
             page.locator('#atlasClose').tap(timeout=3000)

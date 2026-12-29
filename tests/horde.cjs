@@ -80,6 +80,7 @@ for(const path of [0,1]){
       continue
     }
     if(s.open){
+      if(s.army.camp)run.key("m",true)
       assert.equal(s.units.length,0)
       if(s.stage===0)run.travel(path)
       else{
@@ -103,3 +104,54 @@ for(const path of [0,1]){
   assert.equal(run.state().phase,'won')
   console.log(JSON.stringify({path,...run.state()}))
 }
+
+// Equivalent recipes must cost exactly the same as manual purchases.
+const {createCompany}=require('../game/company.js')
+function emptyCamp(){
+  const a=createCompany()
+  a.slots=[];a.camp=true
+  return a
+}
+const instant=emptyCamp(),manual=emptyCamp()
+assert(instant.recruit(5))
+for(let i=0;i<4;i++)assert(manual.recruit(0))
+assert(manual.recruit(3,true)&&manual.recruit(3,true)&&manual.recruit(5,true))
+assert.equal(instant.gold,manual.gold)
+assert.deepEqual(instant.count(),manual.count())
+assert.equal(instant.gold,10)
+const a=createCompany()
+a.camp=true
+assert(a.recruit(3))
+assert.deepEqual(a.count(),[2,1,0,1,0,0])
+assert.deepEqual(a.quote(5,true).spent,[3,0,1])
+a.camp=false
+assert(!a.recruit(0))
+a.deploy({x:0,z:0})
+a.formation=1;a.stance=1
+for(const u of a.slots){u.guard=0;a.damage(u,200)}
+a.finish()
+a.gold=70
+assert.equal(a.plan().cost,160)
+assert(!a.restore('all'))
+assert.equal(a.gold,70)
+assert(a.restore('priority'))
+assert.equal(a.gold,10)
+assert.equal(a.slots[3].type,3)
+assert(!a.restore(3))
+a.gold=100
+assert(a.restore(1))
+assert(a.restore('all'))
+assert(!a.restore('all'))
+assert.equal(a.gold,0)
+assert.equal(a.formation,1)
+assert.equal(a.stance,1)
+assert.deepEqual(a.count(),a.before)
+const garrison=createHorde(71,true)
+garrison.key('c',true)
+const still=garrison.state()
+garrison.tick(10)
+assert.deepEqual(garrison.state(),still)
+garrison.key('Escape',true)
+garrison.key('Enter',true)
+garrison.key('g',true)
+assert(garrison.data.army.recall>0)
