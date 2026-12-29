@@ -12,7 +12,7 @@ def build(out, config):
     names = ('world.js','crow.js') if config['mode']=='crow' else ('mesh.js','world.js','atmosphere.js','scene.js')
     names = ('assets.js','materials.js','effects.js','lighting.js') + names
     if config['mode']=='arena':
-        names = ('materials.js','effects.js','rooms.js','company.js','camp.js','itinerary.js','horde.js','arena.js')
+        names = ('materials.js','effects.js','rooms.js','company.js','camp.js','itinerary.js','feedback.js','horde.js','arena.js')
     scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in names)
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     controls = 'arena-controls.js' if config['mode']=='arena' else 'travel-controls.js'

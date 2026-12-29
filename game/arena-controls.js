@@ -173,3 +173,30 @@ addEventListener('keydown',e=>{
   if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()
 })
 const advance=()=>true
+
+const hitOutput=impactOutput()
+let heard=null
+try{
+  const saved=JSON.parse(localStorage.getItem('moonfall.impact.v1')||'{}')
+  for(const name of Object.keys(CombatFeedback.presets)){
+    if(saved[name])game.profiles[name]=CombatFeedback.settings(name,saved[name])
+  }
+}catch{}
+const soundSwitch=document.createElement('button')
+soundSwitch.textContent='타격음 끔'
+let soundOn=false
+soundSwitch.onclick=()=>{
+  soundOn=!soundOn
+  hitOutput.enable(soundOn,false)
+  soundSwitch.textContent=soundOn?'타격음 켬':'타격음 끔'
+  soundSwitch.blur()
+}
+el('intro').append(soundSwitch)
+const baseHUD=game.hud
+game.hud=s=>{
+  baseHUD(s)
+  if(s.feedback.main!==heard){
+    heard=s.feedback.main
+    if(heard&&soundOn)hitOutput.play(heard.p,heard.total)
+  }
+}

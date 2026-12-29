@@ -10,6 +10,8 @@
 
 ## 작업별 진입점
 
+- [공통 타격 연출과 Impact Lab](docs/architecture/combat-feedback.md)
+
 - [검증 및 완료 판정](docs/rules/verification.md) · [문서 관리](docs/rules/documentation.md) · [빌더 구조](docs/architecture/builder.md)
 - [월하검무](docs/games/moonfall.md) · [Sunset Drive](docs/games/sunset-drive.md) · [Above the Clouds](docs/games/above-the-clouds.md) · [Crowflight](docs/games/crowflight.md) · [횡단보도 촬영실](docs/games/crosswalk.md)
 - [영상 검토](docs/references/video.md) · [레퍼런스 선정](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점](docs/references/animals.md)

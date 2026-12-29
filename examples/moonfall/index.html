@@ -646,8 +646,136 @@ function mountItinerary(game){
   }
 }
 
+// Seconds in the simulation, milliseconds in the editor. No gameplay RNG.
+const CombatFeedback=(()=>{
+  const preset=(stop,shake,push,count,speed,wave,flash,color,arcs)=>(
+    {stop,shake,push,count,speed,wave,flash,color,arcs})
+  const presets={
+    SwordSlash:preset(17,2,.7,8,6,0,0,'#67ffe4',0),
+    Reverse:preset(33,4,1,12,7,.7,0,'#70dfff',1),
+    HeavySmash:preset(67,8,1.7,20,8,2,0,'#ffae48',3),
+    CriticalStrike:preset(83,10,2,26,10,2.5,2,'#ff5367',5),
+    ElectricBurst:preset(67,6,1.5,22,9,2,1,'#b491ff',7),
+    BossFinisher:preset(100,12,2.4,36,10,3,2,'#ffda79',6)
+  }
+  const limits={stop:150,shake:16,push:3,count:48,speed:14,wave:4,flash:2,arcs:8}
+  function settings(name,custom={},quiet=false){
+    const p={...presets[name]}
+    for(const [k,max] of Object.entries(limits)){
+      const v=custom[k]
+      if(Number.isFinite(v)&&v>=0&&v<=max)p[k]=['flash','count','arcs'].includes(k)?Math.round(v):v
+    }
+    if(/^#[0-9a-f]{6}$/i.test(custom.color))p.color=custom.color
+    if(quiet)Object.assign(p,{flash:0,shake:0,arcs:0})
+    return p
+  }
+  function create(){
+    let hits=[],last,main
+    return {
+      get hits(){return hits},
+      get main(){return main},
+      contact(id,target,x,z,p,pose,finish=false){
+        const dx=target.x-x,dz=target.z-z,len=Math.hypot(dx,dz)||1
+        const first=id!==last
+        const h={x:target.x,z:target.z,dx:dx/len,dz:dz/len,age:0,p,pose,
+          victim:{...target,wind:0,hit:1},dead:target.hp<=0,first}
+        if(first){main=h;last=id;h.total=1}
+        else if(main){
+          main.total++
+          if(finish)main.p=p
+        }
+        hits.push(h)
+        if(hits.length>48)hits.shift()
+        return first
+      },
+      advance(dt){
+        for(const h of hits)h.age+=dt
+        hits=hits.filter(h=>h.age<.55)
+        if(main&&!hits.includes(main))main=null
+      }
+    }
+  }
+  function reaction(h){
+    const t=Math.max(0,h.age-h.p.stop/1000),u=Math.min(1,t/.29)
+    const d=h.p.push*(1-(1-u)**3)*(h.dead?1:.16*(1-u))
+    return {x:h.x+h.dx*d,z:h.z+h.dz*d,lift:4*u*(1-u)*h.p.push*.27,
+      size:1-Math.max(0,(u-.55)/.45),held:t===0}
+  }
+  function camera(h){
+    if(!h)return {x:0,z:0,frame:0}
+    const t=h.age,p=h.p,fall=Math.max(0,1-t/.17)**2
+    const k=p.shake*.017*fall*Math.min(1.35,1+(h.total-1)*.07)
+    return {x:k*Math.cos(t*103),z:k*Math.sin(t*134),frame:t*60<p.flash?1+Math.floor(t*60):0}
+  }
+  // Renderer supplies a tapered segment and a horizontal arc.
+  function draw(h,rod,arc){
+    const {age:t,p,x,z}=h,c=parseInt(p.color.slice(1),16)
+    const y=h.victim.boss?1.25:.8,fade=Math.max(0,1-t/.34)
+    const bonus=h.first?Math.min(1.5,1+(h.total-1)*.1):1
+    if(h.first&&p.wave&&t<.31){
+      const r=p.wave*bonus*(1-(1-t/.31)**3)
+      if(r>.01)arc(x,z,.14,r,0,Math.PI*2,c,.07*fade)
+    }
+    if(!fade)return
+    for(let i=0;i<(h.first?p.count:Math.min(6,p.count));i++){
+      const a=i*2.4+h.victim.id,dx=Math.cos(a),dz=Math.sin(a)
+      const d=.08+p.speed*t*(.37+(i*13%17)/22)
+      const Y=y+t*(i%7)-10*t*t
+      rod(x+dx*d,Y,z+dz*d,x+dx*(d+.08+.36*fade),Y+.08*fade,z+dz*(d+.08+.36*fade),
+        .064*fade,0,i%3?c:0xfff8dc,0)
+    }
+    if(!h.first||t>.15)return
+    for(let i=0;i<p.arcs;i++){
+      let prev=[x,y,z]
+      const a=i*2.4+.4
+      for(let j=1;j<=6;j++){
+        const b=a+.23*Math.sin(i*37+j*13+Math.floor(t*30)*4)
+        const q=[x+j*.34*Math.cos(b),y+j*(.16+.18*Math.sin(a))+.18*Math.cos(j*4+i),z+j*.34*Math.sin(b)]
+        const w=.057*(1-t/.15)*(7-j)/6
+        rod(...prev,...q,w,w*.77,c,0)
+        prev=q
+      }
+    }
+  }
+  return {create,presets,settings,limits,reaction,camera,draw}
+})()
+if(typeof module!=='undefined')module.exports=CombatFeedback
+
+// Optional, user-activated output. Short synthesized percussion, no external assets.
+function impactOutput(){
+  let audio,vibrate=false
+  return {
+    enable(sound,haptic){
+      vibrate=haptic
+      if(sound&&window.AudioContext){
+        audio??=new AudioContext()
+        audio.resume()
+      }else audio?.suspend()
+    },
+    play(p,total=1){
+      if(vibrate)navigator.vibrate?.(Math.max(12,p.stop))
+      if(audio?.state!=='running')return
+      const t=audio.currentTime
+      for(const [hz,end,volume,length] of [[230,46,.19,.11+p.stop/1000],[1450,260,.04,.045]]){
+        const osc=audio.createOscillator(),gain=audio.createGain()
+        osc.type='triangle'
+        osc.frequency.setValueAtTime(hz,t)
+        osc.frequency.exponentialRampToValueAtTime(end,t+length)
+        gain.gain.setValueAtTime(volume*Math.min(1.5,1+(total-1)*.1),t)
+        gain.gain.exponentialRampToValueAtTime(.0001,t+length)
+        osc.connect(gain).connect(audio.destination)
+        osc.start(t);osc.stop(t+length)
+      }
+    }
+  }
+}
+
 // Deterministic XZ combat. Rendering and input devices never consume the spawn RNG.
 function createHorde(seed,campaign=false){
+  const feedback=typeof module==='undefined'?CombatFeedback:require('./feedback.js')
+  const profiles={}
+  const quiet=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+  function profile(name){return feedback.settings(name,profiles[name],quiet)}
   const maps=typeof module==='undefined'?{rooms,confine,detour}:require('./rooms.js')
   const defaultMode=campaign
   let yaw=0,top=false
@@ -689,7 +817,7 @@ function createHorde(seed,campaign=false){
     }
   }
   function enter(id){
-    s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
+    s.feedback=feedback.create();s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
     s.meteor=null
     s.x=0;s.z=id?s.room.h-4:0;s.dx=0;s.dz=-1
     s.dash=0;s.cd=0;s.immune=1;s.fx=[];s.units=[];shotIn=0
@@ -713,7 +841,7 @@ function createHorde(seed,campaign=false){
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
       level:1,need:16,xp:0,range:2.35,count:0,period:.47,swings:0,blade:0,swing:null,queued:false,combo:0,chain:0,speed:1,cd:0,dash:0,immune:0,
-      phase:'ready',units:[],fx:[],flash:0}
+      feedback:feedback.create(),phase:'ready',units:[],fx:[],flash:0}
     if(campaign){
       s.army=(typeof module==='undefined'?createCompany:require('./company.js').createCompany)()
       return enter(0)
@@ -804,6 +932,13 @@ function createHorde(seed,campaign=false){
     else if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
     else if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
     u.hp-=ally?s.army.types[ally.type].power:blade?(s.combo===2?5:2):manual?5:1;u.hit=.13
+    if(blade||manual){
+      const finish=u.boss&&u.hp<=0
+      const name=finish?'BossFinisher':manual?'ElectricBurst':u.boss&&s.combo===2?'CriticalStrike':
+        ['SwordSlash','Reverse','HeavySmash'][s.combo]
+      const id=blade?'s'+s.swings:'d'+s.slashes
+      s.feedback.contact(id,u,s.x,s.z,profile(name),blade?{...s.swing,id:s.swings}:null,finish)
+    }
     if(u.hp>0)return
     if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
@@ -821,6 +956,7 @@ function createHorde(seed,campaign=false){
       return
     }
     const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    if(s.phase!=='pause')s.feedback.advance(dt)
     if(s.trip){
       s.trip.elapsed+=dt
       if(s.trip.elapsed>=s.trip.duration){
@@ -968,7 +1104,7 @@ function createHorde(seed,campaign=false){
     }
   }
   reset()
-  return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
+  return {profiles,key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
     return {x,z,hp,score,manual,auto,slashes,swings:s.swings,blade:s.blade,allies:s.army?.kills||0,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}
@@ -977,6 +1113,8 @@ if(typeof module!=='undefined')module.exports={createHorde}
 
 // Each instance is a tapered solid along A→B. One mesh and one dynamic upload per frame.
 function arenaRenderer(canvas,config){
+  const feedback=typeof module==='undefined'?CombatFeedback:require('./feedback.js')
+  let frame=0
   let gl
   try{gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})}catch{}
   const {sin,cos,PI,hypot}=Math
@@ -985,6 +1123,8 @@ function arenaRenderer(canvas,config){
   const height=z=>bridge?Math.max(0,2.4-.16*Math.abs(z)):0
   function rod(x,y,z,X,Y,Z,r,R,c,lit=1){
     if(n>=buf.length)return
+    if(frame&&lit>0)c=frame===1?0x101122:0xe5444f
+    if(frame&&lit===-1)c=frame===1?0xb2cacc:0x142238
     if(bridge&&lit!==-2){y+=height(z)-base;Y+=height(Z)-base}
     buf[n++]=x;buf[n++]=y;buf[n++]=z;buf[n++]=r
     buf[n++]=X;buf[n++]=Y;buf[n++]=Z;buf[n++]=R
@@ -1132,6 +1272,8 @@ function arenaRenderer(canvas,config){
   function draw(s,show,{yaw,top}){
     n=0
     const {x,z,time:t}=s,w=canvas.width,h=canvas.height,k=top?Math.min(w/23,h/23):Math.min(w/13.5,h/14)
+    const event=s.feedback?.main, kick=feedback.camera(event)
+    frame=s.meteor||s.units.some(u=>u.wind>0)?0:kick.frame
     const room=s.room
     bridge=s.stage===2;base=height(z)
     // Suppress tall props between the chase camera and the hero.
@@ -1224,8 +1366,18 @@ function arenaRenderer(canvas,config){
         post(X+cos(A),Z+sin(A),0,.18+.3*sin(a)**2,.15,.03,0xab4845)
       }
     }
-    for(const u of s.units){
-      const X=u.x,Z=u.z,r=u.king?2.65:u.boss?1.85:.83,b=.09*sin(8*t+u.id)
+    const hits=s.feedback?.hits||[]
+    const reactions=new Map()
+    for(const hit of hits)reactions.set(hit.victim.id,hit)
+    const bodies=s.units.concat(hits.filter(h=>h.dead).map(h=>h.victim))
+    for(const u of bodies){
+      const hit=reactions.get(u.id)
+      const recoil=hit&&feedback.reaction(hit)
+      if(hit?.dead&&recoil.size<.01)continue
+      const move=recoil&&!u.wind
+      const X=move?u.x+(recoil.x-hit.x):u.x,Z=move?u.z+(recoil.z-hit.z):u.z
+      const r=(u.king?2.65:u.boss?1.85:.83)*(hit?.dead?recoil.size:1)
+      const b=.09*sin(8*t+u.id)+(hit?.dead?recoil.lift:0)
       if(u.wind>0){
         arc(X,Z,.045,u.king?5:3.1,0,2*PI,0xff4b39,.05)
         arc(X,Z,.055,(u.king?5:3.1)*(1-u.wind),0,2*PI,0xff9f43,.075)
@@ -1238,7 +1390,7 @@ function arenaRenderer(canvas,config){
         rod(X+side*.29*r,y+.32*r,Z,X+side*.54*r,y+.77*r,Z-.1*r,.14*r,0,u.boss?0xffcd56:0xee5947)
         rod(X+side*.06*r,y+.17*r,Z+.43*r,X+side*.29*r,y+.24*r,Z+.33*r,.055*r,.073*r,0xff924b,0)
       }
-      if(u.boss)arc(X,Z,.08,1.15,0,u.hp/(u.maxHp||12)*PI*2,0xffae49,.055)
+      if(u.boss&&!hit?.dead)arc(X,Z,.08,1.15,0,u.hp/(u.maxHp||12)*PI*2,0xffae49,.055)
     }
     if(s.meteor){
       const m=s.meteor
@@ -1267,6 +1419,7 @@ function arenaRenderer(canvas,config){
         rod(X,.4+r,Z,X+cos(a)*.3,.6+r,Z+sin(a)*.3,.32*f.t,0,i%2?0xff8741:0xffef9c,0)
       }
     }
+    for(const hit of hits)feedback.draw(hit,rod,arc)
     const A=Math.atan2(s.dz,s.dx)
     if(s.dash){
       rod(s.fromX,.2,s.fromZ,x,.2,z,.02,.46,0xff9f21,0)
@@ -1290,7 +1443,16 @@ function arenaRenderer(canvas,config){
       body(1.73,.46,.82,.07,0xffffdf,0)
       body(2.19,.13,.11,.08,red,0)
       const tip=(a,d,y)=>[x+cos(a)*d*r,y*r,z+sin(a)*d*r]
-      const blade=s.swing
+      let blade=s.swing
+      if(event?.pose&&!s.dash&&event.pose.id===s.swings){
+        const delay=event.p.stop/1000
+        const mix=Math.min(1,Math.max(0,(event.age-delay)/.09))
+        if(mix<1){
+          const p=event.pose
+          blade={...p,progress:p.progress+((s.swing?.progress??1)-p.progress)*mix,
+            age:p.age+((s.swing?.age??p.duration)-p.age)*mix}
+        }
+      }
       let angle=A+.39,length=2.15*r,high=1.3
       if(blade){
         const {sign,progress,half,reach}=blade
@@ -1312,7 +1474,7 @@ function arenaRenderer(canvas,config){
       rod(...hand,x+length*cos(angle),high,z+length*sin(angle),.115*r,.025*r,0xdffff8,0)
       rod(...hand,...tip(angle,.79,1),.2*r,.2*r,0xffb238,0)
     }
-    flush(x,z,yaw,k,w,h,top,room)
+    flush(x+kick.x+(config.offset||0),z+kick.z,yaw,k*(config.zoom||1),w,h,top,room)
   }
   return {draw,renderer:gl?'webgl2':'canvas'}
 }
@@ -1511,6 +1673,33 @@ addEventListener('keydown',e=>{
   if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault()
 })
 const advance=()=>true
+
+const hitOutput=impactOutput()
+let heard=null
+try{
+  const saved=JSON.parse(localStorage.getItem('moonfall.impact.v1')||'{}')
+  for(const name of Object.keys(CombatFeedback.presets)){
+    if(saved[name])game.profiles[name]=CombatFeedback.settings(name,saved[name])
+  }
+}catch{}
+const soundSwitch=document.createElement('button')
+soundSwitch.textContent='타격음 끔'
+let soundOn=false
+soundSwitch.onclick=()=>{
+  soundOn=!soundOn
+  hitOutput.enable(soundOn,false)
+  soundSwitch.textContent=soundOn?'타격음 켬':'타격음 끔'
+  soundSwitch.blur()
+}
+el('intro').append(soundSwitch)
+const baseHUD=game.hud
+game.hud=s=>{
+  baseHUD(s)
+  if(s.feedback.main!==heard){
+    heard=s.feedback.main
+    if(heard&&soundOn)hitOutput.play(heard.p,heard.total)
+  }
+}
 let previous=performance.now()
 function frame(t){
   if(!advance(t)){previous=t;requestAnimationFrame(frame);return}

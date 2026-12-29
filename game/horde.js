@@ -1,5 +1,9 @@
 // Deterministic XZ combat. Rendering and input devices never consume the spawn RNG.
 function createHorde(seed,campaign=false){
+  const feedback=typeof module==='undefined'?CombatFeedback:require('./feedback.js')
+  const profiles={}
+  const quiet=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches
+  function profile(name){return feedback.settings(name,profiles[name],quiet)}
   const maps=typeof module==='undefined'?{rooms,confine,detour}:require('./rooms.js')
   const defaultMode=campaign
   let yaw=0,top=false
@@ -41,7 +45,7 @@ function createHorde(seed,campaign=false){
     }
   }
   function enter(id){
-    s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
+    s.feedback=feedback.create();s.stage=id;s.room=maps.rooms[id];s.wave=0;s.open=false
     s.meteor=null
     s.x=0;s.z=id?s.room.h-4:0;s.dx=0;s.dz=-1
     s.dash=0;s.cd=0;s.immune=1;s.fx=[];s.units=[];shotIn=0
@@ -65,7 +69,7 @@ function createHorde(seed,campaign=false){
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
       level:1,need:16,xp:0,range:2.35,count:0,period:.47,swings:0,blade:0,swing:null,queued:false,combo:0,chain:0,speed:1,cd:0,dash:0,immune:0,
-      phase:'ready',units:[],fx:[],flash:0}
+      feedback:feedback.create(),phase:'ready',units:[],fx:[],flash:0}
     if(campaign){
       s.army=(typeof module==='undefined'?createCompany:require('./company.js').createCompany)()
       return enter(0)
@@ -156,6 +160,13 @@ function createHorde(seed,campaign=false){
     else if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
     else if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
     u.hp-=ally?s.army.types[ally.type].power:blade?(s.combo===2?5:2):manual?5:1;u.hit=.13
+    if(blade||manual){
+      const finish=u.boss&&u.hp<=0
+      const name=finish?'BossFinisher':manual?'ElectricBurst':u.boss&&s.combo===2?'CriticalStrike':
+        ['SwordSlash','Reverse','HeavySmash'][s.combo]
+      const id=blade?'s'+s.swings:'d'+s.slashes
+      s.feedback.contact(id,u,s.x,s.z,profile(name),blade?{...s.swing,id:s.swings}:null,finish)
+    }
     if(u.hp>0)return
     if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
@@ -173,6 +184,7 @@ function createHorde(seed,campaign=false){
       return
     }
     const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    if(s.phase!=='pause')s.feedback.advance(dt)
     if(s.trip){
       s.trip.elapsed+=dt
       if(s.trip.elapsed>=s.trip.duration){
@@ -320,7 +332,7 @@ function createHorde(seed,campaign=false){
     }
   }
   reset()
-  return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
+  return {profiles,key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
     return {x,z,hp,score,manual,auto,slashes,swings:s.swings,blade:s.blade,allies:s.army?.kills||0,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}

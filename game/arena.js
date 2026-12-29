@@ -1,5 +1,7 @@
 // Each instance is a tapered solid along A→B. One mesh and one dynamic upload per frame.
 function arenaRenderer(canvas,config){
+  const feedback=typeof module==='undefined'?CombatFeedback:require('./feedback.js')
+  let frame=0
   let gl
   try{gl=canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})}catch{}
   const {sin,cos,PI,hypot}=Math
@@ -8,6 +10,8 @@ function arenaRenderer(canvas,config){
   const height=z=>bridge?Math.max(0,2.4-.16*Math.abs(z)):0
   function rod(x,y,z,X,Y,Z,r,R,c,lit=1){
     if(n>=buf.length)return
+    if(frame&&lit>0)c=frame===1?0x101122:0xe5444f
+    if(frame&&lit===-1)c=frame===1?0xb2cacc:0x142238
     if(bridge&&lit!==-2){y+=height(z)-base;Y+=height(Z)-base}
     buf[n++]=x;buf[n++]=y;buf[n++]=z;buf[n++]=r
     buf[n++]=X;buf[n++]=Y;buf[n++]=Z;buf[n++]=R
@@ -155,6 +159,8 @@ function arenaRenderer(canvas,config){
   function draw(s,show,{yaw,top}){
     n=0
     const {x,z,time:t}=s,w=canvas.width,h=canvas.height,k=top?Math.min(w/23,h/23):Math.min(w/13.5,h/14)
+    const event=s.feedback?.main, kick=feedback.camera(event)
+    frame=s.meteor||s.units.some(u=>u.wind>0)?0:kick.frame
     const room=s.room
     bridge=s.stage===2;base=height(z)
     // Suppress tall props between the chase camera and the hero.
@@ -247,8 +253,18 @@ function arenaRenderer(canvas,config){
         post(X+cos(A),Z+sin(A),0,.18+.3*sin(a)**2,.15,.03,0xab4845)
       }
     }
-    for(const u of s.units){
-      const X=u.x,Z=u.z,r=u.king?2.65:u.boss?1.85:.83,b=.09*sin(8*t+u.id)
+    const hits=s.feedback?.hits||[]
+    const reactions=new Map()
+    for(const hit of hits)reactions.set(hit.victim.id,hit)
+    const bodies=s.units.concat(hits.filter(h=>h.dead).map(h=>h.victim))
+    for(const u of bodies){
+      const hit=reactions.get(u.id)
+      const recoil=hit&&feedback.reaction(hit)
+      if(hit?.dead&&recoil.size<.01)continue
+      const move=recoil&&!u.wind
+      const X=move?u.x+(recoil.x-hit.x):u.x,Z=move?u.z+(recoil.z-hit.z):u.z
+      const r=(u.king?2.65:u.boss?1.85:.83)*(hit?.dead?recoil.size:1)
+      const b=.09*sin(8*t+u.id)+(hit?.dead?recoil.lift:0)
       if(u.wind>0){
         arc(X,Z,.045,u.king?5:3.1,0,2*PI,0xff4b39,.05)
         arc(X,Z,.055,(u.king?5:3.1)*(1-u.wind),0,2*PI,0xff9f43,.075)
@@ -261,7 +277,7 @@ function arenaRenderer(canvas,config){
         rod(X+side*.29*r,y+.32*r,Z,X+side*.54*r,y+.77*r,Z-.1*r,.14*r,0,u.boss?0xffcd56:0xee5947)
         rod(X+side*.06*r,y+.17*r,Z+.43*r,X+side*.29*r,y+.24*r,Z+.33*r,.055*r,.073*r,0xff924b,0)
       }
-      if(u.boss)arc(X,Z,.08,1.15,0,u.hp/(u.maxHp||12)*PI*2,0xffae49,.055)
+      if(u.boss&&!hit?.dead)arc(X,Z,.08,1.15,0,u.hp/(u.maxHp||12)*PI*2,0xffae49,.055)
     }
     if(s.meteor){
       const m=s.meteor
@@ -290,6 +306,7 @@ function arenaRenderer(canvas,config){
         rod(X,.4+r,Z,X+cos(a)*.3,.6+r,Z+sin(a)*.3,.32*f.t,0,i%2?0xff8741:0xffef9c,0)
       }
     }
+    for(const hit of hits)feedback.draw(hit,rod,arc)
     const A=Math.atan2(s.dz,s.dx)
     if(s.dash){
       rod(s.fromX,.2,s.fromZ,x,.2,z,.02,.46,0xff9f21,0)
@@ -313,7 +330,16 @@ function arenaRenderer(canvas,config){
       body(1.73,.46,.82,.07,0xffffdf,0)
       body(2.19,.13,.11,.08,red,0)
       const tip=(a,d,y)=>[x+cos(a)*d*r,y*r,z+sin(a)*d*r]
-      const blade=s.swing
+      let blade=s.swing
+      if(event?.pose&&!s.dash&&event.pose.id===s.swings){
+        const delay=event.p.stop/1000
+        const mix=Math.min(1,Math.max(0,(event.age-delay)/.09))
+        if(mix<1){
+          const p=event.pose
+          blade={...p,progress:p.progress+((s.swing?.progress??1)-p.progress)*mix,
+            age:p.age+((s.swing?.age??p.duration)-p.age)*mix}
+        }
+      }
       let angle=A+.39,length=2.15*r,high=1.3
       if(blade){
         const {sign,progress,half,reach}=blade
@@ -335,7 +361,7 @@ function arenaRenderer(canvas,config){
       rod(...hand,x+length*cos(angle),high,z+length*sin(angle),.115*r,.025*r,0xdffff8,0)
       rod(...hand,...tip(angle,.79,1),.2*r,.2*r,0xffb238,0)
     }
-    flush(x,z,yaw,k,w,h,top,room)
+    flush(x+kick.x+(config.offset||0),z+kick.z,yaw,k*(config.zoom||1),w,h,top,room)
   }
   return {draw,renderer:gl?'webgl2':'canvas'}
 }

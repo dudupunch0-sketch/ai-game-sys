@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+[Impact Lab 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/impact-lab.html) · [타격 연출 설정과 저장](docs/architecture/combat-feedback.md)
+
 [횡단보도 촬영실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crosswalk/) · [카메라 경로 편집과 녹화](docs/games/crosswalk.md)
 
 브라우저에서 바로 열기 · [월하검무](https://dudupunch0-sketch.github.io/ai-game-sys/examples/moonfall/) · [까마귀](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crowflight/) · [자동차](https://dudupunch0-sketch.github.io/ai-game-sys/examples/sunset-drive/) · [비행기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/above-the-clouds/)

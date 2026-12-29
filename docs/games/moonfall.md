@@ -2,6 +2,8 @@
 
 [전체 색인](../INDEX.md) · [바로 플레이](https://dudupunch0-sketch.github.io/ai-game-sys/examples/moonfall/) · [전투 검증](../history/2026/12/2026-12-27-moonfall.md)
 
+[Impact Lab](../architecture/combat-feedback.md)에서 베기·돌진·마무리 설정을 저장한 뒤 게임을 새로 연다. 시작 화면에서 타격음을 켤 수 있다.
+
 **원정 시작**을 누르거나 바로 움직이면 외성 광장에 입장한다. 시간제한 없이 각 구역의 두 웨이브를 정리한다. 성문이 열리면 병영에서 시간제한 없이 정비한 뒤 원정 지도를 연다. 금빛 길 끝의 목적지를 누르면 빛이 길을 따라 이동하고 새 전장이 나타난다. 기존 **90초 생존**은 시작 화면에서 따로 선택한다.
 
 ![원정 지도](../evidence/moonfall-route.jpg)

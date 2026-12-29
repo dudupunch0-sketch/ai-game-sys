@@ -6,6 +6,8 @@
 
 [촬영 모드와 횡단보도](games/crosswalk.md)
 
+[공통 타격 연출과 Impact Lab](architecture/combat-feedback.md)
+
 ## 규칙과 설계
 
 | 찾을 내용 | 원문 |
@@ -43,6 +45,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-30 | 전투 | [Impact Lab 검증](history/2026/12/2026-12-30-impact.md) · [비교 화면](evidence/impact-lab.jpg) |
 | 2026-12-30 | 개발 | [세션 교체와 작업 범위](history/2026/12/2026-12-30-session.md) |
 | 2026-12-29 | 영상 | [SNS 접근 검증](history/2026/12/2026-12-29-video.md) |
 | 2026-12-29 | 월하검무 | [연속 베기 화면](evidence/moonfall-blade.jpg) · [지도와 병력 관리·피해 판정](history/2026/12/2026-12-29-moonfall.md) · [복구](evidence/moonfall-camp.jpg) · [조합](evidence/moonfall-combo.jpg) · [경로 화면](evidence/moonfall-route.jpg) |
