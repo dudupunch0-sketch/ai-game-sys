@@ -34,16 +34,16 @@ small{font:bold 11px system-ui;letter-spacing:.22em;color:#ffda87}
 #intro{top:auto;bottom:6%;font-size:13px;text-shadow:0 1px 5px #010511,0 1px 6px black}
 #intro button{padding:0 16px;margin:9px 3px 0}
 #intro #legacy{color:#fff4cd;background:#09152ddd;border:1px solid #ffdf93}
-#route{text-align:center;position:absolute;top:23%;left:50%;transform:translateX(-50%);width:100%}
-#route button{margin:3px;color:#9bffdf;border-color:#58efcb;background:#08192df2}
+
+
 #boss{position:absolute;top:17%;left:50%;transform:translateX(-50%);text-align:center;width:min(44%,320px);color:#ffdc95}
 #boss meter{height:10px}
-@media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#route{top:27%}#route button{font-size:12px;padding:0 9px}#boss{top:13%}}
-@media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#route{top:31%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
+@media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#boss{top:13%}}
+@media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
 </style>
 <div id="hud">
 <header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button id="switch" aria-label="시점 전환">탑뷰</button><button aria-label="r">↻</button></div></header>
-<canvas id="map" width="200" height="200"></canvas><div id="route"></div><div id="boss" hidden>월식의 군주<meter></meter></div>
+<canvas id="map" width="200" height="200"></canvas><div id="boss" hidden>월식의 군주<meter></meter></div>
 <footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 Q E 회전　 V 시점</div><button id="cut" aria-label="f">돌진</button></footer>
 <div id="intro"><small>MOONFALL</small><strong>월하검무</strong>성문을 열고 월식궁까지 돌파하세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
 <div id="dialog" hidden></div></div>`)
@@ -108,7 +108,8 @@ addEventListener('blur',()=>{
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
-let last='',routes=''
+const drawItinerary=mountItinerary(game)
+let last=''
 game.hud=s=>{
   const left=Math.ceil(90-s.time),phase=s.phase
   el('stats').textContent='Lv.'+s.level+'　'+s.score+' 처치'
@@ -121,15 +122,7 @@ game.hud=s=>{
   const king=s.units.find(u=>u.king)
   el('boss').hidden=!king
   if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
-  const status=s.open&&phase==='play'?s.stage:''
-  if(status!==routes){
-    routes=status;el('route').replaceChildren()
-    if(status!=='')s.room.doors.forEach(([,id],i)=>{
-      const b=document.createElement('button')
-      b.textContent=(i+1)+'　'+rooms[id].name+' · '+['','회복 +35','비검 +2','회복 +25'][id]
-      b.onclick=()=>game.travel(i);el('route').append(b)
-    })
-  }
+  drawItinerary(s)
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''

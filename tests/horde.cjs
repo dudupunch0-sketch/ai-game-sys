@@ -68,11 +68,23 @@ for(const path of [0,1]){
       assert.deepEqual(run.state(),before)
       run.choose(s.hp<65?2:s.level%2)
     }
+    if(s.trip){
+      const before=run.state(),dest=s.trip.to
+      run.travel(1)
+      assert.equal(s.trip.to,dest)
+      run.tick(.7)
+      assert.deepEqual(run.state(),before)
+      run.tick(1)
+      assert.equal(s.stage,dest)
+      run.key('f',true)
+      continue
+    }
     if(s.open){
       assert.equal(s.units.length,0)
       if(s.stage===0)run.travel(path)
       else{
         // Walk through the final gate using movement alone.
+        if(s.mapOpen)run.key('m',true)
         run.key('f',false)
         run.move(-s.x,-s.room.h-s.z)
         run.tick(1/60)

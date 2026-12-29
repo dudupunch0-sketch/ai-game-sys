@@ -52,7 +52,10 @@ function createHorde(seed,campaign=false){
   }
   function travel(index){
     const door=s.room?.doors[index]
-    if(s.phase==='play'&&s.open&&door)enter(door[1])
+    if(s.phase!=='play'||!s.open||!door||s.trip)return
+    s.trip={to:door[1],elapsed:0,duration:1.65}
+    s.mapOpen=true
+    keys.clear();stick=[0,0];s.request=0
   }
   function reset(){
     keys.clear();yaw=0
@@ -79,6 +82,11 @@ function createHorde(seed,campaign=false){
     if(k==='v'){top=!top;return}
     if(k==='r'){campaign=defaultMode;return reset()}
     if(k==='b'&&s.phase==='ready'){campaign=false;reset();s.phase='play';return}
+    if(s.trip)return
+    if(s.open&&s.phase==='play'&&(k==='m'||k==='Escape')){
+      s.mapOpen=!s.mapOpen
+      return
+    }
     if(s.open&&['1','2'].includes(k))return travel(Number(k)-1)
     if(k==='p'||k==='Escape'){
       if(s.phase==='play')s.phase='pause'
@@ -118,6 +126,19 @@ function createHorde(seed,campaign=false){
       return
     }
     const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+    if(s.trip){
+      s.trip.elapsed+=dt
+      if(s.trip.elapsed>=s.trip.duration){
+        enter(s.trip.to)
+        s.trip=null;s.mapOpen=false;s.arrival=.42
+      }
+      return
+    }
+    if(s.arrival>0&&s.phase==='play'){
+      s.arrival=max(0,s.arrival-dt)
+      return
+    }
+    if(s.mapOpen)return
     if(s.phase==='play'||s.phase==='ready')yaw+=dt*2.5*(Number(keys.has('e'))-Number(keys.has('q')))
     if(s.phase!=='play')return
     let x=stick[0]+down('ArrowRight','d')-down('ArrowLeft','a')
@@ -226,7 +247,7 @@ function createHorde(seed,campaign=false){
     if(!s.hp){s.phase='lost';return}
     if(campaign&&!s.units.length){
       if(s.wave<s.room.waves.length)wave()
-      else if(s.room.doors.length){s.open=true;s.dash=0;return}
+      else if(s.room.doors.length){s.open=true;s.mapOpen=true;s.dash=0;keys.clear();stick=[0,0];return}
       else{s.phase='won';return}
     }
     if(!campaign&&s.time>=90)s.phase='won'

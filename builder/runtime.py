@@ -12,7 +12,7 @@ def build(out, config):
     names = ('world.js','crow.js') if config['mode']=='crow' else ('mesh.js','world.js','atmosphere.js','scene.js')
     names = ('assets.js','materials.js','effects.js','lighting.js') + names
     if config['mode']=='arena':
-        names = ('materials.js','effects.js','rooms.js','horde.js','arena.js')
+        names = ('materials.js','effects.js','rooms.js','itinerary.js','horde.js','arena.js')
     scene = '\n'.join((ROOT/'game'/name).read_text(encoding='utf-8') for name in names)
     template = (ROOT/'game/player.html').read_text(encoding='utf-8')
     controls = 'arena-controls.js' if config['mode']=='arena' else 'travel-controls.js'
@@ -124,6 +124,26 @@ def browser(data):
             page.screenshot(path='landscape.jpg')
             if renderer=='webgl2' and page.evaluate("surface.getContext('webgl2').getError()"):
                 raise RuntimeError('arena WebGL error')
+            page.evaluate('''()=>{
+              game.key('r',true);game.key('f',true)
+              for(let i=0;i<8000&&!game.data.open;i++){
+                if(game.data.phase==='upgrade')game.choose(game.data.hp<65?2:game.data.level%2)
+                game.move(Math.cos(i/80),Math.sin(i/80));game.tick(1/60)
+              }
+              game.draw()
+            }''')
+            if page.locator('#atlas .place:enabled').count()!=2:
+                raise RuntimeError('missing expedition fork')
+            page.locator('#atlasClose').tap(timeout=3000)
+            page.locator('#atlasOpen').tap(timeout=3000)
+            page.locator('#atlas .place').nth(2).tap(timeout=3000)
+            page.evaluate('game.tick(.7);game.draw()')
+            page.screenshot(path='route.jpg')
+            if page.evaluate('game.state().stage')!=0:
+                raise RuntimeError('skipped route transition')
+            page.evaluate('game.tick(1.5);game.draw()')
+            if page.evaluate('game.state().stage')!=2 or page.locator('#atlas').is_visible():
+                raise RuntimeError('bridge arrival failed')
         if bird:
             page.locator('summary').click()
             page.locator('#cruise').fill('22')
