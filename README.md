@@ -125,3 +125,7 @@ python -m builder.preview
 plan은 명세와 계획만 저장한다. run은 지정한 예제를 기반으로 생성과 검증까지 진행한다. preview는 저장소에 포함된 게임의 카메라 회전 장면을 기록한다.
 
 Linux에서 시스템 라이브러리가 부족하면 CI처럼 설치 단계에서 `python -m playwright install --with-deps chromium`을 사용한다. Chromium 실행 환경이 없으면 `npm install --no-save @napi-rs/canvas@0.1.100` 후 실행 명령에 `--engine node`를 붙인다. 이 경로는 Canvas 대체 렌더러를 사용한다. WebGL·DOM·터치·브라우저 콘솔은 검증하지 않는다.
+
+## SNS 영상 검토
+
+[설치와 사용법](docs/references/video.md)에 따라 공개 링크나 화면 녹화를 `python tools/reference.py`에 전달하면 시간대별 장면과 오디오를 확인할 수 있다.

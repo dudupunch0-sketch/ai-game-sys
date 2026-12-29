@@ -7,6 +7,7 @@
 | 작업 | 기준 문서 |
 | --- | --- |
 | 작업 시작, 언어 선택, 직접 푸시, 실패 복구 | [개발과 Git](docs/rules/development.md) |
+| SNS 영상 링크와 화면 녹화 | [영상 검토](docs/references/video.md) |
 | 레퍼런스 검색, 그래픽 평가 | [선정 기준](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점 근거](docs/references/animals.md) |
 | 자동 테스트와 실제 화면 검증 | [검증 및 완료 판정](docs/rules/verification.md) |
 | 기획, 런타임, 수정 정책 변경 | [빌더 구조](docs/architecture/builder.md) |
