@@ -49,5 +49,32 @@ function filmCamera(targets) {
     yaw+=(arc?1:-1)*.56*sin(time*.48);arc=!arc
   }
   function place(v){origin=v.pos.slice();yaw=v.yaw;pitch=v.pitch}
-  return {pose,set,place,move,turn,zoom,pin,sweep,get state(){return {mode,subject,arc,locked:!!lock,radius}}}
+  function snapshot(){
+    return {mode,subject,yaw,pitch,radius,origin:origin?.slice(),lock,arc}
+  }
+  function restore(key){
+    mode=key.mode;subject=key.subject;yaw=key.yaw;pitch=key.pitch;radius=key.radius
+    origin=key.origin?.slice();lock=key.lock;arc=key.arc
+  }
+  // Evaluate both rigs at the current scene time. A cut keeps the outgoing rig live.
+  function sample(track,time){
+    let i=track.findIndex(k=>k.time>time)
+    const a=track[i<0?track.length-1:Math.max(0,i-1)],b=track[i]
+    restore(a)
+    const start=pose(time)
+    if(!b||a===b||b.transition==='cut'||time===a.time)return start
+    const u=(time-a.time)/(b.time-a.time),f=u*u*(3-2*u)
+    const mix=(x,y)=>x+(y-x)*f
+    const angle=(x,y)=>x+f*Math.atan2(sin(y-x),cos(y-x))
+    restore(b)
+    const end=pose(time)
+    restore(a)
+    const rotation=angle(start.yaw,end.yaw),tilt=mix(start.pitch,end.pitch)
+    if(a.mode==='orbit'&&b.mode==='orbit'&&a.subject===b.subject&&!a.lock&&!b.lock){
+      yaw=rotation;pitch=tilt;radius=mix(a.radius,b.radius);arc=false
+      return pose(time)
+    }
+    return {pos:start.pos.map((v,j)=>mix(v,end.pos[j])),yaw:rotation,pitch:tilt}
+  }
+  return {sample,snapshot,restore,pose,set,place,move,turn,zoom,pin,sweep,get state(){return {mode,subject,arc,locked:!!lock,radius}}}
 }

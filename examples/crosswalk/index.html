@@ -12,12 +12,22 @@ input{flex:1;min-width:30px;accent-color:#71e5ba}output{font-variant-numeric:tab
 [hidden]{display:none!important}#note{position:absolute;top:30%;left:50%;transform:translateX(-50%);background:#182937;padding:12px;border-radius:10px}
 @media(max-width:680px),(max-height:520px){body{font-size:12px}strong{font-size:14px}button,select{padding:8px 9px}header,footer{padding:6px;gap:5px}nav{top:6px;gap:2px}.row{gap:4px}small{display:none}}
 @media(max-height:480px){header{position:absolute;right:0;z-index:1;background:transparent}strong,#sub{display:none}nav{left:6px;transform:none}footer{flex-direction:row;flex-wrap:nowrap}.row{width:auto;flex:1}#options{flex:1.4}}
+#track{display:flex;gap:5px;align-items:center;justify-content:center;padding:6px;flex-wrap:wrap;background:#193040}
+#track>*{padding:6px 8px;font-size:12px}#marks{max-width:36vw}
+#track button:disabled{opacity:.45}#route{color:#8bead0}#route.on{color:#10202e}
+@media(max-width:430px){header strong{display:none}header{justify-content:center}#track>*{padding:6px}}
+@media(max-height:480px){#track>*{padding:4px}}
 </style>
-<header><strong><i>●</i> 초록불에 잠깐!</strong><button id="sub" class="on">자막</button><button id="photo">사진 저장</button><button id="rec">● 녹화</button></header>
+<header><strong><i>●</i> 초록불에 잠깐!</strong><button id="route">◆ 경로</button><button id="sub" class="on">자막</button><button id="photo">사진 저장</button><button id="rec">● 녹화</button></header>
 <main><canvas></canvas>
 <nav><button id="story">▶ 교육 영상</button><button id="driver">운전석</button><button id="kid">아이</button><button id="orbit">3인칭</button><button id="free">자유</button></nav>
 <div id="pad" hidden><button data-key="q">하강</button><button data-key="w">↑</button><button data-key="e">상승</button><button data-key="a">←</button><button data-key="s">↓</button><button data-key="d">→</button></div>
 <div id="note" hidden></div></main>
+<section id="track" hidden>
+<select id="blend" aria-label="이 구도로 전환하는 방법"><option value="move">부드럽게 이동</option><option value="cut">즉시 전환</option></select>
+<button id="add">＋ 구도 저장</button><select id="marks" aria-label="저장한 구도로 이동"></select><button id="remove">삭제</button>
+<button id="demo">예시 경로</button><button id="preview">▶ 경로 재생</button>
+</section>
 <footer><div class="row"><button id="reset">↺</button><button id="play">재생</button><input aria-label="장면 시간" type="range" id="time" min="0" max="14" step=".01"><output></output>
 <select id="rate" aria-label="속도"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></div>
 <div class="row" id="options">
@@ -76,7 +86,34 @@ function filmCamera(targets) {
     yaw+=(arc?1:-1)*.56*sin(time*.48);arc=!arc
   }
   function place(v){origin=v.pos.slice();yaw=v.yaw;pitch=v.pitch}
-  return {pose,set,place,move,turn,zoom,pin,sweep,get state(){return {mode,subject,arc,locked:!!lock,radius}}}
+  function snapshot(){
+    return {mode,subject,yaw,pitch,radius,origin:origin?.slice(),lock,arc}
+  }
+  function restore(key){
+    mode=key.mode;subject=key.subject;yaw=key.yaw;pitch=key.pitch;radius=key.radius
+    origin=key.origin?.slice();lock=key.lock;arc=key.arc
+  }
+  // Evaluate both rigs at the current scene time. A cut keeps the outgoing rig live.
+  function sample(track,time){
+    let i=track.findIndex(k=>k.time>time)
+    const a=track[i<0?track.length-1:Math.max(0,i-1)],b=track[i]
+    restore(a)
+    const start=pose(time)
+    if(!b||a===b||b.transition==='cut'||time===a.time)return start
+    const u=(time-a.time)/(b.time-a.time),f=u*u*(3-2*u)
+    const mix=(x,y)=>x+(y-x)*f
+    const angle=(x,y)=>x+f*Math.atan2(sin(y-x),cos(y-x))
+    restore(b)
+    const end=pose(time)
+    restore(a)
+    const rotation=angle(start.yaw,end.yaw),tilt=mix(start.pitch,end.pitch)
+    if(a.mode==='orbit'&&b.mode==='orbit'&&a.subject===b.subject&&!a.lock&&!b.lock){
+      yaw=rotation;pitch=tilt;radius=mix(a.radius,b.radius);arc=false
+      return pose(time)
+    }
+    return {pos:start.pos.map((v,j)=>mix(v,end.pos[j])),yaw:rotation,pitch:tilt}
+  }
+  return {sample,snapshot,restore,pose,set,place,move,turn,zoom,pin,sweep,get state(){return {mode,subject,arc,locked:!!lock,radius}}}
 }
 
 // A small flat-shaded stage. All views draw the same solids, including the windscreen sill.
@@ -295,9 +332,10 @@ function select(mode,id){
   camera.set(mode,id,t);$('target').value=id;dirty=true
 }
 function manual(mode,id=$('target').value){
-  const prev=auto&&mode==='free'?direct():null
+  const prev=mode==='free'?(tracking?camera.sample(track,t):auto?direct():null):null
+  tracking=false
   auto=false;select(mode,id)
-  if(prev)camera.place(prev)
+  if(prev){camera.place(prev);$('target').value=camera.state.subject}
   sync()
 }
 function direct(){
@@ -320,23 +358,25 @@ function direct(){
 function sync(){
   const {mode,subject,locked,arc}=camera.state
   for(const id of ['story','driver','kid','orbit','free','eye','pin','arc'])$(id).classList.remove('on')
-  if(auto)$('story').classList.add('on')
+  if(tracking)$('route').classList.add('on')
+  else if(auto)$('story').classList.add('on')
   else{
     $(mode).classList.add('on')
     if(mode==='eye'&&subject!=='signal')$(subject).classList.add('on')
   }
-  $('options').hidden=auto
-  $('pad').hidden=auto||mode!=='free'||locked
+  $('options').hidden=tracking||auto
+  $('pad').hidden=tracking||auto||mode!=='free'||locked
   for(const id of ['near','far','arc'])$(id).hidden=mode!=='orbit'||locked
   $('pin').classList.toggle('on',locked);$('pin').textContent=locked?'고정 해제':'구도 고정'
   $('arc').classList.toggle('on',arc)
+  $('preview').textContent=tracking?'편집으로':'▶ 경로 재생'
   $('play').textContent=playing?'정지':'재생'
-  document.querySelector('small').textContent=auto?'교육 영상 재생 중에도 원하는 시점으로 전환할 수 있어요.':locked?'카메라 위치와 방향이 고정됐어요. 장면을 재생해 보세요.':
+  document.querySelector('small').textContent=tracking?'경로 재생 중 · 시간 막대로 이동하거나 편집으로 돌아가세요.':auto?'교육 영상 재생 중에도 원하는 시점으로 전환할 수 있어요.':locked?'카메라 위치와 방향이 고정됐어요. 장면을 재생해 보세요.':
    '드래그로 둘러보기  ·  '+(mode==='free'?'WASD 이동  ·  Q/E 하강·상승  ·  Shift 가속':mode==='orbit'?'휠로 거리 조절  ·  자동 회전은 장면 시간에 맞춰 움직여요':'대상을 선택해 눈높이를 바꿔 보세요')+'  ·  Space 재생 / 정지'
   dirty=true
 }
 function draw(){
-  const v=auto?direct():camera.pose(t),state=scene(t)
+  const v=tracking?camera.sample(track,t):auto?direct():camera.pose(t),state=scene(t)
   const {mode,subject}=camera.state
   render(v,state,Math.hypot(v.pos[0]-state.x,v.pos[1]-.99,v.pos[2]-.72)<.24)
   const w=canvas.width,h=canvas.height
@@ -349,7 +389,7 @@ function draw(){
     ctx.drawImage(stage,x,y,width,height)
   }
   if(subtitles){
-    const view=mode==='eye'?{kid:'아이 눈높이',driver:'버스 운전석',signal:'신호등'}[subject]:mode==='orbit'?'바깥에서 보기':'자유 카메라'
+    const view=tracking?'카메라 경로':mode==='eye'?{kid:'아이 눈높이',driver:'버스 운전석',signal:'신호등'}[subject]:mode==='orbit'?'바깥에서 보기':'자유 카메라'
     const line=t<2?'빨간불이에요. 인도에서 기다려요.':t<3.8?'초록불! 바로 뛰어도 될까요?':t<5.9?'잠깐! 좌우를 보고 차가 멈췄는지 확인해요.':t<8.9?(subject==='driver'&&mode==='eye'?'버스 앞에 있는 아이가 잘 안 보여요.':'버스 바로 앞은 운전자가 보기 어려울 수 있어요.'):t<11?'차가 멈춘 걸 확인하고 천천히 걸어요.':'건너는 동안에도 양쪽을 살펴요.'
     const size=Math.min(w*.038,h*.048)
     function label(msg,x,y,f,bg,fg){
@@ -372,7 +412,7 @@ function resize(){
   dirty=true
 }
 new ResizeObserver(resize).observe(canvas)
-$('story').onclick=()=>{auto=true;shot='';playing=true;t=0;sync()}
+$('story').onclick=()=>{tracking=false;auto=true;shot='';playing=true;t=0;sync()}
 for(const id of ['driver','kid'])$(id).onclick=()=>manual('eye',id)
 for(const id of ['eye','orbit','free'])$(id).onclick=()=>manual(id)
 $('target').onchange=()=>manual(camera.state.mode==='orbit'?'orbit':'eye')
@@ -400,11 +440,11 @@ let drag
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]}
 canvas.onlostpointercapture=()=>drag=null
 canvas.onpointermove=e=>{
-  if(auto||!drag)return
+  if(tracking||auto||!drag)return
   camera.turn((e.clientX-drag[0])*.006,(drag[1]-e.clientY)*.006)
   drag=[e.clientX,e.clientY];dirty=true
 }
-canvas.onwheel=e=>{if(!auto){camera.zoom(clamp(e.deltaY*.001,-.3,.3));dirty=true}}
+canvas.onwheel=e=>{if(!tracking&&!auto){camera.zoom(clamp(e.deltaY*.001,-.3,.3));dirty=true}}
 function save(blob,name){
   if(!blob)return notice('파일을 만들지 못했어요.')
   const a=document.createElement('a');a.href=URL.createObjectURL(blob)
@@ -435,13 +475,86 @@ function frame(now){
     t=Math.min(14,t+dt*Number($('rate').value));dirty=true
     if(t>=14){playing=false;sync()}
   }
-  if(keys.size&&!auto){
+  if(keys.size&&!tracking&&!auto){
     const speed=dt*(keys.has('shift')?9:3),axis=(a,b)=>speed*(Number(keys.has(a))-Number(keys.has(b)))
     camera.move(axis('w','s'),axis('d','a'),axis('e','q'));dirty=true
   }
   if(dirty||recorder?.state==='recording')draw()
   requestAnimationFrame(frame)
 }
+let track=[],tracking=false
+const storageKey='crosswalk.track.v1'
+function listShots(selected=-1){
+  const menu=$('marks')
+  menu.replaceChildren(new Option('구도 목록 ('+track.length+')',''))
+  track.forEach((key,i)=>{
+    const label=key.lock?'고정':key.mode==='free'?'자유':key.mode==='orbit'?'추적':{kid:'아이',driver:'운전석',signal:'신호등'}[key.subject]
+    menu.add(new Option(key.time.toFixed(2)+'초 · '+label+(i&&key.transition==='cut'?' / 컷':''),i))
+  })
+  menu.selectedIndex=selected+1
+  $('remove').disabled=selected<0
+  $('preview').disabled=!track.length
+  $('demo').hidden=track.length>0
+}
+function persist(index){
+  listShots(index)
+  try{localStorage.setItem(storageKey,JSON.stringify(track))}
+  catch{notice('이 브라우저에서는 현재 탭에만 보관돼요.')}
+}
+function edit(){
+  if(tracking||auto)manual('free')
+  playing=false;sync()
+}
+$('route').onclick=()=>{
+  if(tracking)edit()
+  const open=$('track').hidden
+  $('track').hidden=!open;$('route').classList.toggle('on',open)
+  if(open){edit();listShots()}
+}
+$('add').onclick=()=>{
+  edit()
+  const time=Math.round(t*100)/100
+  t=time
+  const key={...camera.snapshot(),time,transition:$('blend').value}
+  track=track.filter(k=>k.time!==time)
+  track.push(key);track.sort((a,b)=>a.time-b.time)
+  persist(track.indexOf(key))
+}
+$('marks').onchange=e=>{
+  const i=e.target.selectedIndex-1
+  $('remove').disabled=i<0
+  if(i<0)return
+  const key=track[i]
+  auto=tracking=playing=false;t=key.time;camera.restore(key)
+  $('target').value=key.subject;$('blend').value=key.transition;sync()
+}
+$('remove').onclick=()=>{
+  const i=$('marks').selectedIndex-1
+  if(i<0)return
+  edit();track.splice(i,1);persist(-1)
+}
+function runTrack(){
+  tracking=true;auto=false;t=track[0].time;playing=true;sync()
+}
+$('preview').onclick=()=>tracking?edit():runTrack()
+$('demo').onclick=()=>{
+  if(track.length)return
+  for(const [time,mode,subject,turn,zoom] of [
+    [0,'orbit','kid',0,.18],[3,'orbit','kid',-.78,-.33],
+    [3.1,'eye','kid',-.85,0],[6,'eye','driver',0,0],
+    [8.5,'orbit','kid',-.4,.22],[14,'orbit','kid',.48,-.23]]){
+    camera.set(mode,subject,time);camera.turn(turn,0);camera.zoom(zoom)
+    track.push({...camera.snapshot(),time,transition:time===3||time===14?'move':'cut'})
+  }
+  persist(-1);runTrack()
+}
+try{
+  const saved=JSON.parse(localStorage.getItem(storageKey))
+  if(Array.isArray(saved)&&saved.every((k,i)=>k.time>=0&&k.time<=14&&Number.isFinite(k.time)&&
+     (!i||saved[i-1].time<k.time)&&['kid','driver','signal'].includes(k.subject)&&
+     ['free','eye','orbit'].includes(k.mode)&&Number.isFinite(k.yaw)&&Number.isFinite(k.pitch)))track=saved
+}catch{}
+listShots()
 manual('orbit','kid');resize();requestAnimationFrame(frame)
 
 </script></html>
