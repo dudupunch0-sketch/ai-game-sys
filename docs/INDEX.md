@@ -10,7 +10,7 @@
 
 | 찾을 내용 | 원문 |
 | --- | --- |
-| main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
+| 언어 선택, main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
 | 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
 | 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |
 | 문서 추가, 폴더와 날짜, 색인 테스트 | [문서 관리](rules/documentation.md) |
@@ -42,6 +42,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-29 | 개발 | [구현 언어 선택 기준](history/2026/12/2026-12-29-language.md) |
 | 2026-12-29 | 오브젝트 | [공통 자산 제작과 검증 순서](history/2026/12/2026-12-29-asset-proposal.md) |
 | 2026-12-28 | 촬영 | [카메라와 횡단보도 검증](history/2026/12/2026-12-28-crosswalk.md) |
 | 2026-12-27 | 안개 | [빛줄기와 지형 가림 검증](history/2026/12/2026-12-27-fog.md) · [측정값](evidence/fog.json) |
