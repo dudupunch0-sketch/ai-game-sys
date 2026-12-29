@@ -1,29 +1,24 @@
 # AI Game System · 프로젝트 지침 및 색인
 
-목표는 자연어 요청에서 구현·실행·평가·수정까지 반복하는 재사용 가능한 빌더다. 첫 적용 분야는 브라우저 3D 게임이다. 새 세션에서는 [현재 상태](docs/STATUS.md)와 [전체 문서 색인](docs/INDEX.md)을 읽고, 아래에서 작업에 해당하는 문서를 연다.
+자연어 요청에서 구현·실행·평가·수정까지 반복하는 공통 빌더를 만든다. 첫 적용 분야는 브라우저 3D 게임이다.
+
+## 작업 시작
+
+- 최신 main과 작업 중인 변경을 확인한다. 범위가 명확하면 아래 해당 문서와 관련 코드·테스트부터 본다. 이어서 할 일은 [현재 상태](docs/STATUS.md)의 관련 항목에서, 경로나 이력이 필요할 때는 [전체 색인](docs/INDEX.md)에서 키워드로 찾는다. 사용자가 지정한 자료는 우선 확인한다.
+- 이미 확인한 내용은 변경분 위주로 읽고 긴 출력은 요약한다. [개발과 Git](docs/rules/development.md) 기준에 따라 별도 요청이 없으면 로컬 테스트 후 최신 main에 직접 반영하고 CI를 확인한다. 기존 변경을 보존하고 강제 푸시하지 않는다.
+- [세션 교체와 인계](docs/rules/development.md#세션-교체와-인계) 기준에 해당하면 먼저 교체 시점과 인계 문구를 안내한다.
 
 ## 작업별 진입점
 
-| 작업 | 기준 문서 |
-| --- | --- |
-| 작업 시작, 언어 선택, 직접 푸시, 실패 복구 | [개발과 Git](docs/rules/development.md) |
-| SNS 영상 링크와 화면 녹화 | [영상 검토](docs/references/video.md) |
-| 레퍼런스 검색, 그래픽 평가 | [선정 기준](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점 근거](docs/references/animals.md) |
-| 자동 테스트와 실제 화면 검증 | [검증 및 완료 판정](docs/rules/verification.md) |
-| 기획, 런타임, 수정 정책 변경 | [빌더 구조](docs/architecture/builder.md) |
-| 그래픽 개선 순서와 완료 기준 | [그래픽 체크리스트](docs/rules/graphics.md) |
-| 표면 재질, Blender, 전후 화면 비교 | [그래픽 제작](docs/architecture/materials.md) |
-| 오브젝트 제작 순서와 검증 | [개발 체크리스트](docs/architecture/asset-pipeline.md) · [등록 기준](docs/rules/asset-quality.md) |
-| 자산 검색과 재질 설계 | [등록부](docs/architecture/asset-registry.md) · [표면 맵](docs/architecture/surface-mapping.md) · [웨더링](docs/architecture/weathering.md) |
-| 촬영 카메라와 안전 교육 | [횡단보도 촬영실](docs/games/crosswalk.md) |
-| 게임별 구현 및 조작 | [월하검무](docs/games/moonfall.md) · [Sunset Drive](docs/games/sunset-drive.md) · [Above the Clouds](docs/games/above-the-clouds.md) · [Crowflight](docs/games/crowflight.md) |
-| 규칙 추가, 결정 기록, 날짜별 검색 | [문서 관리](docs/rules/documentation.md) · [날짜별 색인](docs/INDEX.md#날짜별-기록) |
+- [검증 및 완료 판정](docs/rules/verification.md) · [문서 관리](docs/rules/documentation.md) · [빌더 구조](docs/architecture/builder.md)
+- [월하검무](docs/games/moonfall.md) · [Sunset Drive](docs/games/sunset-drive.md) · [Above the Clouds](docs/games/above-the-clouds.md) · [Crowflight](docs/games/crowflight.md) · [횡단보도 촬영실](docs/games/crosswalk.md)
+- [영상 검토](docs/references/video.md) · [레퍼런스 선정](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점](docs/references/animals.md)
+- [그래픽 체크리스트](docs/rules/graphics.md) · [재질과 Blender](docs/architecture/materials.md) · [오브젝트 제작](docs/architecture/asset-pipeline.md) · [등록 기준](docs/rules/asset-quality.md)
+- [자산 등록부](docs/architecture/asset-registry.md) · [표면 맵](docs/architecture/surface-mapping.md) · [웨더링](docs/architecture/weathering.md)
 
-## 모든 작업에 적용
+## 공통 원칙
 
-- 작업 중 [세션 교체와 인계](docs/rules/development.md#세션-교체와-인계) 기준에 해당하면 사용자가 묻기 전에 교체 시점과 인계 문구를 안내한다.
-
-- 사용자가 달리 요청하지 않으면 PR 승인 없이 최신 main에 직접 반영한다. 기존 변경을 보존하고 강제 푸시하지 않는다. 로컬 테스트와 푸시 후 CI 확인까지 진행한다.
+- 기능 추가 전 공통 구현과 호출부를 확인하고 재사용한다. 게임별 규칙과 연출은 분리한다.
 - 실제 구현·실행·검토·개선의 근거를 남긴다. 합격 기준을 임의로 완화하지 않는다. 모의 결과와 실제 브라우저·모델 결과를 구분한다.
 - 현행 규칙의 원문은 주제별 문서에서 관리한다. 새 문서를 만들 때 [전체 색인](docs/INDEX.md)에 연결하고 변경 이유는 날짜별 기록에 남긴다.
 - 중요한 제품 결정은 사용자에게 맡기고 일상적인 개발과 검증은 자동화한다. 비밀과 사용자 파일을 보호한다.
