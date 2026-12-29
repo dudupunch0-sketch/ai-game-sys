@@ -12,6 +12,8 @@
 | 기획, 런타임, 수정 정책 변경 | [빌더 구조](docs/architecture/builder.md) |
 | 그래픽 개선 순서와 완료 기준 | [그래픽 체크리스트](docs/rules/graphics.md) |
 | 표면 재질, Blender, 전후 화면 비교 | [그래픽 제작](docs/architecture/materials.md) |
+| 오브젝트 제작 순서와 검증 | [개발 체크리스트](docs/architecture/asset-pipeline.md) · [등록 기준](docs/rules/asset-quality.md) |
+| 자산 검색과 재질 설계 | [등록부](docs/architecture/asset-registry.md) · [표면 맵](docs/architecture/surface-mapping.md) · [웨더링](docs/architecture/weathering.md) |
 | 촬영 카메라와 안전 교육 | [횡단보도 촬영실](docs/games/crosswalk.md) |
 | 게임별 구현 및 조작 | [월하검무](docs/games/moonfall.md) · [Sunset Drive](docs/games/sunset-drive.md) · [Above the Clouds](docs/games/above-the-clouds.md) · [Crowflight](docs/games/crowflight.md) |
 | 규칙 추가, 결정 기록, 날짜별 검색 | [문서 관리](docs/rules/documentation.md) · [날짜별 색인](docs/INDEX.md#날짜별-기록) |

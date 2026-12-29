@@ -1,4 +1,4 @@
-# 현재 상태 · 2026-12-28
+# 현재 상태 · 2026-12-29
 
 [문서 색인](INDEX.md) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
@@ -21,6 +21,7 @@
 
 ## 다음 작업
 
+- [공통 오브젝트 제작](architecture/asset-pipeline.md)은 설계 단계다. 먼저 기존 현무암을 최소 등록부에서 찾아 제작실에 표시하고 고정 시점으로 비교한다. [결정 기록](history/2026/12/2026-12-29-asset-proposal.md)
 - 자동차 후미등과 까마귀 고리의 빛 번짐을 HUD와 분리해 구현하고 비교한다.
 - 실제 스마트폰에서 프레임 속도와 터치 조작을 확인하고 장시간 연속 입력을 시험한다.
 - 까마귀의 선회 중 깃털 반사와 숲의 반복감을 개선한다.

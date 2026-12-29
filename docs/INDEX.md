@@ -16,6 +16,8 @@
 | 문서 추가, 폴더와 날짜, 색인 테스트 | [문서 관리](rules/documentation.md) |
 | 그래픽 효과별 진행 상태 | [그래픽 체크리스트](rules/graphics.md) |
 | 재질, Blender 자산, 화면 비교 | [그래픽 제작](architecture/materials.md) |
+| 오브젝트 제작 순서와 검증 | [개발 체크리스트](architecture/asset-pipeline.md) · [등록 기준](rules/asset-quality.md) |
+| 자산 검색과 재질 설계 | [등록부](architecture/asset-registry.md) · [표면 맵](architecture/surface-mapping.md) · [웨더링](architecture/weathering.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
 
 ## 게임과 레퍼런스
@@ -40,6 +42,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-29 | 오브젝트 | [공통 자산 제작과 검증 순서](history/2026/12/2026-12-29-asset-proposal.md) |
 | 2026-12-28 | 촬영 | [카메라와 횡단보도 검증](history/2026/12/2026-12-28-crosswalk.md) |
 | 2026-12-27 | 안개 | [빛줄기와 지형 가림 검증](history/2026/12/2026-12-27-fog.md) · [측정값](evidence/fog.json) |
 | 2026-12-27 | 월하검무 | [원정 경로, 군중 전투와 시점 전환](history/2026/12/2026-12-27-moonfall.md) |
