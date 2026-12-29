@@ -112,10 +112,9 @@ function createCompany(){
       if(!a.recall&&target&&u.cd<=0&&d<t.reach){
         strike(target,false,u);u.cd=t.delay
       }
-      if(target?.hp>0&&d<.92&&!target.boss)damage(u,10)
     }
   }
   a.slots=[soldier(0),soldier(0),soldier(1)]
-  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,damage,blast,rally,fight})
+  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,fight})
 }
 if(typeof module!=='undefined')module.exports={createCompany}

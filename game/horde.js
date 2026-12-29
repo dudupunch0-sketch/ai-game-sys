@@ -222,7 +222,7 @@ function createHorde(seed,campaign=false){
       }
       if(u.hp<=0)continue
       if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
-      if(u.wind>0){
+      if(u.boss&&u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
           s.army?.blast(u.x,u.z,u.king?5:3.1)

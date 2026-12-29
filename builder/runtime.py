@@ -134,6 +134,24 @@ def browser(data):
             }''')
             if not page.locator('#camp').is_visible():
                 raise RuntimeError('missing rest camp')
+            if page.evaluate('game.data.army.losses.length') != 0:
+                raise RuntimeError('unexpected casualties on the contact replay')
+            page.screenshot(path='survivors.jpg')
+            # Isolate repeated boss blasts so the paid recovery path remains covered.
+            page.locator('#depart').tap(timeout=3000)
+            page.evaluate('''()=>{
+              game.key('r',true);game.key('Enter',true)
+              const s=game.data,boss=s.units[0]
+              Object.assign(boss,{boss:true,x:0,z:0,hp:100,maxHp:100})
+              s.units=[boss];s.wave=s.room.waves.length
+              game.tick(.9);game.draw()
+            }''')
+            page.screenshot(path='boss-warning.jpg')
+            page.evaluate('''()=>{
+              game.tick(5.4)
+              game.data.units[0].hp=1
+              game.tick(.6);game.draw()
+            }''')
             page.screenshot(path='recover.jpg')
             before = page.evaluate('game.data.army.gold')
             if page.evaluate('game.data.army.losses.length') != 3:

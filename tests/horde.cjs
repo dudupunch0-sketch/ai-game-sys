@@ -128,7 +128,10 @@ a.camp=false
 assert(!a.recruit(0))
 a.deploy({x:0,z:0})
 a.formation=1;a.stance=1
-for(const u of a.slots){u.guard=0;a.damage(u,200)}
+for(let hit=0;hit<4;hit++){
+  for(const u of a.slots)u.guard=0
+  a.blast(0,0,5)
+}
 a.finish()
 a.gold=70
 assert.equal(a.plan().cost,160)
@@ -155,3 +158,38 @@ garrison.key('Escape',true)
 garrison.key('Enter',true)
 garrison.key('g',true)
 assert(garrison.data.army.recall>0)
+
+// Start with no spawn protection and enough enemy HP to survive automated attacks.
+function encounter(boss=false,king=false){
+  const sim=createHorde(71,true)
+  sim.key('Enter',true)
+  const s=sim.data,enemy=s.units[0]
+  Object.assign(enemy,{x:0,z:0,boss,king,hp:200,maxHp:200,speed:0})
+  s.units=[enemy];s.immune=0
+  for(const u of s.army.slots)Object.assign(u,{x:0,z:0,guard:0,cd:10})
+  return sim
+}
+const health=sim=>sim.data.army.slots.map(u=>u.hp)
+const contact=encounter(),initialHp=health(contact)
+contact.tick(2)
+assert.deepEqual(health(contact),initialHp)
+assert(contact.data.hp<100)
+const chief=encounter(true)
+chief.tick(.95)
+assert(chief.data.units[0].wind>0)
+assert.deepEqual(health(chief),initialHp)
+chief.tick(.1)
+assert.deepEqual(health(chief),initialHp.map(v=>v-24))
+const protectedSquad=encounter(true)
+protectedSquad.tick(.95)
+protectedSquad.key('g',true)
+protectedSquad.tick(.15)
+assert.deepEqual(health(protectedSquad),initialHp)
+const king=encounter(true,true)
+king.data.units[0].rest=10
+king.tick(1.2)
+assert(king.data.meteor)
+assert.deepEqual(health(king),initialHp)
+king.data.army.slots[0].x=9
+king.tick(.1)
+assert.deepEqual(health(king),initialHp.map((v,i)=>i?v-24:v))

@@ -44,7 +44,7 @@
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
 | 2026-12-29 | 영상 | [SNS 접근 검증](history/2026/12/2026-12-29-video.md) |
-| 2026-12-29 | 월하검무 | [지도와 병력 관리](history/2026/12/2026-12-29-moonfall.md) · [복구](evidence/moonfall-camp.jpg) · [조합](evidence/moonfall-combo.jpg) · [경로 화면](evidence/moonfall-route.jpg) |
+| 2026-12-29 | 월하검무 | [지도와 병력 관리·피해 판정](history/2026/12/2026-12-29-moonfall.md) · [복구](evidence/moonfall-camp.jpg) · [조합](evidence/moonfall-combo.jpg) · [경로 화면](evidence/moonfall-route.jpg) |
 | 2026-12-29 | 촬영 | [카메라 경로와 컷](history/2026/12/2026-12-29-camera.md) |
 | 2026-12-29 | 개발 | [구현 언어 선택 기준](history/2026/12/2026-12-29-language.md) |
 | 2026-12-29 | 오브젝트 | [공통 자산 제작과 검증 순서](history/2026/12/2026-12-29-asset-proposal.md) |

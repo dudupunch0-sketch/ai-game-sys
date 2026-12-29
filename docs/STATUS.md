@@ -6,7 +6,7 @@
 월하검무, 자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
 
 - [횡단보도 촬영실](games/crosswalk.md)에서 시점 전환, [경로 편집](games/crosswalk.md#카메라-경로-편집)과 사진·영상 저장을 지원한다. [검증 기록](history/2026/12/2026-12-28-crosswalk.md)
-- [월하검무](games/moonfall.md)에 병사 영구 사망과 원가 복구, 조합 및 소집을 추가했다. [병영 검증](history/2026/12/2026-12-29-moonfall.md#병영과-병력-관리) [원정 지도](history/2026/12/2026-12-29-moonfall.md)에서 목적지와 보상을 보고 이동한다. 기존 생존 모드도 유지한다. [검증과 남은 과제](history/2026/12/2026-12-27-moonfall.md)
+- [월하검무](games/moonfall.md)에 대장과 군주의 예고된 특수 공격만 병사에게 피해를 준다. 병사 영구 사망과 원가 복구, 조합 및 소집을 추가했다. [병영 검증](history/2026/12/2026-12-29-moonfall.md#병영과-병력-관리) [원정 지도](history/2026/12/2026-12-29-moonfall.md)에서 목적지와 보상을 보고 이동한다. 기존 생존 모드도 유지한다. [검증과 남은 과제](history/2026/12/2026-12-27-moonfall.md)
 - [기존 게임 검증](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52045571277)에서 기본 명세와 한국어 요청 재생, 배포 HTML 재현, 문서 검사가 통과했다. [측정 결과와 화면](INDEX.md#실행-증거)
 - [Pages 배포](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52045570114)가 완료됐다. [공개 게임](../README.md#바로-플레이)의 기본값은 새 재질이다.
 

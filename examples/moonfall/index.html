@@ -379,11 +379,10 @@ function createCompany(){
       if(!a.recall&&target&&u.cd<=0&&d<t.reach){
         strike(target,false,u);u.cd=t.delay
       }
-      if(target?.hp>0&&d<.92&&!target.boss)damage(u,10)
     }
   }
   a.slots=[soldier(0),soldier(0),soldier(1)]
-  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,damage,blast,rally,fight})
+  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,fight})
 }
 if(typeof module!=='undefined')module.exports={createCompany}
 
@@ -854,7 +853,7 @@ function createHorde(seed,campaign=false){
       }
       if(u.hp<=0)continue
       if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
-      if(u.wind>0){
+      if(u.boss&&u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
           s.army?.blast(u.x,u.z,u.king?5:3.1)
