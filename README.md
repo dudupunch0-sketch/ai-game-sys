@@ -14,7 +14,7 @@
 
 | 게임과 조작 안내 | HTML 파일 | 주요 조작 |
 | --- | --- | --- |
-| [월하검무](docs/games/moonfall.md) | [전투](examples/moonfall/index.html) | WASD 이동, Space 돌진, V 시점, Q/E 회전 |
+| [월하검무](docs/games/moonfall.md) | [전투](examples/moonfall/index.html) | WASD 이동, J 연속 베기, Space 부대 돌진, V 시점 |
 | [Crowflight](docs/games/crowflight.md) | [까마귀](examples/crowflight/index.html) | 방향키, F 날갯짓, V 시점 전환 |
 | [Sunset Drive](docs/games/sunset-drive.md) | [자동차](examples/sunset-drive/index.html) | ← → 조향, ↑ ↓ 가감속 |
 | [Above the Clouds](docs/games/above-the-clouds.md) | [비행기](examples/above-the-clouds/index.html) | 방향키, W S 속도 조절 |
@@ -23,7 +23,7 @@
 
 ## 월하검무
 
-원정 시작 전 **병영**에서 병사를 모집한다. 병사는 대장과 군주의 특수 공격에만 피해를 받는다. 붉은 원이 터지기 전에 G 또는 소집 버튼으로 보호할 수 있다. 구역을 돌파하면 시간제한 없이 부대를 복구·조합하고 [원정 지도](docs/evidence/moonfall-route.jpg)를 연다. 죽림과 성벽 다리 중 한 곳을 거쳐 월식궁 보스에 도전한다. 오른쪽 위 버튼이나 V로 언제든 3인칭과 탑뷰를 오갈 수 있다. 기존 90초 생존도 시작 화면에서 선택할 수 있다. [조작과 강화](docs/games/moonfall.md)
+J 또는 마우스 왼쪽 버튼을 누르면 연속 베기와 회전참이 이어진다. 모바일에서는 베기를 누르다가 돌진으로 밀어 부대와 함께 피할 수 있다. 원정 시작 전 **병영**에서 병사를 모집한다. 병사는 대장과 군주의 특수 공격에만 피해를 받는다. 붉은 원이 터지기 전에 G 또는 소집 버튼으로 보호할 수 있다. 구역을 돌파하면 시간제한 없이 부대를 복구·조합하고 [원정 지도](docs/evidence/moonfall-route.jpg)를 연다. 죽림과 성벽 다리 중 한 곳을 거쳐 월식궁 보스에 도전한다. 오른쪽 위 버튼이나 V로 언제든 3인칭과 탑뷰를 오갈 수 있다. 기존 90초 생존도 시작 화면에서 선택할 수 있다. [조작과 강화](docs/games/moonfall.md)
 
 | 3인칭 | 탑뷰 |
 | --- | --- |

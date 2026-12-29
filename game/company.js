@@ -86,6 +86,22 @@ function createCompany(){
     a.recall=1.1;a.rest=5
     for(const u of a.slots)if(u?.hp>0)u.guard=1.1
   }
+  // Collapse the formation around the moving leader, then resume normal steering.
+  function startDash(){
+    for(const u of a.slots)if(u?.hp>0){
+      u.guard=Math.max(u.guard,.38)
+      u.fromX=u.x;u.fromZ=u.z
+    }
+  }
+  function followDash(s,progress,confine){
+    const alive=a.slots.filter(u=>u?.hp>0)
+    alive.forEach((u,j)=>{
+      const angle=j*2*Math.PI/alive.length
+      u.x=u.fromX+(s.x+.76*Math.cos(angle)-u.fromX)*progress
+      u.z=u.fromZ+(s.z+.76*Math.sin(angle)-u.fromZ)*progress
+      confine(s.room,u)
+    })
+  }
   function fight(s,dt,confine,strike){
     a.rest=Math.max(0,a.rest-dt);a.recall=Math.max(0,a.recall-dt)
     const alive=a.slots.filter(u=>u?.hp>0)
@@ -97,6 +113,7 @@ function createCompany(){
       const along=(a.formation?(t.reach>3?-1.6:1.8)-row:Math.cos(angle)*2.3)*spread
       let X=s.x+across*s.dz+along*s.dx,Z=s.z-across*s.dx+along*s.dz
       u.guard=Math.max(0,u.guard-dt);u.cd-=dt
+      if(s.dash)continue
       let target=null,d=Infinity
       for(const v of s.units){
         if(v.hp<=0)continue
@@ -115,6 +132,6 @@ function createCompany(){
     }
   }
   a.slots=[soldier(0),soldier(0),soldier(1)]
-  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,fight})
+  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,startDash,followDash,fight})
 }
 if(typeof module!=='undefined')module.exports={createCompany}

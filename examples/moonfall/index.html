@@ -353,6 +353,22 @@ function createCompany(){
     a.recall=1.1;a.rest=5
     for(const u of a.slots)if(u?.hp>0)u.guard=1.1
   }
+  // Collapse the formation around the moving leader, then resume normal steering.
+  function startDash(){
+    for(const u of a.slots)if(u?.hp>0){
+      u.guard=Math.max(u.guard,.38)
+      u.fromX=u.x;u.fromZ=u.z
+    }
+  }
+  function followDash(s,progress,confine){
+    const alive=a.slots.filter(u=>u?.hp>0)
+    alive.forEach((u,j)=>{
+      const angle=j*2*Math.PI/alive.length
+      u.x=u.fromX+(s.x+.76*Math.cos(angle)-u.fromX)*progress
+      u.z=u.fromZ+(s.z+.76*Math.sin(angle)-u.fromZ)*progress
+      confine(s.room,u)
+    })
+  }
   function fight(s,dt,confine,strike){
     a.rest=Math.max(0,a.rest-dt);a.recall=Math.max(0,a.recall-dt)
     const alive=a.slots.filter(u=>u?.hp>0)
@@ -364,6 +380,7 @@ function createCompany(){
       const along=(a.formation?(t.reach>3?-1.6:1.8)-row:Math.cos(angle)*2.3)*spread
       let X=s.x+across*s.dz+along*s.dx,Z=s.z-across*s.dx+along*s.dz
       u.guard=Math.max(0,u.guard-dt);u.cd-=dt
+      if(s.dash)continue
       let target=null,d=Infinity
       for(const v of s.units){
         if(v.hp<=0)continue
@@ -382,7 +399,7 @@ function createCompany(){
     }
   }
   a.slots=[soldier(0),soldier(0),soldier(1)]
-  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,fight})
+  return Object.assign(a,{deploy,finish,count,quote,recruit,plan,restore,blast,rally,startDash,followDash,fight})
 }
 if(typeof module!=='undefined')module.exports={createCompany}
 
@@ -695,7 +712,7 @@ function createHorde(seed,campaign=false){
     random=()=>((value=Math.imul(value,1664525)+1013904223)>>>0)/4294967296
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
-      level:1,need:16,xp:0,range:2.35,count:2,period:.47,cd:0,dash:0,immune:0,
+      level:1,need:16,xp:0,range:2.35,count:0,period:.47,swings:0,blade:0,swing:null,queued:false,combo:0,chain:0,speed:1,cd:0,dash:0,immune:0,
       phase:'ready',units:[],fx:[],flash:0}
     if(campaign){
       s.army=(typeof module==='undefined'?createCompany:require('./company.js').createCompany)()
@@ -708,7 +725,7 @@ function createHorde(seed,campaign=false){
     if(i<0||s.phase!=='upgrade')return
     if(i===0)s.count++
     if(i===1){s.range+=.48;s.recharge=max(.55,(s.recharge||1.75)-.2)}
-    if(i===2){s.hp=min(100,s.hp+35);s.period*=.86}
+    if(i===2){s.hp=min(100,s.hp+35);s.speed=Math.min(1.85,s.speed*1.12)}
     s.phase='play'
   }
   function key(k,on){
@@ -741,10 +758,11 @@ function createHorde(seed,campaign=false){
     }
     if(s.phase==='upgrade')return choose(['1','2','3'].indexOf(k))
     if(k==='q'||k==='e'){keys.add(k);return}
-    if(!['w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
+    if(!['j','w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
     if(s.phase==='ready')s.phase='play'
     keys.add(k)
     if(k==='f')s.request=.16
+    if(k==='j')s.queued=true
   }
   function move(x,z){
     if(s.army?.camp)return
@@ -755,16 +773,43 @@ function createHorde(seed,campaign=false){
     if(s.immune>0)return
     s.hp=max(0,s.hp-n);s.immune=.68;s.flash=.16
   }
-  function strike(u,manual,ally){
+  function swing(dt,stationary){
+    s.chain=Math.max(0,s.chain-dt)
+    if(s.dash||s.open){s.swing=null;s.chain=0;return}
+    if(!s.swing&&(s.queued||keys.has('j'))){
+      if(stationary){
+        let best=4.6
+        for(const u of s.units){
+          const dx=u.x-s.x,dz=u.z-s.z,d=hypot(dx,dz)
+          if(d>.01&&d<best){best=d;s.dx=dx/d;s.dz=dz/d}
+        }
+      }
+      s.combo=s.chain?(s.combo+1)%3:0
+      s.queued=false;s.swings++
+      const spin=s.combo===2,half=spin?PI:1.98
+      s.swing={angle:Math.atan2(s.dz,s.dx),sign:s.combo===1?-1:1,half,
+        reach:spin?4.25:3.55,duration:(spin ? .42 : .29)/s.speed,age:0,progress:0,previous:0}
+    }
+    const a=s.swing
+    if(!a)return
+    a.age+=dt
+    a.previous=a.progress
+    const t=min(1,max(0,(a.age/a.duration-.12)/.69))
+    a.progress=t*t*(3-2*t)
+    s.chain=.45
+  }
+  function strike(u,manual,ally,blade=false){
     if(u.hp<=0)return
-    if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
+    if(blade)s.fx.push({kind:'spark',x:u.x,z:u.z,t:.23})
+    else if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
     else if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
-    u.hp-=ally?s.army.types[ally.type].power:manual?5:1;u.hit=.13
+    u.hp-=ally?s.army.types[ally.type].power:blade?(s.combo===2?5:2):manual?5:1;u.hit=.13
     if(u.hp>0)return
     if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
     if(s.army)s.army.gold+=u.boss?15:Number(s.score%3===0)
     if(ally)s.army.kills++
+    else if(blade)s.blade++
     else if(manual)s.manual++
     else s.auto++
     s.fx.push({kind:'spark',x:u.x,z:u.z,t:.3})
@@ -801,12 +846,15 @@ function createHorde(seed,campaign=false){
     if(!s.dash&&len>.05){s.dx=(x*cos(yaw)-z*sin(yaw))/len;s.dz=(x*sin(yaw)+z*cos(yaw))/len}
     if(!s.cd&&(s.request||keys.has('f'))){
       s.cd=s.recharge||1.75;s.dash=.19;s.immune=max(s.immune,.38);s.slashes++
+      s.army?.startDash()
       s.fromX=s.x;s.fromZ=s.z;s.request=0
     }
+    swing(dt,len<=.05)
     const step=s.dash?min(dt,s.dash)*28:len>.05?dt*5.4:0
     s.x+=s.dx*step;s.z+=s.dz*step
     if(campaign){
       maps.confine(s.room,s)
+      if(s.dash)s.army.followDash(s,1-max(0,s.dash-dt)/.19,maps.confine)
       if(s.open){
         s.dash=max(0,s.dash-dt)
         const i=s.room.doors.findIndex(([X])=>Math.abs(X-s.x)<2.5&&s.z<1.6-s.room.h)
@@ -848,11 +896,21 @@ function createHorde(seed,campaign=false){
         const a=Math.atan2(s.dz,s.dx)+(random()-.5)*2.7
         u.x=s.x+13*cos(a);u.z=s.z+13*sin(a);continue
       }
+      const aSwing=s.swing
+      if(aSwing&&d<aSwing.reach&&u.swingId!==s.swings&&aSwing.progress>aSwing.previous){
+        const relative=Math.atan2(-dz,-dx)-aSwing.angle
+        const angle=Math.atan2(sin(relative),cos(relative))*aSwing.sign
+        // Sweep the entire interval between simulation steps, once per target.
+        if(d<.78||(angle>=aSwing.half*(2*aSwing.previous-1)-.1&&angle<=aSwing.half*(2*aSwing.progress-1)+.1)){
+          u.swingId=s.swings
+          strike(u,false,null,true)
+        }
+      }
       if(s.dash&&d<s.range&&u.cut!==s.slashes){
         u.cut=s.slashes;strike(u,true)
       }
       if(u.hp<=0)continue
-      if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
+      if(s.count&&shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
       if(u.boss&&u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
@@ -887,20 +945,21 @@ function createHorde(seed,campaign=false){
       grid.get(cell).push(u)
       u.x+=vx*dt;u.z+=vz*dt
     }
-    s.dash=max(0,s.dash-dt)
-    shotIn-=dt
+    if(s.swing&&s.swing.age>=s.swing.duration)s.swing=null
+    if(s.count)shotIn-=dt
     if(shotIn<=0&&targets.length){
       targets.sort((a,b)=>a.distance-b.distance)
       for(const u of targets.slice(0,s.count))strike(u,false)
       shotIn=s.period
     }
     if(campaign)s.army.fight(s,dt,maps.confine,strike)
+    s.dash=max(0,s.dash-dt)
     s.units=s.units.filter(u=>u.hp>0)
     if(campaign)for(const u of s.units)maps.confine(s.room,u)
     if(!s.hp){s.phase='lost';return}
     if(campaign&&!s.units.length){
       if(s.wave<s.room.waves.length)wave()
-      else if(s.room.doors.length){s.army.finish();s.open=true;s.mapOpen=false;s.dash=0;keys.clear();stick=[0,0];return}
+      else if(s.room.doors.length){s.swing=null;s.queued=false;s.chain=0;s.army.finish();s.open=true;s.mapOpen=false;s.dash=0;keys.clear();stick=[0,0];return}
       else{s.phase='won';return}
     }
     if(!campaign&&s.time>=90)s.phase='won'
@@ -911,7 +970,7 @@ function createHorde(seed,campaign=false){
   reset()
   return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
-    return {x,z,hp,score,manual,auto,slashes,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
+    return {x,z,hp,score,manual,auto,slashes,swings:s.swings,blade:s.blade,allies:s.army?.kills||0,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}
 }
 if(typeof module!=='undefined')module.exports={createHorde}
@@ -1191,6 +1250,7 @@ function arenaRenderer(canvas,config){
       if(!u||u.hp<=0)continue
       const t=s.army.types[u.type],X=u.x,Z=u.z,H=u.type>=3?1.3:1
       const c=u.guard>.52&&s.time>1?0xffffff:t.color
+      if(s.dash&&u.fromX!==undefined)rod(u.fromX,.33,u.fromZ,X,.44,Z,.01,.125,t.color,0)
       post(X,Z,.02,.04,.48,.48,0x163446)
       post(X,Z,.08,.66*H,.4,.24,c)
       post(X,Z,.66*H,.32,.24,.27,0x12354d)
@@ -1230,8 +1290,27 @@ function arenaRenderer(canvas,config){
       body(1.73,.46,.82,.07,0xffffdf,0)
       body(2.19,.13,.11,.08,red,0)
       const tip=(a,d,y)=>[x+cos(a)*d*r,y*r,z+sin(a)*d*r]
-      rod(...tip(A+.39,.33,.9),...tip(A+.39,2.15,1.3),.107*r,.025*r,0xdffff8,0)
-      rod(...tip(A+.39,.64,.98),...tip(A+.39,.74,1),.21*r,.21*r,0xffb238,0)
+      const blade=s.swing
+      let angle=A+.39,length=2.15*r,high=1.3
+      if(blade){
+        const {sign,progress,half,reach}=blade
+        angle=blade.angle+sign*half*(progress*2-1)
+        length=reach
+        high=1.32-.68*progress
+        const fade=Math.min(1,(1-blade.age/blade.duration)*5)
+        for(let j=0;j<20;j++){
+          const start=angle-sign*j*.11,end=start-sign*.11
+          if((j+1)*.11>progress*half*2)break
+          const thickness=(1-j/20)*fade
+          const edge=(d,a)=>[x+d*cos(a),high+.012*j,z+d*sin(a)]
+          rod(...edge(reach,start),...edge(reach,end),.086*thickness,.078*thickness,0xfffeed,0)
+          rod(...edge(reach-.17,start),...edge(reach-.17,end),.17*thickness,.16*thickness,s.combo===2?0xff9945:0x58e9da,0)
+        }
+      }
+      const hand=tip(angle,.68,.97)
+      rod(...tip(angle-.5,.25,1.08),...hand,.18*r,.12*r,0x1e6a88)
+      rod(...hand,x+length*cos(angle),high,z+length*sin(angle),.115*r,.025*r,0xdffff8,0)
+      rod(...hand,...tip(angle,.79,1),.2*r,.2*r,0xffb238,0)
     }
     flush(x,z,yaw,k,w,h,top,room)
   }
@@ -1299,12 +1378,18 @@ small{font:bold 11px system-ui;letter-spacing:.22em;color:#ffda87}
 #boss meter{height:10px}
 @media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#boss{top:13%}}
 @media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
+#actions{display:flex;gap:9px;align-items:center}
+#attack{width:78px;height:78px;border-radius:50%;border:2px solid #97ffeb;color:#d6fff6;background:#0b4143c9}
+#attack:active,#attack.slashing{background:#26766c}
+#hint{font-size:12px}
+@media(max-width:800px){#hint{display:none}}
+@media(max-height:480px){#cut,#attack{width:60px;min-width:60px;height:60px;padding:0}}
 </style>
 <div id="hud">
 <header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button id="switch" aria-label="시점 전환">탑뷰</button><button aria-label="r">↻</button></div></header>
 <canvas id="map" width="200" height="200"></canvas><div id="boss" hidden>월식의 군주<meter></meter></div>
-<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 Q E 회전　 V 시점</div><button id="cut" aria-label="f">돌진</button></footer>
-<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>성문을 열고 월식궁까지 돌파하세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
+<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD 이동　J 연속 베기　Space 동반 돌진　Q E 회전　V 시점</div><div id="actions"><button id="attack" aria-label="기본 공격">베기</button><button id="cut" aria-label="f">돌진</button></div></footer>
+<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>베기를 누른 채 돌진으로 밀어보세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
 <div id="dialog" hidden></div></div>`)
 const el=id=>document.getElementById(id)
 const tap=k=>{document.activeElement.blur();input(k,true);input(k,false)}
@@ -1334,7 +1419,19 @@ function mapHUD(s){
   c.fillStyle='#87fff1';c.beginPath();c.moveTo(0,-2.7);c.lineTo(-1.5,1.3);c.lineTo(1.5,1.3);c.fill()
   c.restore()
 }
-const cut=el('cut'),pad=el('pad')
+const cut=el('cut'),pad=el('pad'),attack=el('attack')
+let sliding=false
+attack.onpointerdown=e=>{e.preventDefault();sliding=false;attack.setPointerCapture(e.pointerId);input('j',true)}
+attack.onpointermove=e=>{
+  if(!attack.hasPointerCapture(e.pointerId))return
+  const r=cut.getBoundingClientRect()
+  const over=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+  if(over&&!sliding)tap('f')
+  sliding=over
+}
+attack.onpointerup=attack.onpointercancel=attack.onlostpointercapture=()=>input('j',false)
+surface.oncontextmenu=e=>e.preventDefault()
+let mouseAttack=null
 cut.onpointerdown=e=>{e.preventDefault();cut.setPointerCapture(e.pointerId);input('f',true)}
 cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=()=>input('f',false)
 let pointer=null,origin,drag=null
@@ -1346,6 +1443,9 @@ function steer(e){
 for(const node of [pad,surface]){
   node.onpointerdown=e=>{
     node.setPointerCapture(e.pointerId)
+    if(node===surface&&e.pointerType==='mouse'&&e.button===0){
+      mouseAttack=e.pointerId;input('j',true);return
+    }
     if(node===surface&&(e.pointerType==='mouse'||e.clientX>innerWidth/2)){
       drag={x:e.clientX,yaw:game.view().yaw,id:e.pointerId};return
     }
@@ -1358,12 +1458,13 @@ for(const node of [pad,surface]){
     else steer(e)
   }
   node.onlostpointercapture=node.onpointercancel=node.onpointerup=e=>{
+    if(e.pointerId===mouseAttack){input('j',false);mouseAttack=null}
     if(e.pointerId===pointer){game.move(0,0);pointer=null;el('nub').style.transform=''}
     if(drag?.id===e.pointerId)drag=null
   }
 }
 addEventListener('blur',()=>{
-  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','q','e'])input(k,false)
+  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','j','q','e'])input(k,false)
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
@@ -1385,6 +1486,8 @@ game.hud=s=>{
   if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
   drawItinerary(s)
   drawCamp(s)
+  attack.classList.toggle('slashing',!!s.swing)
+  attack.textContent=s.swing?['가르기','역베기','회전참'][s.combo]:'베기'
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''
@@ -1396,8 +1499,8 @@ game.hud=s=>{
   panel.hidden=['ready','play'].includes(phase)
   if(panel.hidden)return
   const upgrade=phase==='upgrade',pause=phase==='pause'
-  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>비검 '+s.auto+'　·　돌진 '+s.manual+(s.army?'　·　부대 '+s.army.kills:'')+' 처치</p>'
-  const choices=upgrade?['1　비검 한 자루 추가','2　돌진 범위 확대 · 재사용 단축','3　체력 35 회복 · 비검 가속']:[pause?'계속하기':'다시 도전']
+  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>베기 '+s.blade+'　·　비검 '+s.auto+'　·　돌진 '+s.manual+(s.army?'　·　부대 '+s.army.kills:'')+' 처치</p>'
+  const choices=upgrade?[s.count?'1　비검 장비 +1':'1　비검 장착 · 자동 사격','2　돌진 범위 확대 · 재사용 단축','3　체력 35 회복 · 기본 공격 가속']:[pause?'계속하기':'다시 도전']
   choices.forEach((text,i)=>{
     const b=document.createElement('button');b.textContent=text
     b.onclick=()=>upgrade?game.choose(i):tap(pause?'p':'r');panel.append(b)

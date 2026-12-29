@@ -1,5 +1,5 @@
 {
-  "intent":"몰려오는 적을 자동 검과 돌진으로 사냥하는 무쌍 서바이벌",
+  "intent":"몰려오는 적을 연속 베기와 부대 돌진으로 사냥하는 무쌍 서바이벌",
   "title":"월하검무 · Moonfall",
   "seed":71,
   "paint":"#ff4937",
@@ -9,9 +9,9 @@
   "steps":[
     {"keys":[],"frames":0,"checks":[]},
     {"keys":["ArrowRight","f"],"frames":9,"checks":[["x",">",0],["slashes",">",0],["manual",">",0]]},
-    {"keys":["ArrowUp"],"frames":150,"checks":[["auto",">",0],["z","<",2],["score",">",2]]},
+    {"keys":["ArrowUp","j"],"frames":150,"checks":[["swings",">",0],["auto","=",0],["z","<",2],["score",">",2]]},
     {"keys":["r"],"frames":0,"checks":[["score","=",0],["x","=",0],["hp","=",0]]},
-    {"keys":["w"],"frames":40,"checks":[["auto",">",0],["slashes","=",0]]},
+    {"keys":["j"],"frames":40,"checks":[["blade",">",0],["auto","=",0],["slashes","=",0]]},
     {"keys":["r"],"frames":0,"checks":[["auto","=",0]]}
   ]
 }

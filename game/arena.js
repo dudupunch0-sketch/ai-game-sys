@@ -273,6 +273,7 @@ function arenaRenderer(canvas,config){
       if(!u||u.hp<=0)continue
       const t=s.army.types[u.type],X=u.x,Z=u.z,H=u.type>=3?1.3:1
       const c=u.guard>.52&&s.time>1?0xffffff:t.color
+      if(s.dash&&u.fromX!==undefined)rod(u.fromX,.33,u.fromZ,X,.44,Z,.01,.125,t.color,0)
       post(X,Z,.02,.04,.48,.48,0x163446)
       post(X,Z,.08,.66*H,.4,.24,c)
       post(X,Z,.66*H,.32,.24,.27,0x12354d)
@@ -312,8 +313,27 @@ function arenaRenderer(canvas,config){
       body(1.73,.46,.82,.07,0xffffdf,0)
       body(2.19,.13,.11,.08,red,0)
       const tip=(a,d,y)=>[x+cos(a)*d*r,y*r,z+sin(a)*d*r]
-      rod(...tip(A+.39,.33,.9),...tip(A+.39,2.15,1.3),.107*r,.025*r,0xdffff8,0)
-      rod(...tip(A+.39,.64,.98),...tip(A+.39,.74,1),.21*r,.21*r,0xffb238,0)
+      const blade=s.swing
+      let angle=A+.39,length=2.15*r,high=1.3
+      if(blade){
+        const {sign,progress,half,reach}=blade
+        angle=blade.angle+sign*half*(progress*2-1)
+        length=reach
+        high=1.32-.68*progress
+        const fade=Math.min(1,(1-blade.age/blade.duration)*5)
+        for(let j=0;j<20;j++){
+          const start=angle-sign*j*.11,end=start-sign*.11
+          if((j+1)*.11>progress*half*2)break
+          const thickness=(1-j/20)*fade
+          const edge=(d,a)=>[x+d*cos(a),high+.012*j,z+d*sin(a)]
+          rod(...edge(reach,start),...edge(reach,end),.086*thickness,.078*thickness,0xfffeed,0)
+          rod(...edge(reach-.17,start),...edge(reach-.17,end),.17*thickness,.16*thickness,s.combo===2?0xff9945:0x58e9da,0)
+        }
+      }
+      const hand=tip(angle,.68,.97)
+      rod(...tip(angle-.5,.25,1.08),...hand,.18*r,.12*r,0x1e6a88)
+      rod(...hand,x+length*cos(angle),high,z+length*sin(angle),.115*r,.025*r,0xdffff8,0)
+      rod(...hand,...tip(angle,.79,1),.2*r,.2*r,0xffb238,0)
     }
     flush(x,z,yaw,k,w,h,top,room)
   }

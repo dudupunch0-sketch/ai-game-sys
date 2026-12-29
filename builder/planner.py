@@ -102,12 +102,12 @@ def validate(spec):
             raise ValueError('invalid replay fields')
         if type(step['frames']) is not int or not 0 <= step['frames'] <= 3600:
             raise ValueError('invalid frame count')
-        if not isinstance(step['keys'],list) or set(step['keys'])-KEYS:
+        if not isinstance(step['keys'],list) or set(step['keys'])-(KEYS|({'j'} if mode=='arena' else set())):
             raise ValueError('invalid key')
         if not isinstance(step['checks'],list):
             raise ValueError('invalid checks')
         for field, op, ref in step['checks']:
-            allowed = FIELDS | ({'manual','auto','hp','slashes','level','enemies'} if mode == 'arena' else set())
+            allowed = FIELDS | ({'manual','auto','blade','swings','allies','hp','slashes','level','enemies'} if mode == 'arena' else set())
             if field not in allowed or op not in ('<','>','=') or type(ref) is not int or not 0 <= ref < i:
                 raise ValueError('invalid replay assertion')
     if not any(s['checks'] for s in steps):

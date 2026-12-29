@@ -80,11 +80,11 @@ def browser(data):
         if renderer == 'webgl2':
             # Same instant, different camera. Return to the original pose without advancing time.
             page.mouse.move(480,260)
-            page.mouse.down()
+            page.mouse.down(button='right' if data['config']['mode']=='arena' else 'left')
             page.mouse.move(235,260)
             page.evaluate('game.draw()')
             page.screenshot(path='orbit.jpg',quality=93)
-            page.mouse.up()
+            page.mouse.up(button='right' if data['config']['mode']=='arena' else 'left')
             page.evaluate('game.draw()')
         page.set_viewport_size({'width':390,'height':844})
         if bird:
@@ -111,6 +111,12 @@ def browser(data):
                         or page.evaluate('surface.toDataURL()') == original):
                     raise RuntimeError('camera toggle failed: '+tag)
                 page.screenshot(path=tag+'.jpg')
+            page.locator('#attack').tap(timeout=3000)
+            page.evaluate('game.tick(.19);game.draw()')
+            if not page.evaluate('game.state().blade>0 && game.state().auto===0'):
+                raise RuntimeError('tap attack failed')
+            page.screenshot(path='blade.jpg')
+            page.evaluate("game.key('r',true);game.draw()")
             switch_camera(True,'top-ready')
             switch_camera(False,'chase-ready')
             page.locator('[aria-label=f]').tap()
@@ -149,7 +155,7 @@ def browser(data):
             page.screenshot(path='boss-warning.jpg')
             page.evaluate('''()=>{
               game.tick(5.4)
-              game.data.units[0].hp=1
+              game.data.units[0].hp=1;game.key('j',true)
               game.tick(.6);game.draw()
             }''')
             page.screenshot(path='recover.jpg')

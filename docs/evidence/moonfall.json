@@ -746,6 +746,339 @@
   "replays": [
     {
       "spec": {
+        "intent": "몰려오는 적을 연속 베기와 부대 돌진으로 사냥하는 무쌍 서바이벌",
+        "title": "월하검무 · Moonfall",
+        "seed": 71,
+        "paint": "#ff4937",
+        "scale": 0.18,
+        "subject": [
+          0.06,
+          0.17
+        ],
+        "visual": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+        "steps": [
+          {
+            "keys": [],
+            "frames": 0,
+            "checks": []
+          },
+          {
+            "keys": [
+              "ArrowRight",
+              "f"
+            ],
+            "frames": 9,
+            "checks": [
+              [
+                "x",
+                ">",
+                0
+              ],
+              [
+                "slashes",
+                ">",
+                0
+              ],
+              [
+                "manual",
+                ">",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "ArrowUp",
+              "j"
+            ],
+            "frames": 150,
+            "checks": [
+              [
+                "swings",
+                ">",
+                0
+              ],
+              [
+                "auto",
+                "=",
+                0
+              ],
+              [
+                "z",
+                "<",
+                2
+              ],
+              [
+                "score",
+                ">",
+                2
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "score",
+                "=",
+                0
+              ],
+              [
+                "x",
+                "=",
+                0
+              ],
+              [
+                "hp",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "j"
+            ],
+            "frames": 40,
+            "checks": [
+              [
+                "blade",
+                ">",
+                0
+              ],
+              [
+                "auto",
+                "=",
+                0
+              ],
+              [
+                "slashes",
+                "=",
+                0
+              ]
+            ]
+          },
+          {
+            "keys": [
+              "r"
+            ],
+            "frames": 0,
+            "checks": [
+              [
+                "auto",
+                "=",
+                0
+              ]
+            ]
+          }
+        ]
+      },
+      "iterations": [
+        {
+          "config": {
+            "mode": "arena",
+            "title": "월하검무 · Moonfall",
+            "scale": 0.18,
+            "seed": 71,
+            "paint": "#ff4937",
+            "sun": 0.36,
+            "relief": 1
+          },
+          "renderer": {
+            "vehicle": "webgl2"
+          },
+          "evaluation": {
+            "failures": [],
+            "width": 0.08529741863075196,
+            "framed": true,
+            "measurements": {
+              "start": {
+                "box": [
+                  442,
+                  256,
+                  518,
+                  362
+                ],
+                "pixels": 4462,
+                "width": 0.08529741863075196
+              },
+              "move": {
+                "box": [
+                  394,
+                  256,
+                  567,
+                  360
+                ],
+                "pixels": 5219,
+                "width": 0.1941638608305275
+              },
+              "mobile": {
+                "box": [
+                  167,
+                  374,
+                  223,
+                  459
+                ],
+                "pixels": 2936,
+                "width": 0.14358974358974358
+              }
+            },
+            "review": "푸른 돌바닥, 흰 삿갓과 붉은 목도리, 검은 도깨비와 금빛 돌진 궤적 구분",
+            "method": "paired frame mask + state",
+            "states": [
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "swings": 0,
+                "blade": 0,
+                "allies": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 95
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "swings": 0,
+                "blade": 0,
+                "allies": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 95
+              },
+              {
+                "x": 4.2,
+                "z": 0,
+                "hp": 100,
+                "score": 4,
+                "manual": 4,
+                "auto": 0,
+                "slashes": 1,
+                "swings": 0,
+                "blade": 0,
+                "allies": 0,
+                "level": 1,
+                "time": 0.15,
+                "phase": "play",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 91
+              },
+              {
+                "x": 5.320000000000001,
+                "z": -2.61,
+                "hp": 100,
+                "score": 17,
+                "manual": 6,
+                "auto": 0,
+                "slashes": 1,
+                "swings": 2,
+                "blade": 8,
+                "allies": 3,
+                "level": 2,
+                "time": 0.6833333333333338,
+                "phase": "upgrade",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 78
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "swings": 0,
+                "blade": 0,
+                "allies": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 95
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 8,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "swings": 3,
+                "blade": 5,
+                "allies": 3,
+                "level": 1,
+                "time": 0.6666666666666671,
+                "phase": "play",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 87
+              },
+              {
+                "x": 0,
+                "z": 0,
+                "hp": 100,
+                "score": 0,
+                "manual": 0,
+                "auto": 0,
+                "slashes": 0,
+                "swings": 0,
+                "blade": 0,
+                "allies": 0,
+                "level": 1,
+                "time": 0,
+                "phase": "ready",
+                "stage": 0,
+                "wave": 1,
+                "open": false,
+                "enemies": 95
+              }
+            ]
+          },
+          "decision": {
+            "decision": "pass",
+            "reason": "automated checks passed",
+            "iteration": 1,
+            "engine": "browser",
+            "spent": 0,
+            "selected": 1
+          }
+        }
+      ]
+    }
+  ],
+  "beforeManualAttack": [
+    {
+      "spec": {
         "intent": "몰려오는 적을 자동 검과 돌진으로 사냥하는 무쌍 서바이벌",
         "title": "월하검무 · Moonfall",
         "seed": 71,

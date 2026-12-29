@@ -40,12 +40,18 @@ small{font:bold 11px system-ui;letter-spacing:.22em;color:#ffda87}
 #boss meter{height:10px}
 @media(max-width:670px){#clock{font-size:12px;padding:4px 7px}#intro{bottom:17%}#map{width:70px;height:70px}#switch{height:36px}#boss{top:13%}}
 @media(max-height:510px){#map{width:55px;height:55px;top:69px}#intro{bottom:2%}#intro strong{font-size:20px}#clock{font-size:12px}#boss{top:21%}#intro button{height:32px;margin-top:3px}#switch{top:37px}}
+#actions{display:flex;gap:9px;align-items:center}
+#attack{width:78px;height:78px;border-radius:50%;border:2px solid #97ffeb;color:#d6fff6;background:#0b4143c9}
+#attack:active,#attack.slashing{background:#26766c}
+#hint{font-size:12px}
+@media(max-width:800px){#hint{display:none}}
+@media(max-height:480px){#cut,#attack{width:60px;min-width:60px;height:60px;padding:0}}
 </style>
 <div id="hud">
 <header><div id="life"><div id="stats"></div><meter id="hp" max="100"></meter><meter id="xp"></meter></div><div id="clock"></div><div id="menu"><button aria-label="일시정지">Ⅱ</button><button id="switch" aria-label="시점 전환">탑뷰</button><button aria-label="r">↻</button></div></header>
 <canvas id="map" width="200" height="200"></canvas><div id="boss" hidden>월식의 군주<meter></meter></div>
-<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD · 방향키 이동　 SPACE 돌진 베기　 Q E 회전　 V 시점</div><button id="cut" aria-label="f">돌진</button></footer>
-<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>성문을 열고 월식궁까지 돌파하세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
+<footer><div id="pad"><div id="nub"></div></div><div id="hint">WASD 이동　J 연속 베기　Space 동반 돌진　Q E 회전　V 시점</div><div id="actions"><button id="attack" aria-label="기본 공격">베기</button><button id="cut" aria-label="f">돌진</button></div></footer>
+<div id="intro"><small>MOONFALL</small><strong>월하검무</strong>베기를 누른 채 돌진으로 밀어보세요<br><button id="campaign">원정 시작</button><button id="legacy">90초 생존</button></div>
 <div id="dialog" hidden></div></div>`)
 const el=id=>document.getElementById(id)
 const tap=k=>{document.activeElement.blur();input(k,true);input(k,false)}
@@ -75,7 +81,19 @@ function mapHUD(s){
   c.fillStyle='#87fff1';c.beginPath();c.moveTo(0,-2.7);c.lineTo(-1.5,1.3);c.lineTo(1.5,1.3);c.fill()
   c.restore()
 }
-const cut=el('cut'),pad=el('pad')
+const cut=el('cut'),pad=el('pad'),attack=el('attack')
+let sliding=false
+attack.onpointerdown=e=>{e.preventDefault();sliding=false;attack.setPointerCapture(e.pointerId);input('j',true)}
+attack.onpointermove=e=>{
+  if(!attack.hasPointerCapture(e.pointerId))return
+  const r=cut.getBoundingClientRect()
+  const over=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom
+  if(over&&!sliding)tap('f')
+  sliding=over
+}
+attack.onpointerup=attack.onpointercancel=attack.onlostpointercapture=()=>input('j',false)
+surface.oncontextmenu=e=>e.preventDefault()
+let mouseAttack=null
 cut.onpointerdown=e=>{e.preventDefault();cut.setPointerCapture(e.pointerId);input('f',true)}
 cut.onpointerup=cut.onpointercancel=cut.onlostpointercapture=()=>input('f',false)
 let pointer=null,origin,drag=null
@@ -87,6 +105,9 @@ function steer(e){
 for(const node of [pad,surface]){
   node.onpointerdown=e=>{
     node.setPointerCapture(e.pointerId)
+    if(node===surface&&e.pointerType==='mouse'&&e.button===0){
+      mouseAttack=e.pointerId;input('j',true);return
+    }
     if(node===surface&&(e.pointerType==='mouse'||e.clientX>innerWidth/2)){
       drag={x:e.clientX,yaw:game.view().yaw,id:e.pointerId};return
     }
@@ -99,12 +120,13 @@ for(const node of [pad,surface]){
     else steer(e)
   }
   node.onlostpointercapture=node.onpointercancel=node.onpointerup=e=>{
+    if(e.pointerId===mouseAttack){input('j',false);mouseAttack=null}
     if(e.pointerId===pointer){game.move(0,0);pointer=null;el('nub').style.transform=''}
     if(drag?.id===e.pointerId)drag=null
   }
 }
 addEventListener('blur',()=>{
-  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','q','e'])input(k,false)
+  for(const k of ['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','w','a','s','d','f','j','q','e'])input(k,false)
   game.move(0,0)
   if(game.data.phase==='play')tap('p')
 })
@@ -126,6 +148,8 @@ game.hud=s=>{
   if(king){el('boss').lastChild.max=king.maxHp;el('boss').lastChild.value=king.hp}
   drawItinerary(s)
   drawCamp(s)
+  attack.classList.toggle('slashing',!!s.swing)
+  attack.textContent=s.swing?['가르기','역베기','회전참'][s.combo]:'베기'
   cut.textContent=s.cd?s.cd.toFixed(1):'돌진'
   cut.style.opacity=s.cd ? .65 : 1
   el('hud').style.boxShadow=s.flash?'inset 0 0 65px #fb382d99':''
@@ -137,8 +161,8 @@ game.hud=s=>{
   panel.hidden=['ready','play'].includes(phase)
   if(panel.hidden)return
   const upgrade=phase==='upgrade',pause=phase==='pause'
-  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>비검 '+s.auto+'　·　돌진 '+s.manual+(s.army?'　·　부대 '+s.army.kills:'')+' 처치</p>'
-  const choices=upgrade?['1　비검 한 자루 추가','2　돌진 범위 확대 · 재사용 단축','3　체력 35 회복 · 비검 가속']:[pause?'계속하기':'다시 도전']
+  panel.innerHTML='<small>MOONFALL　/　LV.'+s.level+'</small><h2>'+({upgrade:'강화 선택',pause:'일시정지',won:'새벽이 밝았다',lost:'전투 종료'})[phase]+'</h2><p>베기 '+s.blade+'　·　비검 '+s.auto+'　·　돌진 '+s.manual+(s.army?'　·　부대 '+s.army.kills:'')+' 처치</p>'
+  const choices=upgrade?[s.count?'1　비검 장비 +1':'1　비검 장착 · 자동 사격','2　돌진 범위 확대 · 재사용 단축','3　체력 35 회복 · 기본 공격 가속']:[pause?'계속하기':'다시 도전']
   choices.forEach((text,i)=>{
     const b=document.createElement('button');b.textContent=text
     b.onclick=()=>upgrade?game.choose(i):tap(pause?'p':'r');panel.append(b)

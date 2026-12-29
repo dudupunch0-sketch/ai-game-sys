@@ -4,7 +4,7 @@ const g=createHorde(71),initial=g.state()
 g.tick(1)
 assert.deepEqual(g.state(),initial)
 g.key(' ',true);g.key(' ',false);g.tick(.15)
-assert(g.state().manual>0&&g.state().auto>0)
+assert(g.state().manual>0&&g.state().auto===0)
 g.key('p',true)
 const paused=g.state()
 g.tick(1);assert.deepEqual(g.state(),paused)
@@ -13,7 +13,7 @@ for(const build of [-1,0,1]){
   assert.deepEqual(g.state(),initial)
   g.key('Enter',true)
   let peak=0
-  if(build>=0)g.key('f',true)
+  if(build>=0){g.key('f',true);g.key('j',true)}
   for(let i=0;i<5500;i++){
     if(build>=0)g.move(Math.cos(i/85),Math.sin(i/85))
     if(g.data.phase==='upgrade'){
@@ -25,7 +25,7 @@ for(const build of [-1,0,1]){
     peak=Math.max(peak,g.data.units.length)
   }
   const s=g.state()
-  assert.equal(s.score,s.auto+s.manual)
+  assert.equal(s.score,s.auto+s.manual+s.blade)
   assert.equal(s.phase,build<0?'lost':'won')
   if(build===1)assert(s.manual>s.auto)
   if(build===0)assert(s.manual<s.auto)
@@ -53,7 +53,7 @@ assert.equal(viewGame.state().stage,0)
 for(const path of [0,1]){
   const run=createHorde(71,true)
   const visited=new Set()
-  run.key('Enter',true);run.key('f',true)
+  run.key('Enter',true);run.key('f',true);run.key('j',true)
   run.travel(path)
   assert.equal(run.state().stage,0)
   let marked=false
@@ -76,7 +76,7 @@ for(const path of [0,1]){
       assert.deepEqual(run.state(),before)
       run.tick(1)
       assert.equal(s.stage,dest)
-      run.key('f',true)
+      run.key('f',true);run.key('j',true)
       continue
     }
     if(s.open){
@@ -89,7 +89,7 @@ for(const path of [0,1]){
         run.key('f',false)
         run.move(-s.x,-s.room.h-s.z)
         run.tick(1/60)
-        if(s.stage===3)run.key('f',true)
+        if(s.stage===3){run.key('f',true);run.key('j',true)}
         continue
       }
     }
@@ -193,3 +193,41 @@ assert.deepEqual(health(king),initialHp)
 king.data.army.slots[0].x=9
 king.tick(.1)
 assert.deepEqual(health(king),initialHp.map((v,i)=>i?v-24:v))
+
+// The leader only swings on input. The queued second hit starts on the
+// next tick after recovery, and holding through the third gives a full sweep.
+const sword=createHorde(71)
+sword.data.need=1000 // Isolate motion timing from level-up pauses.
+sword.key('Enter',true);sword.tick(.5)
+assert.equal(sword.state().auto,0)
+assert.equal(sword.state().swings,0)
+sword.key('j',true);sword.key('j',false)
+sword.tick(.15)
+assert.equal(sword.state().swings,1)
+sword.key('j',true)
+sword.tick(.16)
+assert.equal(sword.state().swings,2)
+sword.tick(.32)
+assert.equal(sword.data.combo,2)
+assert.equal(sword.data.swing.half,Math.PI)
+sword.key('j',false);sword.tick(.45)
+assert.equal(sword.state().swings,3)
+assert.equal(sword.state().auto,0)
+assert(sword.state().blade>0)
+const squadDash=encounter(true)
+squadDash.tick(.9)
+const squad=squadDash.data.army
+squad.slots[0].hp=0
+const fallen=[squad.slots[0].x,squad.slots[0].z]
+squadDash.key('j',true);squadDash.tick(.03)
+assert(squadDash.data.swing)
+squadDash.key('d',true);squadDash.key('f',true)
+squadDash.tick(.1)
+assert(!squadDash.data.swing)
+squadDash.tick(.09)
+for(const u of squad.slots.slice(1)){
+  assert(u.x>4)
+  assert.equal(u.hp,squad.types[u.type].hp)
+}
+assert.deepEqual([squad.slots[0].x,squad.slots[0].z],fallen)
+assert.equal(squad.slots[0].hp,0)

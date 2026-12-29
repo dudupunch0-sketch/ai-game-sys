@@ -64,7 +64,7 @@ function createHorde(seed,campaign=false){
     random=()=>((value=Math.imul(value,1664525)+1013904223)>>>0)/4294967296
     serial=0;spawnIn=0;shotIn=0;bossAt=18;stick=[0,0]
     s={x:0,z:0,dx:1,dz:0,time:0,hp:100,score:0,auto:0,manual:0,slashes:0,
-      level:1,need:16,xp:0,range:2.35,count:2,period:.47,cd:0,dash:0,immune:0,
+      level:1,need:16,xp:0,range:2.35,count:0,period:.47,swings:0,blade:0,swing:null,queued:false,combo:0,chain:0,speed:1,cd:0,dash:0,immune:0,
       phase:'ready',units:[],fx:[],flash:0}
     if(campaign){
       s.army=(typeof module==='undefined'?createCompany:require('./company.js').createCompany)()
@@ -77,7 +77,7 @@ function createHorde(seed,campaign=false){
     if(i<0||s.phase!=='upgrade')return
     if(i===0)s.count++
     if(i===1){s.range+=.48;s.recharge=max(.55,(s.recharge||1.75)-.2)}
-    if(i===2){s.hp=min(100,s.hp+35);s.period*=.86}
+    if(i===2){s.hp=min(100,s.hp+35);s.speed=Math.min(1.85,s.speed*1.12)}
     s.phase='play'
   }
   function key(k,on){
@@ -110,10 +110,11 @@ function createHorde(seed,campaign=false){
     }
     if(s.phase==='upgrade')return choose(['1','2','3'].indexOf(k))
     if(k==='q'||k==='e'){keys.add(k);return}
-    if(!['w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
+    if(!['j','w','a','s','d','ArrowRight','ArrowLeft','ArrowUp','ArrowDown','f','Enter'].includes(k))return
     if(s.phase==='ready')s.phase='play'
     keys.add(k)
     if(k==='f')s.request=.16
+    if(k==='j')s.queued=true
   }
   function move(x,z){
     if(s.army?.camp)return
@@ -124,16 +125,43 @@ function createHorde(seed,campaign=false){
     if(s.immune>0)return
     s.hp=max(0,s.hp-n);s.immune=.68;s.flash=.16
   }
-  function strike(u,manual,ally){
+  function swing(dt,stationary){
+    s.chain=Math.max(0,s.chain-dt)
+    if(s.dash||s.open){s.swing=null;s.chain=0;return}
+    if(!s.swing&&(s.queued||keys.has('j'))){
+      if(stationary){
+        let best=4.6
+        for(const u of s.units){
+          const dx=u.x-s.x,dz=u.z-s.z,d=hypot(dx,dz)
+          if(d>.01&&d<best){best=d;s.dx=dx/d;s.dz=dz/d}
+        }
+      }
+      s.combo=s.chain?(s.combo+1)%3:0
+      s.queued=false;s.swings++
+      const spin=s.combo===2,half=spin?PI:1.98
+      s.swing={angle:Math.atan2(s.dz,s.dx),sign:s.combo===1?-1:1,half,
+        reach:spin?4.25:3.55,duration:(spin ? .42 : .29)/s.speed,age:0,progress:0,previous:0}
+    }
+    const a=s.swing
+    if(!a)return
+    a.age+=dt
+    a.previous=a.progress
+    const t=min(1,max(0,(a.age/a.duration-.12)/.69))
+    a.progress=t*t*(3-2*t)
+    s.chain=.45
+  }
+  function strike(u,manual,ally,blade=false){
     if(u.hp<=0)return
-    if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
+    if(blade)s.fx.push({kind:'spark',x:u.x,z:u.z,t:.23})
+    else if(ally)s.fx.push({kind:'bolt',x:ally.x,z:ally.z,X:u.x,Z:u.z,t:.13,color:s.army.types[ally.type].color})
     else if(!manual)s.fx.push({kind:'bolt',x:s.x,z:s.z,X:u.x,Z:u.z,t:.145})
-    u.hp-=ally?s.army.types[ally.type].power:manual?5:1;u.hit=.13
+    u.hp-=ally?s.army.types[ally.type].power:blade?(s.combo===2?5:2):manual?5:1;u.hit=.13
     if(u.hp>0)return
     if(u.king)s.meteor=null
     s.score++;s.xp+=u.boss?8:1
     if(s.army)s.army.gold+=u.boss?15:Number(s.score%3===0)
     if(ally)s.army.kills++
+    else if(blade)s.blade++
     else if(manual)s.manual++
     else s.auto++
     s.fx.push({kind:'spark',x:u.x,z:u.z,t:.3})
@@ -170,12 +198,15 @@ function createHorde(seed,campaign=false){
     if(!s.dash&&len>.05){s.dx=(x*cos(yaw)-z*sin(yaw))/len;s.dz=(x*sin(yaw)+z*cos(yaw))/len}
     if(!s.cd&&(s.request||keys.has('f'))){
       s.cd=s.recharge||1.75;s.dash=.19;s.immune=max(s.immune,.38);s.slashes++
+      s.army?.startDash()
       s.fromX=s.x;s.fromZ=s.z;s.request=0
     }
+    swing(dt,len<=.05)
     const step=s.dash?min(dt,s.dash)*28:len>.05?dt*5.4:0
     s.x+=s.dx*step;s.z+=s.dz*step
     if(campaign){
       maps.confine(s.room,s)
+      if(s.dash)s.army.followDash(s,1-max(0,s.dash-dt)/.19,maps.confine)
       if(s.open){
         s.dash=max(0,s.dash-dt)
         const i=s.room.doors.findIndex(([X])=>Math.abs(X-s.x)<2.5&&s.z<1.6-s.room.h)
@@ -217,11 +248,21 @@ function createHorde(seed,campaign=false){
         const a=Math.atan2(s.dz,s.dx)+(random()-.5)*2.7
         u.x=s.x+13*cos(a);u.z=s.z+13*sin(a);continue
       }
+      const aSwing=s.swing
+      if(aSwing&&d<aSwing.reach&&u.swingId!==s.swings&&aSwing.progress>aSwing.previous){
+        const relative=Math.atan2(-dz,-dx)-aSwing.angle
+        const angle=Math.atan2(sin(relative),cos(relative))*aSwing.sign
+        // Sweep the entire interval between simulation steps, once per target.
+        if(d<.78||(angle>=aSwing.half*(2*aSwing.previous-1)-.1&&angle<=aSwing.half*(2*aSwing.progress-1)+.1)){
+          u.swingId=s.swings
+          strike(u,false,null,true)
+        }
+      }
       if(s.dash&&d<s.range&&u.cut!==s.slashes){
         u.cut=s.slashes;strike(u,true)
       }
       if(u.hp<=0)continue
-      if(shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
+      if(s.count&&shotIn<=dt&&(d<9||(campaign&&(s.units.length<=6||shotIn< -1.5)))){u.distance=d;targets.push(u)}
       if(u.boss&&u.wind>0){
         u.wind-=dt
         if(u.wind<=0){
@@ -256,20 +297,21 @@ function createHorde(seed,campaign=false){
       grid.get(cell).push(u)
       u.x+=vx*dt;u.z+=vz*dt
     }
-    s.dash=max(0,s.dash-dt)
-    shotIn-=dt
+    if(s.swing&&s.swing.age>=s.swing.duration)s.swing=null
+    if(s.count)shotIn-=dt
     if(shotIn<=0&&targets.length){
       targets.sort((a,b)=>a.distance-b.distance)
       for(const u of targets.slice(0,s.count))strike(u,false)
       shotIn=s.period
     }
     if(campaign)s.army.fight(s,dt,maps.confine,strike)
+    s.dash=max(0,s.dash-dt)
     s.units=s.units.filter(u=>u.hp>0)
     if(campaign)for(const u of s.units)maps.confine(s.room,u)
     if(!s.hp){s.phase='lost';return}
     if(campaign&&!s.units.length){
       if(s.wave<s.room.waves.length)wave()
-      else if(s.room.doors.length){s.army.finish();s.open=true;s.mapOpen=false;s.dash=0;keys.clear();stick=[0,0];return}
+      else if(s.room.doors.length){s.swing=null;s.queued=false;s.chain=0;s.army.finish();s.open=true;s.mapOpen=false;s.dash=0;keys.clear();stick=[0,0];return}
       else{s.phase='won';return}
     }
     if(!campaign&&s.time>=90)s.phase='won'
@@ -280,7 +322,7 @@ function createHorde(seed,campaign=false){
   reset()
   return {key,move,tick,choose,look,view,travel,get data(){return s},state(){
     const {x,z,hp,score,manual,auto,slashes,level,time,phase,units}=s
-    return {x,z,hp,score,manual,auto,slashes,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
+    return {x,z,hp,score,manual,auto,slashes,swings:s.swings,blade:s.blade,allies:s.army?.kills||0,level,time,phase,stage:s.stage??-1,wave:s.wave||0,open:!!s.open,enemies:units.length}
   }}
 }
 if(typeof module!=='undefined')module.exports={createHorde}
