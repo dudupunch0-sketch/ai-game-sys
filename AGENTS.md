@@ -12,6 +12,8 @@
 
 ## 작업별 진입점
 
+- [웹툰 렌더링 실험실](docs/architecture/webtoon.md)
+
 - [Paradox Arcade](docs/games/paradox-arcade.md)
 
 - [공통 타격 연출과 Impact Lab](docs/architecture/combat-feedback.md)

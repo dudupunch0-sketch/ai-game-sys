@@ -8,6 +8,8 @@
 
 [촬영 모드와 횡단보도](games/crosswalk.md)
 
+[웹툰 렌더링 실험실과 개발 계획](architecture/webtoon.md)
+
 [공통 타격 연출과 Impact Lab](architecture/combat-feedback.md)
 
 ## 규칙과 설계
@@ -51,6 +53,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-31 | 그래픽 | [월영 웹툰 공정 비교](history/2026/12/2026-12-31-webtoon.md) |
 | 2026-12-30 | 협업 | [Muse 합류와 레포 분석](muse/2026-12-30.md) |
 | 2026-12-30 | 협업 | [Worker 요청함 개설](history/2026/12/2026-12-30-worker.md) |
 | 2026-12-30 | 자산 | [철제 드럼통의 원통 UV·반사·녹](history/2026/12/2026-12-30-drum.md) · [비교 화면](evidence/drum.jpg) |

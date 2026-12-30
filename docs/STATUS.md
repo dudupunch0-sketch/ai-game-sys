@@ -1,4 +1,4 @@
-# 현재 상태 · 2026-12-30
+# 현재 상태 · 2026-12-31
 
 [문서 색인](INDEX.md) · [구현과 검수](rules/development.md#구현과-검수) · [Gemini Neon](rules/development.md#gemini-neon-활용) · [세션 교체와 인계](rules/development.md#세션-교체와-인계) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
@@ -7,6 +7,8 @@
 [공통 시스템 개선](history/2026/12/2026-12-30-system.md) · 기준 1679c44. 환경 고정과 조립기 분리 검증 완료. [Actions 요약](rules/verification.md#actions-결과-읽기)에서 실패와 생략 항목을 먼저 확인한다. Pages 설정 전환과 실패 시 배포 차단 검증이 남았다. [교대 기준](rules/development.md#세션-교체와-인계)
 
 ## 구현과 검증
+
+- [웹툰 렌더링 실험실](architecture/webtoon.md)에서 월영의 선화부터 최종 보정까지 비교한다. 다음은 재질 제작실의 회전 메시에서 단계형 명암과 외곽선을 검증하는 작업이다. [개발 이력](history/2026/12/2026-12-31-webtoon.md)
 
 - [철제 드럼통](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#drum)에서 원통 이음새와 철 노출·녹을 비교한다. [검증 기록](history/2026/12/2026-12-30-drum.md)
 

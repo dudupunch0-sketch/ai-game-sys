@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>월영 · 웹툰 렌더링 실험실</title>
+<style>
+*{box-sizing:border-box}
+body{background:#121216;color:#f4eee8;margin:0;font:15px/1.5 system-ui,sans-serif;word-break:keep-all;accent-color:#f4b587}
+main{width:min(1080px,94%);margin:auto}
+header,.row,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:16px 0;border-bottom:1px solid #39363c;margin-bottom:22px}
+b,small{color:#efb58e;font:600 12px monospace;letter-spacing:2px}
+a{color:#ccc6c6;text-decoration:none}
+article{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:5%;align-items:center}
+figure{position:relative;margin:auto;width:min(100%,68vh)}
+[hidden]{display:none}canvas{display:block;width:100%;height:auto}
+#before{position:absolute;inset:0}
+#cut{position:absolute;top:0;bottom:0;background:white;width:2px;box-shadow:0 0 4px #222}
+#cut:after{content:'↔';position:absolute;top:48%;transform:translateX(-50%);border-radius:50%;background:white;color:black;padding:3px 7px}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:2px solid #efb58e}
+h1{font:700 38px serif;margin:8px 0}
+p{color:#bdb7c1;margin:6px 0 18px;min-height:3em}
+nav{display:flex;gap:7px;margin:12px 0}
+button{font:inherit;color:inherit;background:#27262d;border:1px solid #45434c;border-radius:6px;padding:10px;cursor:pointer}
+nav button{padding:3px;flex:1;font-size:14px}
+nav canvas{border-radius:3px;margin-bottom:5px}
+button[aria-pressed=true],button:hover{border-color:#f4b587;color:#f4b587}
+label,.row{padding:11px 0;border-top:1px solid #36343a}
+input[type=checkbox]{width:19px;height:19px}
+input[type=range]{width:62%}
+#save{background:#f2bb94;color:#20191a;font-weight:bold;flex:1}
+footer{padding:18px 0;color:#aaa4af;font-size:13px}
+@media(max-width:760px){
+ article{display:block}figure{width:min(100%,39vh)}header{font-size:12px;padding:9px 0;margin-bottom:10px}
+ section{margin:12px auto;max-width:470px}h1{font-size:24px;display:inline;margin-right:10px}
+ nav canvas{max-height:58px;object-fit:cover}p{min-height:0;margin-bottom:8px;font-size:14px}
+}
+</style>
+<main>
+<header><b>WEBTOON LAB</b><a href="asset-studio.html">자산 제작실 ↗</a></header>
+<article>
+<figure>
+<canvas id="view" width="800" height="1000" aria-label="월영 검사 공정 미리보기"></canvas>
+<canvas id="before" width="800" height="1000" hidden aria-hidden="true" style="pointer-events:none"></canvas>
+<div id="cut" hidden></div>
+<input id="split" type="range" aria-label="왼쪽 선화 비율" min="0" max="100" value="50" hidden>
+</figure>
+<section>
+<small>무협 단편 · 월영</small>
+<h1>달빛을 가르는 검</h1>
+<nav aria-label="제작 공정"></nav>
+<p id="note" aria-live="polite"></p>
+<label>선화와 비교<input type="checkbox" id="compare"></label>
+<label>광원 방향<input id="light" type="range" min="-100" max="100" value="65"></label>
+<div class="row"><label style="border:0;padding:0"><input type="checkbox" id="hatch" checked>빗금</label><label style="border:0;padding:0"><input type="checkbox" id="rim" checked>역광</label></div>
+<div class="row"><button id="reset">초기화</button><button id="save">현재 공정 PNG 저장</button></div>
+<footer>비교할 때 그림 위를 좌우로 밀어 보세요. 저장한 그림에는 비교선이 들어가지 않습니다.</footer>
+</section></article></main>
+<script src="../game/webtoon.js"></script>
+<script src="../game/swordswoman.js"></script>
+<script>
+const el=id=>document.getElementById(id)
+const notes=['윤곽선과 옷 주름만 남겨 동작을 확인합니다.','빛이 닿지 않는 면과 빗금의 밀도를 확인합니다.','머리와 옷, 장신구에 고유한 색을 입힙니다.','달과 산을 겹쳐 인물의 윤곽을 드러냅니다.','검기와 불티를 더하고 화면 가장자리를 어둡게 합니다.']
+let stage=4
+const buttons=Webtoon.stages.map((name,i)=>{
+  const b=document.createElement('button'),thumb=document.createElement('canvas')
+  thumb.width=128
+  thumb.height=160
+  Webtoon.render(thumb,drawSwordswoman,{stage:i,light:.65,hatch:true,rim:true})
+  b.append(thumb,name)
+  b.onclick=()=>{stage=i;paint()}
+  document.querySelector('nav').append(b)
+  return b
+})
+function splitView(){
+  const x=el('split').value
+  el('before').style.clipPath='inset(0 '+(100-x)+'% 0 0)'
+  el('cut').style.left=x+'%'
+}
+function paint(){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===stage))
+  el('note').textContent=notes[stage]
+  const options={stage,light:el('light').value/100,hatch:el('hatch').checked,rim:el('rim').checked}
+  Webtoon.render(el('view'),drawSwordswoman,options)
+  const compare=stage>0&&el('compare').checked
+  el('compare').disabled=!stage
+  el('light').disabled=el('rim').disabled=!stage
+  for(const id of ['cut','split','before'])el(id).hidden=!compare
+  if(compare)Webtoon.render(el('before'),drawSwordswoman,{...options,stage:0})
+  splitView()
+}
+el('split').oninput=splitView
+for(const id of ['light','hatch','rim','compare'])el(id).oninput=paint
+el('reset').onclick=()=>{
+  stage=4
+  document.querySelectorAll('input').forEach(i=>{i.value=i.defaultValue;i.checked=i.defaultChecked})
+  paint()
+}
+el('save').onclick=()=>{
+  const a=document.createElement('a')
+  a.download='월영-'+Webtoon.stages[stage]+'.png'
+  a.href=el('view').toDataURL()
+  a.click()
+}
+paint()
+</script>
+</html>
