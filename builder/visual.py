@@ -1,0 +1,133 @@
+"""Compare affected, self-contained pages against the pre-push commit."""
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from PIL import Image, ImageChops
+
+from .assembly import ROOT
+
+OUT = ROOT/'runs/visual'
+SIZES = {'wide': (844, 390), 'tall': (390, 844)}
+
+
+def dependencies():
+    pages = {}
+    for path in sorted((ROOT/'examples').glob('*/index.html')):
+        name = path.parent.name
+        adapter = path.with_name('adapter.json')
+        if adapter.exists():
+            data = json.loads(adapter.read_text(encoding='utf8'))
+            names = ['player.html', data['controls'], *data['scripts']]
+        elif name == 'crosswalk':
+            names = ['studio.html', 'studio.js', 'street.js', 'camera.js']
+        else:
+            raise ValueError(f'Unknown visual target {name}')
+        pages[name] = {f'game/{n}' for n in names}
+    pages['impact-lab'] = {'game/impact.html', 'game/feedback.js', 'game/materials.js', 'game/arena.js'}
+    return pages
+
+
+def affected(paths, pages):
+    targets = set()
+    for path in paths:
+        hits = {key for key, deps in pages.items() if path in deps}
+        if path.startswith('examples/'):
+            hits.add(path.split('/')[1].removesuffix('.html'))
+        if path.startswith(('builder/', 'game/', 'examples/')) and (not hits or not hits <= pages.keys()):
+            return sorted(pages)
+        targets.update(hits)
+    return sorted(targets)
+
+
+def compare(before, after, output):
+    if before.size != after.size:
+        raise ValueError('viewport mismatch')
+    diff = ImageChops.difference(before, after)
+    if not diff.getbbox():
+        return 0
+    r, g, b = diff.split()
+    mask = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda n: 255 if n else 0)
+    w, h = before.size
+    sheet = Image.new('RGB', (3*w, h))
+    for index, frame in enumerate((before, after, mask)):
+        sheet.paste(frame, (index*w, 0))
+    sheet.save(output)
+    return mask.histogram()[255]
+
+
+def capture(browser, name, html, size):
+    page = browser.new_page(viewport=dict(zip(('width', 'height'), size)), device_scale_factor=1)
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    url = 'https://game.invalid/'
+    page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=html)
+               if r.request.url == url else r.abort())
+    try:
+        page.goto(url+'#test')
+        if name == 'crosswalk':
+            page.evaluate("playing=false;t=7;manual('orbit','kid');sync();draw()")
+        elif name == 'impact-lab':
+            page.evaluate('seek(24)')
+        else:
+            if page.evaluate('game.renderer') != 'webgl2':
+                raise RuntimeError(f'{name}: WebGL unavailable')
+            if name == 'moonfall':
+                page.evaluate("game.key('f',true);for(let i=0;i<9;i++)game.tick(1/60)")
+            page.evaluate('game.draw()')
+        image = page.screenshot(animations='disabled')
+        if errors:
+            raise RuntimeError(errors[0])
+        return Image.open(io.BytesIO(image)).convert('RGB')
+    finally:
+        page.close()
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT)
+
+
+def main():
+    from playwright.sync_api import sync_playwright
+    base = os.getenv('BEFORE_SHA')
+    if not base or not base.strip('0'):
+        base = git('rev-parse', 'HEAD^').decode().strip()
+    paths = git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD').decode().split('\0')[:-1]
+    pages = dependencies()
+    targets = sorted(pages) if os.getenv('GITHUB_EVENT_NAME') == 'workflow_dispatch' else affected(paths, pages)
+    OUT.mkdir(parents=True, exist_ok=True)
+    result = dict(base=base, head=git('rev-parse', 'HEAD').decode().strip(),
+                  changed=paths, targets=targets, pixels={}, review=[])
+    previous = set(git('ls-tree', '-r', '--name-only', base, 'examples').decode().splitlines())
+    current = {name: f'examples/{name}/index.html' if name != 'impact-lab'
+               else 'examples/impact-lab.html' for name in pages}
+    for path in sorted(previous - set(current.values())):
+        if path.endswith('/index.html') or path == 'examples/impact-lab.html':
+            result['review'].append('removed:'+path)
+    if targets:
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            for name in targets:
+                path = current[name]
+                new = (ROOT/path).read_text(encoding='utf8')
+                old = git('show', base+':'+path).decode() if path in previous else None
+                for label, size in SIZES.items():
+                    key = f'{name}-{label}'
+                    output = OUT/(key+'.png')
+                    after = capture(browser, name, new, size)
+                    if old is None:
+                        after.save(output)
+                        result['review'].append('new:'+key)
+                        continue
+                    before = capture(browser, name, old, size)
+                    result['pixels'][key] = compare(before, after, output)
+                    if result['pixels'][key]:
+                        result['review'].append(key)
+            browser.close()
+    (OUT/'index.json').write_text(json.dumps(result, indent=2)+'\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -57,12 +57,23 @@ def publish():
                 if json.loads(f.read_text(encoding='utf8')).get('decision') != 'pass']
     if failures:
         report.update(status='FAIL', replay_issues=failures)
+    visual = RUNS/'visual/index.json'
+    if steps.get('visual') == 'success' and visual.exists():
+        data = json.loads(visual.read_text(encoding='utf8'))
+        if data['head'] != report['sha']:
+            raise ValueError('stale visual report')
+        report['visual'] = dict(base=data['base'][:12], targets=data['targets'],
+                                compared=len(data['pixels']), review=data['review'])
+        if data['review'] and report['status'] != 'FAIL':
+            report['status'] = 'REVIEW'
+    else:
+        report.update(status='FAIL', visual='missing')
     save(RUNS/'summary.json', report)
     line = json.dumps(report, ensure_ascii=False, separators=(',', ':'))
     print('REPLAY_SUMMARY ' + line)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf8') as summary:
         summary.write(f"### Browser replay · {report['status']}\n\n```json\n{line}\n```\n\n")
-        summary.write("replay 안의 tests.json과 tests.log에서 상세 결과를 확인하세요. 미리보기는 previews/에 있습니다.\n")
+        summary.write("replay 안의 tests.json과 tests.log에서 상세 결과를 확인하세요. 미리보기는 previews/, 전후 비교는 visual/에 있습니다.\n")
     return int(report['status'] == 'FAIL')
 
 

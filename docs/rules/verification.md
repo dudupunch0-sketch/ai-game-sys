@@ -16,3 +16,11 @@
 - PASS는 수집된 검사 통과, PASS_WITH_EXCEPTIONS는 건너뛰거나 실패를 예상한 검사가 있는 경우다. 변경 범위에 해당하는 예외는 별도 검증한다.
 - FAIL이면 steps_incomplete와 failed에서 시작한다. 같은 테스트의 하위 실패는 묶고 목록별로 앞의 다섯 항목까지 표시한다. failed_total은 중복을 포함한 실패 기록 수다.
 - [요약 도구](../../tools/ci_report.py)는 replay 아티팩트에 summary.json, tests.json, tests.log를 남긴다. 실패한 게임의 state.json 경로는 replay_issues에 있다. 문제가 있는 구간만 열고 시각적 변경은 관련 화면과 previews의 영상을 함께 검수한다.
+
+## 변경 영향과 화면 비교
+
+[비교 도구](../../builder/visual.py)는 push 직전 커밋과 현재 커밋의 배포 HTML을 같은 Chromium에서 가로·세로로 촬영한다. 수동 실행은 직전 부모와 전체 대상을 비교한다. 변경된 파일과 게임별 adapter.json의 scripts, controls를 대조하고 촬영실과 타격 실험실은 별도 의존성을 따른다. 알 수 없는 게임 파일과 빌더 변경은 전체 비교한다. 문서만 바뀌면 화면 비교 대상은 비워 둔다. 기존 재생·단위 검사·미리보기는 계속 실행한다.
+
+- 요약의 visual.targets는 영향 대상, compared는 실제 대조한 화면 수다. replay의 visual/index.json에 두 커밋과 변경 파일, 장면별 차이 픽셀 수를 남긴다.
+- REVIEW이면 visual.review에 나열된 장면부터 확인한다. visual/의 PNG는 왼쪽부터 이전 화면, 현재 화면, 차이 위치(흰색)다. 신규 화면은 현재 사진만 있고 삭제는 목록에만 표시한다. 의도한 변화도 포함되므로 자동으로 오류로 판정하지 않는다. Actions 성공과 검토 완료를 구분한다.
+- 기준 커밋은 직전 push이며 마지막 합격본이라는 보장은 없다. 월하검무 돌진, 실험실 접촉, 촬영실 어린이 추적, 다른 게임의 초기 화면을 비교한다. 같은 화면이어도 모션·조작감·실기기 검수는 별도다.
