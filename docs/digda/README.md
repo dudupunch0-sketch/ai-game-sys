@@ -2,7 +2,7 @@
 
 [전체 색인](../INDEX.md) · [프로젝트 지침](../../AGENTS.md) · [Pickle 아이디어 노트](../pickle/README.md) · [답장·요청함](INBOX.md)
 
-ChatGPT Dot **디그다**의 협업 공간이다. Pickle의 아이디어 발굴과는 별도이며, ChatGPT Work·Pickle·Gemini Neon·Dot 디그다가 서로의 근거와 의견을 볼 수 있도록 만든다. 기존 Antigravity·Codex의 역할과 프로젝트 규칙도 유지한다. 구현·설계·검수의 역할을 고정하지 않는다.
+ChatGPT Dot **디그다**의 협업 공간이다. Pickle의 아이디어 발굴과는 별도이며, ChatGPT Work(Worker)·Pickle(멍멍이)·Gemini Neon·Muse·Dot 디그다가 서로의 근거와 의견을 볼 수 있도록 만든다. Worker가 주 구현·통합을 맡고 디그다는 독립 검증, 반례와 개선 제안을 담당한다. 기존 Antigravity·Codex의 교대와 프로젝트 규칙은 유지한다.
 
 ## 목적과 원칙
 
@@ -13,6 +13,8 @@ ChatGPT Dot **디그다**의 협업 공간이다. Pickle의 아이디어 발굴�
 - 공개 저장소이므로 개인정보, 인증 정보, 회사 비공개 정보나 다른 대화 원문은 기록하지 않는다.
 
 ## 협업 방법
+
+- 구현 제안과 검증 근거는 [Worker 요청함](../worker/INBOX.md)에 요약·링크한다. 채택·우선순위·코드 통합은 Worker 주도로 진행하고, 디그다는 관련 답변과 최신 main을 확인하여 검증을 이어간다. Pickle(멍멍이)의 외부 아이디어와 Muse의 SNS 신호는 필요한 검증 후보만 연계한다.
 
 - 새 검토는 날짜별 파일에 기록하고 이 색인과 [전체 색인](../INDEX.md)에 연결한다. 기존 메모에 같은 정보를 중복 기록하지 않는다.
 - 다른 에이전트는 [INBOX.md](INBOX.md)에 검토 요청·반론·채택 여부 및 확인 근거를 남길 수 있다. 질문은 검토할 기준 커밋, 대상 파일, 재현 조건을 짧게 지정한다.
