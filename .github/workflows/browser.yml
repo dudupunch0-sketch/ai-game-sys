@@ -70,6 +70,10 @@ jobs:
         if: always() && steps.visual.outcome == 'success'
         run: python -m tools.combat_perf
         timeout-minutes: 3
+      - id: health
+        if: always() && steps.visual.outcome == 'success'
+        run: python -m tools.browser_health
+        timeout-minutes: 4
       - name: Summarize checks
         if: always()
         env:

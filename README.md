@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+[자산 제작실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html) · [현무암 비교와 PNG 저장](docs/architecture/asset-pipeline.md)
+
 [Impact Lab 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/impact-lab.html) · [타격 연출 설정과 저장](docs/architecture/combat-feedback.md)
 
 [횡단보도 촬영실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/crosswalk/) · [카메라 경로 편집과 녹화](docs/games/crosswalk.md)

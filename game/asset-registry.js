@@ -1,0 +1,37 @@
+// Studio drafts only. Mesh references point to generated [vertices, faces] pairs.
+const drafts=[{
+  id:'basalt',version:1,name:'현무암',category:'암석',tags:['바위','rock','stone'],
+  renderer:'webgl2',status:'초안',mesh:'basalt',source:'tools/assets.py'
+}]
+
+function assetRegistry(entries,meshes){
+  const assets=new Map()
+  for(const entry of entries){
+    const {id,mesh}=entry
+    if(assets.has(id))throw Error('중복 자산 ID · '+id)
+    if(!Object.hasOwn(meshes,mesh))throw Error(id+' · 메시 참조 누락 · '+mesh)
+    const [vertices,faces]=meshes[mesh]
+    if(!vertices.length || !vertices.every(v=>v.length===3 && v.every(Number.isFinite)))
+      throw Error(id+' · 잘못된 정점')
+    if(!faces.length)throw Error(id+' · 빈 메시')
+    faces.forEach((face,index)=>{
+      if(face.length!==3 || !face.every(i=>Number.isInteger(i) && i>=0 && i<vertices.length))
+        throw Error(id+' · 정점 참조 오류 · 면 '+index)
+      const [a,b,c]=face.map(i=>vertices[i])
+      const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
+      if(!Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u))throw Error(id+' · 퇴화 면 · '+index)
+    })
+    assets.set(id,{...entry,vertices,faces})
+  }
+  return {
+    select(id){
+      if(!assets.has(id))throw Error('자산 참조 누락 · '+id)
+      return assets.get(id)
+    },
+    search(query){
+      const term=query.trim().toLowerCase()
+      return [...assets.values()].filter(a=>[a.id,a.name,a.category,...a.tags]
+        .some(s=>s.toLowerCase().includes(term)))
+    }
+  }
+}

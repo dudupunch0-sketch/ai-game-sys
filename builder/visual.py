@@ -27,6 +27,8 @@ def dependencies():
             raise ValueError(f'Unknown visual target {name}')
         pages[name] = {f'game/{n}' for n in names}
     pages['impact-lab'] = {'game/impact.html', 'game/feedback.js', 'game/materials.js', 'game/arena.js'}
+    pages['asset-studio'] = {'game/asset-studio.html', 'game/asset-registry.js',
+                             'game/assets.js', 'game/materials.js'}
     return pages
 
 
@@ -69,6 +71,8 @@ def capture(browser, name, html, size):
         page.goto(url+'#test')
         if name == 'crosswalk':
             page.evaluate("playing=false;t=7;manual('orbit','kid');sync();draw()")
+        elif name == 'asset-studio':
+            page.wait_for_function("document.body.dataset.ready==='true'")
         elif name == 'impact-lab':
             page.evaluate('seek(24)')
         else:
@@ -101,10 +105,10 @@ def main():
     result = dict(base=base, head=git('rev-parse', 'HEAD').decode().strip(),
                   changed=paths, targets=targets, pixels={}, review=[])
     previous = set(git('ls-tree', '-r', '--name-only', base, 'examples').decode().splitlines())
-    current = {name: f'examples/{name}/index.html' if name != 'impact-lab'
-               else 'examples/impact-lab.html' for name in pages}
+    current = {name: f'examples/{name}/index.html' if name not in ('impact-lab', 'asset-studio')
+               else f'examples/{name}.html' for name in pages}
     for path in sorted(previous - set(current.values())):
-        if path.endswith('/index.html') or path == 'examples/impact-lab.html':
+        if path.endswith('/index.html') or path in ('examples/impact-lab.html', 'examples/asset-studio.html'):
             result['review'].append('removed:'+path)
     if targets:
         with sync_playwright() as pw:

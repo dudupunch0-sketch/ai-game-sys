@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자산 제작실 · Asset Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1240px;padding:3vw;background:#101418;color:#edf1f2;font:15px/1.5 system-ui,sans-serif;color-scheme:dark}
+header,section,footer,label,dl,figcaption{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{margin-bottom:26px}
+h1{margin:0;font-size:25px;letter-spacing:-1px}
+small,dt,p,footer{color:#aab7bf;font-size:13px}
+small{font:12px monospace;letter-spacing:1px}
+b,output{color:#97edc9;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:232px 1fr;gap:24px}
+aside{padding:18px;background:#191f25;border-radius:15px}
+input,button,select{min-width:0;font:inherit;accent-color:#89e5bd}
+button,select,input[type=search]{padding:9px 12px;border:1px solid #39434b;border-radius:8px;background:#202931;color:inherit;cursor:pointer}
+button:hover,button:focus-visible{border-color:#97edc9}
+input[type=search],#results button{width:100%;text-align:left;margin:10px 0}
+#results button{background:#203733;color:#a4f1ce;border-color:#43695e}
+dl{border-top:1px solid #354047;padding-top:14px;margin:14px 0}
+dd{margin:0;font:16px monospace}
+section,footer{flex-wrap:wrap;padding:12px 0}
+article{min-width:0}
+#views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+figure{min-width:0;margin:0;border:1px solid #34404a;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#3c4854,#1b222a 72%)}
+figcaption{padding:14px 16px}
+canvas{display:block;width:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+#capture{background:#97edc9;color:#0e2720;font-weight:bold}
+@media(max-width:800px){
+main{grid-template-columns:auto;gap:8px}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;padding:12px}
+aside p{grid-column:1/-1;margin:0}
+dl{margin:0;padding:6px 0}
+figcaption{font-size:13px;padding:10px}
+figcaption small{display:none}
+section,footer,label{gap:8px}
+header{margin-bottom:10px}
+}
+@media(max-height:480px) and (min-width:720px){
+body{padding:10px;font-size:13px}
+header{margin-bottom:4px}
+h1{font-size:18px}
+main{grid-template-columns:185px 1fr;gap:14px}
+aside{display:block;padding:12px}
+section,footer,figcaption{padding:4px 8px;gap:6px}
+button,select{padding:5px}
+canvas{max-width:56vh;margin:auto}
+figcaption small{display:none}
+}
+</style>
+<header><h1>자산 제작실</h1><small>ASSET STUDIO / GEOMETRY</small></header>
+<main>
+<aside>
+<input id="search" type="search" aria-label="자산 검색" placeholder="이름, ID, 태그 검색">
+<div id="results" aria-live="polite"></div>
+<dl><dt>정점</dt><dd id="vertices"></dd></dl>
+<dl><dt>삼각형</dt><dd id="faces"></dd></dl>
+<p id="info"></p>
+</aside>
+<article>
+<section>
+<label>조명<select id="light"><option value="-1">왼쪽 위</option><option value="1">오른쪽 위</option><option value="0">정면</option></select></label>
+<label><input id="wire" type="checkbox">와이어프레임</label>
+<label>확대<input id="zoom" type="range" min="60" max="160" value="100"><output id="scale"></output></label>
+</section>
+<div id="views">
+<figure><figcaption>기존 형상<small>OUTCROP</small></figcaption><canvas id="legacy" width="720" height="720"></canvas></figure>
+<figure><figcaption>등록 형상<small>REGISTRY</small></figcaption><canvas id="candidate" width="720" height="720"></canvas></figure>
+</div>
+<footer><span>드래그로 동시 회전 · 휠로 확대</span><button id="reset">기준 시점 복원</button><button id="capture">기준 시점 비교 PNG 저장</button></footer>
+<output id="status" role="status"></output>
+</article>
+</main>
+<script>
+const basalt=[[[-0.18,-0.8752,0.0],[0.5625,-0.3178,-0.4672],[-0.334,-0.4405,0.7801],[-0.5936,0.337,-0.4898],[-0.6793,0.39,0.552],[0.3204,0.4186,0.7383],[0.18,0.69,0.0],[0.1654,-0.4912,-0.8004],[0.2091,-0.6776,0.2631],[-0.7192,-0.5529,-0.4538],[-0.2974,-0.7733,0.4441],[0.1302,-0.4207,0.6919],[0.7978,0.1046,-0.2592],[-0.547,-0.0647,-0.7528],[-0.6068,-0.0647,0.8352],[-0.1395,0.4393,-0.7204],[-0.7684,0.4398,0.0],[0.3028,0.7079,-0.4607],[-0.2137,0.6432,-0.2665],[-0.3306,0.6432,0.3514],[-0.4101,-0.4922,-0.891],[-0.3268,-0.5152,-0.9146],[-0.9527,-0.5507,0.0534],[-0.944,-0.5455,-0.0515],[-0.9783,-0.501,-0.0331],[-0.9828,-0.5022,0.0337],[0.6246,-0.2913,0.469],[0.5406,-0.3601,0.4968],[0.3204,0.4908,-0.8134],[0.3864,0.4277,-0.8477],[0.8876,0.565,0.0],[0.9083,0.4691,-0.0318],[0.918,0.4748,0.0308],[0.9097,0.5289,0.0524],[-0.3706,-0.8809,-0.5231],[-0.3081,-0.9171,-0.4668],[-0.2771,-0.88,-0.5587],[0.2959,-0.8415,-0.3823],[0.2769,-0.8708,-0.291],[0.8194,-0.4077,0.0884],[0.8327,-0.4429,-0.0348],[0.7838,-0.5069,0.026],[-0.7454,-0.8519,0.0534],[-0.652,-0.929,0.025],[-0.7016,-0.8975,-0.0515],[-0.7281,-0.6225,0.4946],[-0.81,-0.5949,0.4335],[-0.8115,-0.5569,0.4873],[-0.7697,-0.5577,0.5292],[-0.7398,-0.5866,0.5289],[0.8634,0.1046,0.2228],[0.8387,0.0519,0.308],[0.8542,0.1013,0.3353],[0.8634,0.1544,0.3051],[0.8772,0.1498,0.2524],[0.0511,-0.0081,-0.9951],[-0.0395,0.0213,-0.9828],[0.6303,0.0696,-0.7649],[0.5728,0.1209,-0.8373],[0.5545,0.0591,-0.8509],[0.5728,0.0216,-0.8327],[0.6024,0.0252,-0.7974],[-1.0056,-0.0558,-0.3044],[-1.022,-0.1587,-0.2932],[-0.9984,-0.1488,-0.3461],[-0.9875,-0.1012,-0.3703],[-0.9915,-0.0666,-0.3477],[-1.0642,-0.1587,0.3069],[-1.0494,-0.0558,0.3186],[-1.0442,-0.0638,0.3666],[-1.0388,-0.1014,0.3894],[-1.0501,-0.1505,0.3639],[0.6028,0.0108,0.8866],[0.6122,0.1161,0.8858],[0.684,0.0689,0.8443],[0.0464,0.0606,0.8716],[0.0145,-0.0468,0.8716],[-0.0325,-0.0429,0.883],[-0.0544,-0.0058,0.8888],[-0.0171,0.0511,0.8833],[0.6717,0.4959,-0.5645],[0.747,0.5118,-0.4431],[0.7248,0.5962,-0.4089],[-0.1817,0.5035,0.742],[-0.0897,0.4755,0.7838],[-0.1455,0.4345,0.8026],[-0.1971,0.443,0.7952],[-0.2119,0.4766,0.769],[0.7302,0.6328,0.4562],[0.8029,0.5776,0.4556],[0.72,0.5785,0.5387],[0.7765,0.7033,0.0],[0.6928,0.7432,0.0636],[0.6861,0.7422,0.0],[0.703,0.7444,-0.0398],[0.7407,0.7282,-0.0514],[0.3285,0.6646,0.5732],[0.3122,0.7259,0.4931]],[[37,1,7],[41,38,8],[44,34,9],[10,43,45],[0,10,8],[12,40,50],[20,56,13],[25,24,63],[25,63,67],[70,14,48],[48,47,71],[48,71,70],[26,74,52],[26,52,51],[57,12,81],[44,9,23],[41,8,27],[17,82,95],[17,95,94],[55,59,58],[55,58,29],[15,28,17],[3,15,18],[4,16,19],[97,83,19],[0,35,43],[97,19,6],[17,94,93],[17,93,6],[92,88,97],[14,4,87],[14,87,86],[90,5,96],[19,18,6],[19,16,18],[16,3,18],[18,17,6],[18,15,17],[31,12,50],[50,54,32],[50,32,31],[93,92,97],[93,97,6],[5,84,96],[32,54,53],[53,89,33],[53,33,32],[30,33,89],[30,89,91],[13,56,15],[5,75,79],[79,85,84],[79,84,5],[85,79,78],[78,14,86],[78,86,85],[11,2,77],[11,77,76],[83,87,4],[83,4,19],[73,75,5],[14,70,69],[14,69,4],[68,62,16],[13,15,3],[55,7,60],[55,60,59],[58,80,29],[28,82,17],[66,65,13],[66,13,3],[82,30,91],[82,91,95],[72,11,76],[73,5,90],[2,14,78],[2,78,77],[69,68,16],[69,16,4],[53,52,74],[53,74,89],[63,24,23],[23,9,64],[23,64,63],[65,64,9],[65,9,13],[62,66,3],[62,3,16],[21,7,55],[56,28,15],[7,1,61],[7,61,60],[1,12,57],[1,57,61],[12,31,81],[0,43,10],[8,11,27],[27,11,72],[8,10,11],[10,2,11],[2,49,48],[2,48,14],[10,45,49],[10,49,2],[71,47,46],[46,22,25],[25,67,71],[46,25,71],[42,22,46],[36,37,7],[9,20,13],[39,26,51],[1,40,12],[1,37,40],[34,20,9],[0,38,35],[38,0,8],[22,23,24],[22,24,25],[30,31,32],[30,32,33],[34,35,36],[39,40,41],[42,43,44],[49,45,46],[46,47,48],[46,48,49],[54,50,51],[51,52,53],[51,53,54],[61,57,58],[58,59,60],[58,60,61],[66,62,63],[63,64,65],[63,65,66],[71,67,68],[68,69,70],[68,70,71],[72,73,74],[79,75,76],[76,77,78],[76,78,79],[80,81,82],[87,83,84],[84,85,86],[84,86,87],[88,89,90],[95,91,92],[92,93,94],[92,94,95],[56,20,21],[56,21,55],[74,26,27],[74,27,72],[82,28,29],[82,29,80],[20,34,36],[20,36,21],[26,39,41],[26,41,27],[22,42,44],[22,44,23],[28,56,55],[28,55,29],[30,82,81],[30,81,31],[91,89,88],[91,88,92],[97,88,90],[97,90,96],[96,84,83],[96,83,97],[89,74,73],[89,73,90],[67,63,62],[67,62,68],[57,81,80],[57,80,58],[72,76,75],[72,75,73],[50,40,39],[50,39,51],[45,43,42],[45,42,46],[43,35,34],[43,34,44],[40,37,38],[40,38,41],[35,38,37],[35,37,36],[36,7,21]]]
+// Studio drafts only. Mesh references point to generated [vertices, faces] pairs.
+const drafts=[{
+  id:'basalt',version:1,name:'현무암',category:'암석',tags:['바위','rock','stone'],
+  renderer:'webgl2',status:'초안',mesh:'basalt',source:'tools/assets.py'
+}]
+
+function assetRegistry(entries,meshes){
+  const assets=new Map()
+  for(const entry of entries){
+    const {id,mesh}=entry
+    if(assets.has(id))throw Error('중복 자산 ID · '+id)
+    if(!Object.hasOwn(meshes,mesh))throw Error(id+' · 메시 참조 누락 · '+mesh)
+    const [vertices,faces]=meshes[mesh]
+    if(!vertices.length || !vertices.every(v=>v.length===3 && v.every(Number.isFinite)))
+      throw Error(id+' · 잘못된 정점')
+    if(!faces.length)throw Error(id+' · 빈 메시')
+    faces.forEach((face,index)=>{
+      if(face.length!==3 || !face.every(i=>Number.isInteger(i) && i>=0 && i<vertices.length))
+        throw Error(id+' · 정점 참조 오류 · 면 '+index)
+      const [a,b,c]=face.map(i=>vertices[i])
+      const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
+      if(!Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u))throw Error(id+' · 퇴화 면 · '+index)
+    })
+    assets.set(id,{...entry,vertices,faces})
+  }
+  return {
+    select(id){
+      if(!assets.has(id))throw Error('자산 참조 누락 · '+id)
+      return assets.get(id)
+    },
+    search(query){
+      const term=query.trim().toLowerCase()
+      return [...assets.values()].filter(a=>[a.id,a.name,a.category,...a.tags]
+        .some(s=>s.toLowerCase().includes(term)))
+    }
+  }
+}
+
+const catalog=assetRegistry(drafts,{basalt})
+// Tileable material atlas. RG = normal slopes, B = roughness, A = cavity.
+function surfaceTile(seed,n=128){
+  const pixels=new Uint8Array(n*n*4), heights=new Float32Array(n*n)
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>24)/255
+  const idx=(x,y)=>((y+n)%n)*n+(x+n)%n
+  for(let i=0;i<n*n;i++)heights[i]=rand()*.28
+  for(const m of [8,16,32]){
+    const field=Float32Array.from({length:m*m},rand)
+    const at=(x,y)=>field[(y%m)*m+x%m]
+    const mix=(a,b,f)=>a+(b-a)*f*f*(3-2*f)
+    for(let i=0;i<n*n;i++){
+      const u=i%n*m/n,v=Math.floor(i/n)*m/n,x=Math.floor(u),y=Math.floor(v)
+      const row=j=>mix(at(x,j),at(x+1,j),u-x)
+      heights[i]+=mix(row(y),row(y+1),v-y)*.24
+    }
+  }
+  const h=(x,y)=>heights[idx(x,y)]
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const depth=h(x,y)
+    pixels.set([128+125*(h(x-1,y)-h(x+1,y)),128+125*(h(x,y-1)-h(x,y+1)),
+      228-depth*161,Math.min(255,depth*360)],idx(x,y)*4)
+  }
+  return pixels
+}
+
+function outcrop(tri,x,y,z,width,height,angle,color){
+  const a=Math.cos(angle),b=Math.sin(angle)
+  const verts=basalt[0].map(([u,v,w])=>[x+width*(u*a-w*b),y+height*v,z+width*(u*b+w*a)])
+  for(const [i,j,k] of basalt[1])tri(verts[i],verts[j],verts[k],color,14)
+}
+
+const surfaceShader=`
+  uniform sampler2D reliefMap;
+  uniform float transmission;
+  // Thin-sheet approximation. Dark shafts absorb more than the vanes.
+  vec3 transmitted(vec3 n,vec3 v,bool feather){
+    if(transmission<.5 || thickness<=0.)return vec3(0.);
+    float back=smoothstep(.05,.92,-dot(v,light));
+    float incidence=clamp(.25-dot(n,light),0.,1.);
+    vec3 pigment=feather?vec3(.33,.16,.085):vec3(.48,.43,.105);
+    vec3 extinction=feather?vec3(4.,5.,6.):vec3(3.6,3.,5.);
+    return pigment*back*sqrt(incidence)*exp(-extinction*thickness);
+  }
+  uniform float detail;
+  // Project tangent slopes onto the actual face, including sloping roads.
+  vec3 finishSurface(vec3 base, vec3 n, vec3 v){
+    bool rock=matId==8. || matId==14.;
+    bool road=matId==7.;
+    bool feather=matId>=10. && matId<=12.;
+    bool paint=matId==5. || matId==0.;
+    vec3 p=matId<6. || feather ? localPos : pos;
+    vec3 axis=abs(n.y)>.65?vec3(1,0,0):vec3(0,1,0);
+    vec3 u=normalize(cross(axis,n)),w=cross(n,u);
+    vec2 uv=road?p.xz*.46:rock?vec2(p.z+p.x*.71,p.y+.31*p.x)*.095:p.xz*2.6+p.y*.76;
+    vec4 surface=texture(reliefMap,uv);
+    float rough=mix(.55,surface.b,effects.z);
+    float cavity=mix(.8,surface.a,effects.x);
+    float fade=1.-smoothstep(35.,235.,length(eye-pos));
+    float strength=rock?.85*fade:road?.48:feather?.14:.045;
+    vec2 slope=(surface.rg*2.-1.)*strength*effects.y;
+    vec3 N=normalize(n+u*slope.x+w*slope.y);
+    vec3 H=normalize(light+v);
+    float nv=clamp(dot(N,v),0.,1.);
+    float fres=effects.w*pow(1.-nv,4.);
+    float sun=max(0.,dot(N,light));
+    vec3 warm=vec3(1.,.70,.37);
+    if(rock || road){
+      float grain=noise3(p*vec3(.42,1.9,.36));
+      float band=p.y*.39+noise3(p*.09)*2.3+grain*.22;
+      float seam=smoothstep(.01,.105,abs(fract(band)-.5));
+      float contrast=(matId==8.?.38:.82)*fade*effects.x;
+      float ao=rock?mix(1.,(.63+.37*seam)*(.77+.39*grain),contrast):1.;
+      vec3 color=base*ao*mix(1.,.67+.41*cavity,rock?fade:1.)*(.93+.53*(sun-max(0.,dot(n,light))));
+      if(road){
+        float gloss=pow(max(0.,dot(N,H)),mix(145.,14.,rough));
+        color+=warm*gloss*(1.-rough)*.42;
+      }
+      return color;
+    }
+    if(feather){
+      vec3 shaft=normalize(vec3(sign(p.x)*smoothstep(.13,.85,abs(p.x)),.06,-.83));
+      float sheen=pow(max(0.,1.-abs(dot(shaft,H))),6.);
+      vec3 through=transmitted(N,v,true);
+      float fiber=.5+.5*sin(138.*(abs(p.x)+.38*p.z));
+      vec3 blue=mix(vec3(.065,.21,.28),vec3(.25,.15,.41),nv);
+      return base*(.7+.22*cavity)+blue*(.28+sheen)*(.25+fiber*.33)
+        +warm*fres*.34*(1.-rough*.55)+through*(.65+.35*fiber);
+    }
+    if(matId==6. && thickness>0.)return base+transmitted(N,v,false);
+    if(paint || matId==1. || matId==3.){
+      float r=matId==1.?.13:matId==3.?.21:.22+rough*.24;
+      float a2=r*r*r*r;
+      float nh=max(dot(N,H),0.);
+      float d=1.+nh*nh*(a2-1.);
+      float ggx=a2/(3.14159*d*d+.00001);
+      vec3 ray=reflect(-v,N);
+      float skyline=smoothstep(-.08,.08,ray.y);
+      vec3 sky=mix(vec3(.08,.065,.11),mix(warm,vec3(.26,.52,.83),smoothstep(0.,.55,ray.y)),skyline);
+      float coat=matId==1.?.46:matId==3.?.68:.09;
+      vec3 color=mix(base,sky,coat+fres*.28);
+      return color+warm*min(.85,ggx*sun*.24);
+    }
+    return base;
+  }
+`
+
+const el=id=>document.getElementById(id)
+const zoom=el('zoom'),light=el('light'),wire=el('wire')
+let yaw,pitch,drag
+
+// Both paths share the orthographic camera and flat inspection shader.
+function viewer(canvas,points){
+  const gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
+  if(!gl)throw Error('형상 비교에는 WebGL 2가 필요합니다.')
+  const program=gl.createProgram()
+  function shader(type,source){
+    const s=gl.createShader(type)
+    gl.shaderSource(s,'#version 300 es\n'+source)
+    gl.compileShader(s)
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s))
+    gl.attachShader(program,s)
+  }
+  shader(gl.VERTEX_SHADER,`
+    layout(location=0) in vec3 point;
+    uniform vec3 camera;
+    out vec3 p,edge;
+    void main(){
+      vec2 a=cos(camera.xy),b=sin(camera.xy);
+      p=point;
+      p.xz=mat2(a.x,b.x,-b.x,a.x)*p.xz;
+      p.yz=mat2(a.y,b.y,-b.y,a.y)*p.yz;
+      gl_Position=vec4(p.xy*camera.z,-p.z*.5,1.);
+      edge=mat3(1.)[gl_VertexID%3];
+    }`)
+  shader(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 p,edge;
+    uniform float side;
+    uniform bool wire;
+    out vec4 color;
+    void main(){
+      vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+      vec3 l=normalize(vec3(side,.95*abs(side),.65));
+      float key=max(dot(n,l),0.);
+      vec3 rgb=vec3(.18,.22,.28)+vec3(.64,.61,.56)*key
+        +vec3(.12,.22,.27)*max(dot(n,normalize(vec3(-side,.4,-.3))),0.);
+      vec3 d=smoothstep(vec3(0.),1.8*fwidth(edge),edge);
+      if(wire)rgb=mix(vec3(.45,1.,.79),rgb,min(d.x,min(d.y,d.z)));
+      color=vec4(rgb,1.);
+    }`)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points.flat()),gl.STATIC_DRAW)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
+  gl.enable(gl.DEPTH_TEST)
+  const uniform=name=>gl.getUniformLocation(program,name)
+  const camera=uniform('camera'),side=uniform('side'),lines=uniform('wire')
+  return ()=>{
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.uniform3f(camera,yaw,pitch,zoom.value*.007)
+    gl.uniform1f(side,Number(light.value))
+    gl.uniform1i(lines,wire.checked)
+    gl.drawArrays(gl.TRIANGLES,0,points.length)
+  }
+}
+
+function start(){
+  const asset=catalog.select('basalt')
+  const original=[]
+  outcrop((a,b,c)=>original.push(a,b,c),0,0,0,1,1,0,null)
+  const registered=asset.faces.flatMap(face=>face.map(i=>asset.vertices[i]))
+  const left=viewer(el('legacy'),original),right=viewer(el('candidate'),registered)
+  el('vertices').textContent=asset.vertices.length
+  el('faces').textContent=asset.faces.length
+  el('info').textContent=[asset.category,asset.id,'v'+asset.version,asset.status].join(' · ')
+  function draw(){
+    left()
+    right()
+    el('scale').textContent=zoom.value+'%'
+    el('status').textContent=''
+  }
+  function reset(){
+    yaw=.55
+    pitch=.32
+    zoom.value=100
+    light.value=-1
+    wire.checked=false
+    draw()
+  }
+  function search(){
+    const results=el('results')
+    results.replaceChildren()
+    for(const item of catalog.search(el('search').value)){
+      const button=document.createElement('button')
+      button.textContent=item.name+' · '+item.id
+      button.onclick=reset
+      results.append(button)
+    }
+    if(!results.childElementCount)results.textContent='검색 결과 없음'
+  }
+  el('search').oninput=search
+  for(const input of [zoom,wire,light])input.oninput=draw
+  for(const canvas of document.querySelectorAll('canvas')){
+    canvas.onpointerdown=e=>{
+      canvas.setPointerCapture(e.pointerId)
+      drag={x:e.clientX,y:e.clientY,yaw,pitch,id:e.pointerId}
+    }
+    canvas.onpointermove=e=>{
+      if(drag?.id!==e.pointerId)return
+      yaw=drag.yaw-(e.clientX-drag.x)*.012
+      pitch=drag.pitch+(e.clientY-drag.y)*.012
+      draw()
+    }
+    canvas.onlostpointercapture=()=>drag=null
+    canvas.onwheel=e=>{
+      e.preventDefault()
+      zoom.value=Number(zoom.value)-Math.sign(e.deltaY)*5
+      draw()
+    }
+  }
+  el('reset').onclick=reset
+  el('capture').onclick=()=>{
+    reset()
+    const image=document.createElement('canvas')
+    image.width=1440
+    image.height=784
+    const ctx=image.getContext('2d')
+    ctx.fillStyle='#222b34'
+    ctx.fillRect(0,0,image.width,image.height)
+    ctx.fillStyle='#edf1f2'
+    ctx.font='24px sans-serif'
+    ctx.fillText('기존 형상 · outcrop',24,44)
+    ctx.fillText('등록 형상 · '+asset.id+' v'+asset.version,744,44)
+    ctx.drawImage(el('legacy'),0,64)
+    ctx.drawImage(el('candidate'),720,64)
+    const link=document.createElement('a')
+    link.href=image.toDataURL()
+    link.download=asset.id+'-comparison.png'
+    link.click()
+    el('status').textContent=el('legacy').toDataURL()===el('candidate').toDataURL()
+      ?'기준 시점에서 두 이미지의 픽셀이 일치합니다.':'기준 시점에서 두 이미지에 차이가 있습니다.'
+  }
+  search()
+  reset()
+  document.body.dataset.ready="true"
+}
+try{start()}catch(error){el('status').textContent=error.message;throw error}
+</script>
+</html>
