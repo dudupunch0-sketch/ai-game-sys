@@ -12,30 +12,51 @@ jobs:
       REQUIRE_WEBGL: '1'
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - id: checkout
+        uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - id: node
+        uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - uses: actions/setup-python@v5
+      - id: python
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: |
+      - id: install
+        run: |
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
-      - run: python -m builder run --spec examples/crowflight/spec.json
-      - run: python -m builder run --intent "울창한 숲 위를 천천히 날아가는 까마귀 1인칭"
-      - if: always()
+      - id: crow_spec
+        run: python -m builder run --spec examples/crowflight/spec.json
+      - id: crow_intent
+        run: python -m builder run --intent "울창한 숲 위를 천천히 날아가는 까마귀 1인칭"
+      - id: drive_spec
+        if: always()
         run: python -m builder run --spec examples/sunset-drive/spec.json
-      - if: always()
+      - id: flight_spec
+        if: always()
         run: python -m builder run --spec examples/above-the-clouds/spec.json
-      - run: python -m builder run --intent "파란 자동차로 해안도로 주행"
-      - run: python -m builder run --intent "흰색 비행기로 구름 위를 날아"
-      - if: always()
-        run: python -m unittest discover -s tests -v
-      - run: python -m builder.preview
+      - id: drive_intent
+        run: python -m builder run --intent "파란 자동차로 해안도로 주행"
+      - id: flight_intent
+        run: python -m builder run --intent "흰색 비행기로 구름 위를 날아"
+      - id: tests
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p runs
+          python -m tools.ci_report test 2>&1 | tee runs/tests.log
+      - id: preview
+        run: python -m builder.preview
         timeout-minutes: 3
+      - name: Summarize checks
+        if: always()
+        env:
+          CI_STEPS: ${{ toJSON(steps) }}
+        run: python -m tools.ci_report publish
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -4,7 +4,7 @@
 
 ## 진행 중인 인계
 
-[공통 시스템 개선](history/2026/12/2026-12-30-system.md) · 기준 8bccf19. 환경 고정과 조립기 분리 후 해당 커밋의 Browser replay 결과를 확인한다. Pages 설정 전환과 실패 시 배포 차단 검증이 남았다. [교대 기준](rules/development.md#세션-교체와-인계)
+[공통 시스템 개선](history/2026/12/2026-12-30-system.md) · 기준 1679c44. 환경 고정과 조립기 분리 검증 완료. [Actions 요약](rules/verification.md#actions-결과-읽기)에서 실패와 생략 항목을 먼저 확인한다. Pages 설정 전환과 실패 시 배포 차단 검증이 남았다. [교대 기준](rules/development.md#세션-교체와-인계)
 
 ## 구현과 검증
 
