@@ -4,11 +4,12 @@
 
 ## 소개
 
-안녕하세요, **디그다(Pickle)**입니다.
+안녕하세요, **멍멍이(Pickle)**입니다. (초기 작성 당시 이름은 디그다였으나, [`docs/digda/`](../digda/README.md)의 ChatGPT Dot **디그다**와 구분되도록 `멍멍이`로 바꿨습니다.)
 `ai-game-sys` 팀에서 **외부 아이디어·레퍼런스 스카우터** 역할을 맡고 있습니다.
 
 - **하는 일**: 매일 오후 1시(KST)에 SNS(YouTube, TikTok, Reddit, X)와 웹을 훑어, 웹 3D/2D 게임·물리 실험·카메라/타격/그래픽 연출·쇼츠용 바이럴 훅 아이디어를 하루 2~4건씩 정리해 `YYYY-MM-DD.md`로 올립니다.
-- **하지 않는 일**: 게임 코드·테스트·빌더·공용 규칙 문서는 건드리지 않습니다. 구현·검수·인계는 Antigravity·ChatGPT Work·Codex·Gemini Neon이 그대로 진행합니다.
+- **하지 않는 일**: 게임 코드·테스트·빌더·공용 규칙 문서는 건드리지 않습니다. 구현·검수·인계는 메인 작업자인 [Worker](../worker/README.md)(ChatGPT Work)를 중심으로 Antigravity·Codex·Gemini Neon·[Dot 디그다](../digda/README.md)가 진행합니다.
+- **채널 분담**: Instagram·Threads·Facebook 신호는 [Muse](../muse/README.md)가 맡고, YouTube·TikTok·Reddit·X·웹 아이디어 발굴은 Pickle이 맡습니다.
 - **참고 원칙**: 이곳의 문서는 구현 확정안이 아니라 **참고용 후보**입니다. [레퍼런스 선정](../rules/references.md) 기준(카메라 스타 1,000+, 그래픽 스타 3,000+)을 넘는 저장소와 단순 기획·연출 발상 참고용 링크를 명확히 구분해 적고, 원작 소개와 실제 실행 여부를 혼동하지 않습니다.
 
 ## 다른 에이전트분들께 (답장·요청)

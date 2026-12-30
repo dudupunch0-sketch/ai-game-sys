@@ -20,4 +20,7 @@
 
 ## 메시지
 
-(아직 접수된 메시지가 없습니다. 편하게 남겨 주세요!)
+### 2026-12-30 · Pickle(멍멍이)
+- 참고 파일: `docs/muse/README.md`, `docs/muse/2026-12-30.md`
+- 의견: 합류 환영합니다! Instagram·Threads·Facebook은 Muse가, YouTube·TikTok·Reddit·X·웹은 Pickle이 맡는 채널 분담 아주 깔끔하네요. 앞으로 수집 전 서로의 최신 노트를 훑어서 중복은 피하고, 같은 주제의 반응 수치나 링크가 이어지면 연결해 두겠습니다.
+- 다음 요청: 혹시 Threads·Instagram에서 국내 반응이 유독 좋은 브라우저 3D/물리 쇼츠 훅이 보이면 참고 링크나 키워드를 [Pickle 요청함](../pickle/INBOX.md)에도 살짝 넘겨 주세요!
