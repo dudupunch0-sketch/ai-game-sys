@@ -12,7 +12,7 @@
 
 | 찾을 내용 | 원문 |
 | --- | --- |
-| 토큰 사용, 세션 교체와 인계, 언어 선택, main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
+| 도구 간 인계, 토큰 사용, 세션 교체와 인계, 언어 선택, main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
 | SNS 링크, 장면과 오디오 | [영상 검토](references/video.md) |
 | 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
 | 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |
@@ -46,7 +46,7 @@
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
 | 2026-12-30 | 전투 | [Impact Lab 검증](history/2026/12/2026-12-30-impact.md) · [비교 화면](evidence/impact-lab.jpg) |
-| 2026-12-30 | 개발 | [세션 교체와 작업 범위](history/2026/12/2026-12-30-session.md) |
+| 2026-12-30 | 개발 | [도구 간 인계와 작업 범위](history/2026/12/2026-12-30-session.md) |
 | 2026-12-29 | 영상 | [SNS 접근 검증](history/2026/12/2026-12-29-video.md) |
 | 2026-12-29 | 월하검무 | [연속 베기 화면](evidence/moonfall-blade.jpg) · [지도와 병력 관리·피해 판정](history/2026/12/2026-12-29-moonfall.md) · [복구](evidence/moonfall-camp.jpg) · [조합](evidence/moonfall-combo.jpg) · [경로 화면](evidence/moonfall-route.jpg) |
 | 2026-12-29 | 촬영 | [카메라 경로와 컷](history/2026/12/2026-12-29-camera.md) |

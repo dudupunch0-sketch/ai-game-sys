@@ -2,6 +2,12 @@
 
 [문서 색인](INDEX.md) · [세션 교체와 인계](rules/development.md#세션-교체와-인계) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
+## 진행 중인 인계
+
+현재 등록된 인계 없음. [교대 기준](rules/development.md#세션-교체와-인계)
+
+## 구현과 검증
+
 - [Impact Lab](architecture/combat-feedback.md)에서 타격 프리셋을 비교하고 저장하면 월하검무를 새로 열 때 적용된다. [검증](history/2026/12/2026-12-30-impact.md)
 - [SNS 영상 검토](references/video.md)에서 공개 링크와 로컬 영상의 화면 및 오디오를 확인한다.
 월하검무, 자동차, 비행기, 까마귀 예제를 한국어 키워드 또는 JSON 명세로 선택한다. 자동 보정 대상은 화면에 보이는 주인공의 폭이다. 임의 장르 생성과 외부 비전 모델 호출은 기본 실행에 포함되지 않는다.
