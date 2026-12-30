@@ -8,6 +8,8 @@
 
 [촬영 모드와 횡단보도](games/crosswalk.md)
 
+[구도·작화·전투 연출 개발 순서](architecture/composition.md)
+
 [웹툰 렌더링 실험실과 개발 계획](architecture/webtoon.md)
 
 [공통 타격 연출과 Impact Lab](architecture/combat-feedback.md)
@@ -53,6 +55,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-31 | 연출 | [구도 실험실과 단계별 개발 순서](history/2026/12/2026-12-31-composition.md) |
 | 2026-12-31 | 그래픽 | [월영의 얼굴 명암 개선](history/2026/12/2026-12-31-shading.md) · [전후 비교](evidence/webtoon-shading.jpg) |
 | 2026-12-31 | 그래픽 | [Gemini 선화와 자체 채색](history/2026/12/2026-12-31-ink.md) |
 | 2026-12-31 | 그래픽 | [월영 웹툰 공정 비교](history/2026/12/2026-12-31-webtoon.md) |

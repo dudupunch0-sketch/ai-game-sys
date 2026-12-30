@@ -12,6 +12,8 @@
 
 ## 작업별 진입점
 
+- [구도·작화·전투 연출 개발 순서](docs/architecture/composition.md)
+
 - [웹툰 렌더링 실험실](docs/architecture/webtoon.md)
 
 - [Paradox Arcade](docs/games/paradox-arcade.md)

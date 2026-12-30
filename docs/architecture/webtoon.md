@@ -6,7 +6,10 @@
 
 ## 개발 순서
 
+전체 진행 순서는 [구도·작화·전투 연출 계획](composition.md)을 따른다. 여기서는 웹툰 작화와 자산별 세부 검사를 관리한다.
+
 ### 공정 비교
+
 - [x] [얼굴의 부위별 그림자](../history/2026/12/2026-12-31-shading.md)를 양쪽 작화에 적용하고 광원 방향과 강도를 따로 조절한다.
 
 - [x] [Gemini 선화](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html#gemini)에 수작업 영역 마스크를 적용하고 코드 작화와 비교한다. [비교 결과](../history/2026/12/2026-12-31-ink.md)
