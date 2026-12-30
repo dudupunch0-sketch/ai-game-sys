@@ -13,6 +13,7 @@ class Visual(unittest.TestCase):
         for path, expected in [
             ('game/asset-registry.js', ['asset-studio']),
             ('game/brick-wall.js', ['asset-studio']),
+            ('game/studio-drum.js', ['asset-studio']),
             ('game/studio-surfaces.js', ['asset-studio']),
             ('game/horde.js', ['moonfall']),
             ('game/feedback.js', ['impact-lab', 'moonfall']),

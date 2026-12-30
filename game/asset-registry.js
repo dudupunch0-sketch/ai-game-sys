@@ -21,7 +21,13 @@ function assetRegistry(entries,meshes,generators={}){
       continue
     }
     if(!Object.hasOwn(meshes,mesh))throw Error(id+' · 메시 참조 누락 · '+mesh)
-    const [vertices,faces]=meshes[mesh]
+    const [vertices,faces,uvs,normals]=meshes[mesh]
+    if(uvs||normals){
+      for(const [data,width] of [[uvs,2],[normals,3]]){
+        if(data?.length!==vertices.length||!data.every(v=>v.length===width&&v.every(Number.isFinite)))
+          throw Error(id+' · UV 또는 법선 오류')
+      }
+    }
     if(!vertices.length || !vertices.every(v=>v.length===3 && v.every(Number.isFinite)))
       throw Error(id+' · 잘못된 정점')
     if(!faces.length)throw Error(id+' · 빈 메시')
@@ -32,7 +38,7 @@ function assetRegistry(entries,meshes,generators={}){
       const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
       if(!Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u))throw Error(id+' · 퇴화 면 · '+index)
     })
-    assets.set(id,{...entry,vertices,faces})
+    assets.set(id,{...entry,vertices,faces,uvs,normals})
   }
   return {
     select(id){
@@ -46,6 +52,9 @@ function assetRegistry(entries,meshes,generators={}){
     }
   }
 }
+
+const drumDraft={id:'drum',name:'철제 드럼통',mesh:'drum',tags:['금속','녹','steel','barrel','원통','UV'],
+  category:'재질',version:1,status:'초안',renderer:'webgl2',source:'game/studio-drum.js'}
 
 const surfaceDrafts=[
   {id:'wood',name:'나무판자',mesh:'plank',tags:['목재','plank','나뭇결']},

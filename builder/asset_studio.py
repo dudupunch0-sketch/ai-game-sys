@@ -11,8 +11,12 @@ def studio():
     mesh = '\n'.join(line for line in assets if line.startswith('const basalt='))
     registry = (game / 'asset-registry.js').read_text(encoding='utf8')
     wall = (game / 'brick-wall.js').read_text(encoding='utf8')
-    code = '\n'.join([mesh, registry, wall, (game / 'studio-surfaces.js').read_text(encoding='utf8'), '''const catalog=assetRegistry(
-      [...drafts,brickDraft,...surfaceDrafts],{basalt,plank:[plankMesh.vertices,plankMesh.faces]},{brickWall:createBrickWall})
+    drum = (game / 'studio-drum.js').read_text(encoding='utf8')
+    code = '\n'.join([mesh, registry, wall, drum, (game / 'studio-surfaces.js').read_text(encoding='utf8'), '''const catalog=assetRegistry(
+      [...drafts,brickDraft,...surfaceDrafts,drumDraft],
+      {basalt,plank:[plankMesh.vertices,plankMesh.faces],
+       drum:[drumMesh.vertices,drumMesh.faces,drumMesh.uvs,drumMesh.normals]},
+      {brickWall:createBrickWall})
     '''])
     subprocess.run(['node'], input=code + "catalog.select('basalt')", text=True, check=True)
     code += (game / 'materials.js').read_text(encoding='utf8')

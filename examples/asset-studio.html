@@ -102,6 +102,8 @@ figcaption small{display:none}
 <section>
 <label>거칠기<input type="range" id="rough" value="35"><output id="roughValue"></output></label>
 <label>웨더링<input type="range" id="wear" value="75"><output id="wearValue"></output></label>
+<label id="metalTool" hidden>철 금속성<input type="range" id="metal" value="100"><output id="metalValue"></output></label>
+<label id="passTool" hidden>표시<select id="drumPass"><option value="0">최종 재질</option><option value="1">금속성 맵</option><option value="2">거칠기 맵</option><option value="3">UV 격자</option></select></label>
 <label id="seamTool"><input type="checkbox" id="seam">이음새만 비교</label>
 </section>
 <p id="finishHint"></p>
@@ -156,7 +158,13 @@ function assetRegistry(entries,meshes,generators={}){
       continue
     }
     if(!Object.hasOwn(meshes,mesh))throw Error(id+' · 메시 참조 누락 · '+mesh)
-    const [vertices,faces]=meshes[mesh]
+    const [vertices,faces,uvs,normals]=meshes[mesh]
+    if(uvs||normals){
+      for(const [data,width] of [[uvs,2],[normals,3]]){
+        if(data?.length!==vertices.length||!data.every(v=>v.length===width&&v.every(Number.isFinite)))
+          throw Error(id+' · UV 또는 법선 오류')
+      }
+    }
     if(!vertices.length || !vertices.every(v=>v.length===3 && v.every(Number.isFinite)))
       throw Error(id+' · 잘못된 정점')
     if(!faces.length)throw Error(id+' · 빈 메시')
@@ -167,7 +175,7 @@ function assetRegistry(entries,meshes,generators={}){
       const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
       if(!Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u))throw Error(id+' · 퇴화 면 · '+index)
     })
-    assets.set(id,{...entry,vertices,faces})
+    assets.set(id,{...entry,vertices,faces,uvs,normals})
   }
   return {
     select(id){
@@ -181,6 +189,9 @@ function assetRegistry(entries,meshes,generators={}){
     }
   }
 }
+
+const drumDraft={id:'drum',name:'철제 드럼통',mesh:'drum',tags:['금속','녹','steel','barrel','원통','UV'],
+  category:'재질',version:1,status:'초안',renderer:'webgl2',source:'game/studio-drum.js'}
 
 const surfaceDrafts=[
   {id:'wood',name:'나무판자',mesh:'plank',tags:['목재','plank','나뭇결']},
@@ -433,6 +444,136 @@ const createBrickWall=(()=>{
 })()
 if(typeof window!=='undefined')window.createBrickWall=createBrickWall
 
+// Revolve a bottom-to-top profile. Duplicate the wrap column for interpolation
+// and the cap boundary for the planar chart and its hard normal.
+const drumMesh=(()=>{
+  const vertices=[],faces=[],uvs=[],normals=[]
+  function vertex(point,normal,uv){
+    uvs.push(uv)
+    normals.push(normal)
+    return vertices.push(point)-1
+  }
+  function revolve(profile,count,cx=0,cz=0){
+    const start=vertices.length
+    for(const [j,[r,y]] of profile.entries()){
+      const [r0,y0]=profile[Math.max(0,j-1)]
+      const [r1,y1]=profile[Math.min(profile.length-1,j+1)]
+      const length=Math.hypot(y1-y0,r1-r0)
+      const radial=(y1-y0)/length,vertical=(r0-r1)/length
+      for(let i=0;i<=count;i++){
+        const angle=(i%count)*2*Math.PI/count
+        const x=Math.sin(angle),z=Math.cos(angle)
+        const a=vertex([cx+r*x,y,cz+r*z],[radial*x,vertical,radial*z],[i/count,.5+y/1.95])
+        if(j&&i){
+          const b=a-count-1
+          faces.push([b-1,b,a],[b-1,a,a-1])
+        }
+      }
+    }
+    for(const sign of [-1,1]){
+      const offset=start+(sign>0 ? (profile.length-1)*(count+1) : 0)
+      function planar([x,y,z]){
+        return vertex([x,y,z],[0,sign,0],[.5+x/1.36,.5-z/1.36])
+      }
+      const center=planar([cx,vertices[offset][1],cz])
+      for(let i=0;i<count;i++)planar(vertices[offset+i])
+      for(let i=0;i<count;i++){
+        const a=center+1+i,b=center+1+(i+1)%count
+        faces.push(sign>0 ? [center,a,b] : [center,b,a])
+      }
+    }
+  }
+  const half=[[.64,.255],[.644,.28],[.671,.308],[.676,.325],[.671,.342],
+    [.644,.37],[.64,.395],[.64,.888],[.645,.904],[.674,.916],[.68,.932],
+    [.68,.957],[.665,.975],[.622,.975],[.606,.96],[.606,.929],[.584,.91]]
+  revolve([...half.slice().reverse().map(([r,y])=>[r,-y]),...half],80)
+  // Recessed threaded bung with a hex head, and a smaller vent opposite it.
+  for(const [x,z,r] of [[-.29,.215,.124],[.29,-.215,.075]]){
+    revolve([[r,.905],[r,.931],[r*.89,.949],[r*.74,.949],[r*.69,.936]],32,x,z)
+    revolve([[r*.56,.933],[r*.56,.959],[r*.49,.967]],6,x,z)
+  }
+  return {vertices,faces,uvs,normals}
+})()
+
+const drumShader=`
+  float drumInk(float d){
+    float aa=max(fwidth(d)*.55,.0005);
+    return 1.-smoothstep(-aa,aa,d);
+  }
+
+  // Rectangular softboxes reflected in the clear coat and exposed steel.
+  vec3 drumRoom(vec3 ray,float r){
+    float blur=.018+.65*r*r;
+    vec3 room=mix(vec3(.064,.051,.045),vec3(.38,.49,.65),
+                  smoothstep(-.12-blur,.08+blur,ray.y));
+    float window=1.-smoothstep(.48,.48+blur,abs(ray.y-.19));
+    float strip=1.-smoothstep(.115,.115+blur,abs(ray.x+.61));
+    float rim=1.-smoothstep(.05,.05+blur,abs(ray.z+.52));
+    return room+(window*strip*vec3(3.,2.9,2.6)+rim*vec3(1.5,2.,2.6))*
+                (1.-.96*r)/(1.+3.*blur);
+  }
+
+  vec3 shadeDrum(vec3 local,vec3 n,vec3 l,mat3 rotation,vec2 uv,float rough,float wear,float metallic,bool seamless){
+    vec3 face=transpose(rotation)*n;
+    float radius=length(local.xz);
+    bool lid=abs(face.y)>.9999 && radius<.585 && abs(local.y)>.9;
+    // Integral repeats close exactly across both copies of the meridian.
+    // The comparison crops the same map at a fractional repeat.
+    vec2 q=lid ? uv : uv*vec2(3.,1.42);
+    if(!lid&&!seamless)q.x-=.27*smoothstep(.86,1.,uv.x);
+    vec4 grain=texture(reliefMap,q);
+    float mottle=texture(reliefMap,q*vec2(1.,.42)+.31).a;
+    float fleck=texture(reliefMap,q*4.).a;
+    float y=abs(local.y);
+    float lip=smoothstep(.89,.94,y)*smoothstep(.57,.63,radius);
+    float bead=1.-smoothstep(.01,.052,abs(y-.325));
+    float foot=1.-smoothstep(-.95,-.51,local.y);
+    float fitting=step(.9105,local.y)*(1.-step(.55,radius));
+    float contact=max(lip,max(.73*bead,fitting));
+    float damage=.68*grain.a+.33*mottle+.33*fleck+.36*contact+.28*foot;
+    float chip=smoothstep(1.62,1.72,damage+.59*wear)*smoothstep(0.,.22,wear);
+    float rust=chip*smoothstep(.93,1.14,mottle+.29*foot+.27*wear-.13*contact);
+
+    // Split diamond stencil and a droplet on the front panel.
+    vec2 p=vec2((uv.x-.08753522)*4.02,local.y);
+    float diamond=drumInk(abs(abs(p.x)+abs(p.y)-.187)-.015)*drumInk(.012-abs(p.x));
+    float drop=drumInk(p.y<-.029 ? length(p+vec2(0.,.029))-.056 :
+                        abs(p.x)-.056+.46*(p.y+.029));
+    float stripe=drumInk(abs(y-.444)-.021);
+    float ink=max(stripe,max(diamond,drop)*(1.-step(.25,y)));
+    vec3 paint=mix(vec3(.033,.425,.438),vec3(.97,.92,.73),ink);
+    paint*=.84+.22*grain.a+.09*(mottle-.72);
+    vec3 pigment=mix(paint,vec3(.62,.66,.68),max(chip,fitting));
+    pigment=mix(pigment,mix(vec3(.28,.088,.032),vec3(.79,.37,.12),fleck),rust);
+
+    // Use each fitting's own cylindrical axis. Planar caps use +X.
+    vec2 radial=local.xz;
+    if(fitting>.5)radial-=local.x<0. ? vec2(-.29,.215) : vec2(.29,-.215);
+    vec3 tangent=lid ? vec3(1.,0.,0.) : normalize(vec3(radial.y,0.,-radial.x));
+    vec3 slope=tangent*(grain.r-.5)+cross(face,tangent)*(grain.g-.5);
+    vec3 N=normalize(n+rotation*slope*(.105+.48*chip+.5*rust));
+    float r=clamp(rough+.23*(grain.b-.58)+.36*rust,.035,1.);
+    float metal=metallic*max(chip,fitting)*(1.-rust);
+    if(drumPass==1)return vec3(metal);
+    if(drumPass==2)return vec3(r);
+    if(drumPass==3){
+      vec2 grid=vec2(lid ? uv.x*12. : q.x*8.,uv.y*12.);
+      float check=mod(floor(grid.x)+floor(grid.y),2.);
+      return mix(vec3(.06,.15,.19),vec3(.8,.91,.83),check);
+    }
+    vec3 base=pow(pigment,vec3(2.2));
+    vec3 view=vec3(0.,0.,1.);
+    float key=max(0.,dot(N,l));
+    vec3 diffuse=base*(1.-metal)*(vec3(.21,.27,.32)+vec3(1.1,1.04,.94)*key);
+    vec3 F0=mix(vec3(.043),base,metal);
+    vec3 F=mix(F0,vec3(1.),pow(1.-clamp(N.z,0.,1.),5.));
+    float shine=pow(max(0.,dot(N,normalize(l+view))),mix(245.,5.,sqrt(r)));
+    vec3 spec=drumRoom(reflect(-view,N),r)+key*shine*5.*(1.-r);
+    float ao=1.-.39*(1.-smoothstep(.91,.954,y))*smoothstep(.54,.595,radius)*step(.9,y);
+    return pow(clamp((diffuse+F*spec)*ao,0.,1.),vec3(1./2.2));
+  }
+`
+
 // Four YZ rings bevel both the long edges and the end grain.
 const plankMesh=(()=>{
   const vertices=[],faces=[]
@@ -508,7 +649,10 @@ const studioSurfaceShader=`
 `
 
 const catalog=assetRegistry(
-      [...drafts,brickDraft,...surfaceDrafts],{basalt,plank:[plankMesh.vertices,plankMesh.faces]},{brickWall:createBrickWall})
+      [...drafts,brickDraft,...surfaceDrafts,drumDraft],
+      {basalt,plank:[plankMesh.vertices,plankMesh.faces],
+       drum:[drumMesh.vertices,drumMesh.faces,drumMesh.uvs,drumMesh.normals]},
+      {brickWall:createBrickWall})
     // Tileable material atlas. RG = normal slopes, B = roughness, A = cavity.
 function surfaceTile(seed,n=128){
   const pixels=new Uint8Array(n*n*4), heights=new Float32Array(n*n)
@@ -633,11 +777,17 @@ function viewer(canvas,points){
   }
   shader(gl.VERTEX_SHADER,`
     layout(location=0) in vec3 point;
+    layout(location=1) in vec2 uv;
+    layout(location=2) in vec3 normal;
+    out vec2 texCoord;
+    out vec3 smoothNormal;
     uniform float scale;
     uniform mat3 rotation;
     out vec3 local;
     out vec3 p,edge;
     void main(){
+      texCoord=uv;
+      smoothNormal=rotation*normal;
       local=point;
       p=rotation*point;
       gl_Position=vec4(p.xy*scale,-p.z*.5,1.);
@@ -648,7 +798,11 @@ function viewer(canvas,points){
     in vec3 p,edge,local;
     uniform mat3 rotation;
     uniform sampler2D reliefMap;
-    uniform int kind;
+    in vec2 texCoord;
+    in vec3 smoothNormal;
+    uniform int kind,drumPass;
+    uniform float metallic;
+    ${drumShader}
     uniform float roughness,weather;
     uniform bool continuousUV;
     ${studioSurfaceShader}
@@ -661,7 +815,8 @@ function viewer(canvas,points){
       float key=max(dot(n,l),0.);
       vec3 rgb=vec3(.18,.22,.28)+vec3(.64,.61,.56)*key
         +vec3(.12,.22,.27)*max(dot(n,normalize(vec3(-side,.4,-.3))),0.);
-      if(kind!=0)rgb=studioShade(local,edge,n,l,rotation,kind,roughness,weather,continuousUV);
+      if(kind==3)rgb=shadeDrum(local,normalize(smoothNormal),l,rotation,texCoord,roughness,weather,metallic,continuousUV);
+      else if(kind!=0)rgb=studioShade(local,edge,n,l,rotation,kind,roughness,weather,continuousUV);
       vec3 d=smoothstep(vec3(0.),1.8*fwidth(edge),edge);
       if(wire)rgb=mix(vec3(.45,1.,.79),rgb,min(d.x,min(d.y,d.z)));
       color=vec4(rgb,1.);
@@ -669,15 +824,33 @@ function viewer(canvas,points){
   gl.linkProgram(program)
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
-  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-  const wood=catalog.select('wood')
-  const plank=wood.faces.flatMap(f=>f.map(i=>wood.vertices[i]))
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points.concat(plank).flat()),gl.STATIC_DRAW)
+  // One VAO per mesh. Keep flat meshes free of dummy UV and normal buffers.
+  function upload(positions,uvs,normals){
+    const vao=gl.createVertexArray()
+    gl.bindVertexArray(vao)
+    for(const [location,data] of [positions,uvs,normals].entries()){
+      if(!data)continue
+      gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.flat()),gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(location)
+      gl.vertexAttribPointer(location,data[0].length,gl.FLOAT,false,0,0)
+    }
+    return {vao,count:positions.length}
+  }
+  const flat=upload(points)
+  const meshes=[flat,null,flat,null]
+  function meshFor(kind){
+    if(!meshes[kind]){
+      const model=catalog.select(kind===1?'wood':'drum')
+      const indices=model.faces.flat()
+      const expand=data=>data&&indices.map(i=>data[i])
+      meshes[kind]=upload(expand(model.vertices),expand(model.uvs),expand(model.normals))
+    }
+    return meshes[kind]
+  }
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
   gl.generateMipmap(gl.TEXTURE_2D)
-  gl.enableVertexAttribArray(0)
-  gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
   gl.enable(gl.DEPTH_TEST)
   const locations=new Map()
   function uniform(name){
@@ -685,23 +858,28 @@ function viewer(canvas,points){
     return locations.get(name)
   }
   const side=uniform('side'),lines=uniform('wire')
-  return (kind=0,rough=0,wear=0,continuous=true)=>{
+  return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0)=>{
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch)
     gl.uniformMatrix3fv(uniform('rotation'),false,[a,-b*d,b*c,0,c,d,-b,-a*d,a*c])
     gl.uniform1f(uniform('scale'),zoom.value*.007)
     gl.uniform1i(uniform('kind'),kind)
+    gl.uniform1f(uniform('metallic'),metal)
+    gl.uniform1i(uniform('drumPass'),pass)
     gl.uniform1f(uniform('roughness'),rough)
     gl.uniform1f(uniform('weather'),wear)
     gl.uniform1i(uniform('continuousUV'),continuous)
     gl.uniform1f(side,Number(light.value))
     gl.uniform1i(lines,wire.checked)
-    gl.drawArrays(gl.TRIANGLES,kind===1?points.length:0,kind===1?plank.length:points.length)
+    const {vao,count}=meshFor(kind)
+    gl.bindVertexArray(vao)
+    gl.drawArrays(gl.TRIANGLES,0,count)
   }
 }
 
 function start(){
   let current,kind
+  const metal=el('metal'),pass=el('drumPass')
   const rough=el('rough'),wear=el('wear'),seam=el('seam')
   const asset=catalog.select('basalt')
   const original=[]
@@ -746,10 +924,15 @@ function start(){
       strength.disabled=!['normalMap','normal','displace'].includes(stage)
       for(const b of el('stages').children)b.setAttribute('aria-pressed',b.value===stage)
     }else if(kind){
-      const compare=kind===2&&seam.checked
+      const drum=kind===3,mode=drum?Number(pass.value):0
+      const compare=kind>=2&&seam.checked
+      rough.disabled=mode===1||mode===3
+      metal.disabled=mode>=2
+      wear.disabled=mode===3
+      el('metalValue').textContent=metal.value+'%'
       const r=rough.value/100,w=wear.value/100
-      left(kind,compare?r:.65,compare?w:0,!compare)
-      right(kind,r,w)
+      left(kind,compare?r:.65,compare?w:0,!compare,compare?metal.value/100:1,mode)
+      right(kind,r,w,true,metal.value/100,mode)
       stats(current.vertices.length,current.faces.length)
       el('roughValue').textContent=rough.value+'%'
       el('wearValue').textContent=wear.value+'%'
@@ -757,6 +940,15 @@ function start(){
       caps[1].textContent=compare?'연속 투영':current.name+' · 적용 후'
       el('finishHint').textContent=compare?'두 화면에 같은 거칠기와 웨더링을 적용합니다. 와이어프레임으로 면 경계를 확인하세요.':
         (kind===1?'옹이 주변의 나뭇결과 탈색':'바위 아래쪽의 이끼')+'을 확인하세요. 오른쪽의 거칠기를 낮추고 빛을 돌려 반사를 비교하세요.'
+      if(drum){
+        caps[0].textContent=compare?'원통 UV · 미보정':'원본 · 새 도장'
+        caps[1].textContent=compare?'주기 보정':pass.selectedOptions[0].textContent
+        el('finishHint').textContent=mode===3?'이음새만 비교를 켜고 정면 왼쪽의 격자 폭과 뚜껑의 평면 격자를 확인하세요.':
+          compare?'정면 왼쪽 세로 경계에서 무늬가 이어지는지 비교하세요.':
+          ['노출된 철의 금속성을 바꿔 보세요. 도장과 녹은 금속 반사가 약합니다.',
+           '밝을수록 금속입니다. 벗겨진 철과 주입구, 녹이 덮인 부분을 비교하세요.',
+           '밝을수록 거칩니다. 하단과 돌출된 띠의 녹을 확인하세요.'][mode]
+      }
     }else{
       left()
       right()
@@ -783,9 +975,12 @@ function start(){
   function selectAsset(id){
     const selected=catalog.select(id)
     current=selected
-    kind=id==='wood'?1:id==='rock'?2:0
+    kind=id==='wood'?1:id==='rock'?2:id==='drum'?3:0
     el('finish').hidden=!kind
-    el('seamTool').hidden=kind!==2
+    el('seamTool').hidden=kind<2
+    el('metalTool').hidden=el('passTool').hidden=kind!==3
+    metal.value=100
+    pass.value=0
     seam.checked=false
     rough.value=35
     wear.value=75
@@ -861,7 +1056,7 @@ function start(){
     if(!results.childElementCount)results.textContent='검색 결과 없음'
   }
   el('search').oninput=search
-  for(const input of [zoom,wire,light,rough,wear,seam])input.oninput=draw
+  for(const input of [zoom,wire,light,rough,wear,seam,metal,pass])input.oninput=draw
   for(const canvas of document.querySelectorAll('canvas')){
     canvas.onpointerdown=e=>{
       canvas.setPointerCapture(e.pointerId)
@@ -893,7 +1088,7 @@ function start(){
     ctx.fillStyle='#edf1f2'
     ctx.font='24px sans-serif'
     ctx.fillText(kind?caps[0].textContent:wall?'기본색 · 평면':'기존 형상 · outcrop',24,44)
-    ctx.fillText(kind?caps[0].textContent:wall?stages[stage][0]:'등록 형상 · '+asset.id+' v'+asset.version,744,44)
+    ctx.fillText(kind?caps[1].textContent:wall?stages[stage][0]:'등록 형상 · '+asset.id+' v'+asset.version,744,44)
     ctx.drawImage(views[0],0,64)
     ctx.drawImage(views[1],720,64)
     const link=document.createElement('a')
