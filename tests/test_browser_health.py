@@ -36,3 +36,27 @@ class BrowserHealth(unittest.TestCase):
             self.assertEqual(layout(page.evaluate(RECTS), size),
                              [['clipped','b'], ['overlap','a','b']])
             browser.close()
+
+    def test_presentation_layers(self):
+        import subprocess
+        from tools.browser_health import BATCH, TRACK_GL
+        subprocess.run(['node'], input="""
+          const assert=require('node:assert/strict'), window={}, calls=[]
+          class HTMLCanvasElement {
+            getContext(type) {
+              return type==='webgl2' ? {
+                canvas:this, readPixels(){calls.push('direct')},
+                isContextLost:()=>false, getError:()=>0, NO_ERROR:0
+              } : {getImageData(){calls.push('composite')}}
+            }
+          }
+          const surface=new HTMLCanvasElement(), config={mode:'flight'}
+          const game={key(){},tick(){},draw(){}}
+          ;""" + TRACK_GL + """
+          const batch = """ + BATCH + """
+          surface.getContext('webgl2')
+          batch(1)
+          new HTMLCanvasElement().getContext('webgl2')
+          batch(1)
+          assert.deepEqual(calls,['direct','composite'])
+        """, text=True, check=True)

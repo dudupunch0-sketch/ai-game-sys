@@ -13,9 +13,21 @@ RECTS = """() => [...document.querySelectorAll('button, #pad, #clock, #life, #ma
   const {left,top,right,bottom} = el.getBoundingClientRect()
   return [el.id || el.getAttribute('aria-label') || el.innerText || String(i), left,top,right,bottom]
 })"""
+# Travel games draw WebGL into a detached layer, then composite onto 2D.
+TRACK_GL = """(() => {
+  const get = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+    const ctx = get.call(this, type, ...args)
+    if (type === 'webgl2' && ctx) window.__probeGL = ctx
+    return ctx
+  }
+})()"""
 # A one-pixel read forces completion of submitted WebGL work on the CI renderer.
 BATCH = """n => {
-  const gl=surface.getContext('webgl2'), pixel=new Uint8Array(4), times=[]
+  const gl=window.__probeGL, pixel=new Uint8Array(4), times=[]
+  if(!gl) throw Error('missing WebGL layer')
+  const composite=gl.canvas===surface ? null : surface.getContext('2d')
+  if(gl.canvas!==surface && !composite) throw Error('unknown presentation layer')
   game.key('r',true);game.key('r',false)
   const k=config.mode==='arena'?'j':'ArrowUp'
   game.key(k,true)
@@ -23,7 +35,8 @@ BATCH = """n => {
     game.tick(1/60)
     const t=performance.now()
     game.draw()
-    gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+    if(composite) composite.getImageData(0,0,1,1)
+    else gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
     times.push(performance.now()-t)
   }
   game.key(k,false)
@@ -61,6 +74,7 @@ def evaluate(samples, heaps, nodes):
 def probe(browser, name, html, current):
     page = browser.new_page(viewport=dict(width=390, height=844), has_touch=True)
     url = 'https://game.invalid/'
+    page.add_init_script(script=TRACK_GL)
     page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=html)
                if r.request.url == url else r.abort())
     errors, ui = [], {}
