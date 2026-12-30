@@ -86,3 +86,46 @@ class Webtoon(unittest.TestCase):
             self.assertNotEqual(stages[-1], png())
             self.assertFalse(errors, errors)
             browser.close()
+
+    def test_lighting(self):
+        lab = Path(__file__).resolve().parents[1]/'examples/webtoon-lab.html'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'))
+            page = browser.new_page()
+            page.goto(lab.as_uri())
+            page.wait_for_selector('#inkSource:enabled', state='attached')
+            for source in ['코드 작화', 'Gemini 선화']:
+                page.get_by_text(source, exact=True).click()
+                page.wait_for_function("() => document.querySelector('#hatch').disabled === "
+                                       + str(source == 'Gemini 선화').lower())
+                page.click('#reset')
+                page.get_by_role('button', name='선화').click()
+                self.assertTrue(page.is_disabled('#strength'))
+                page.get_by_role('button', name='명암').click()
+                self.assertFalse(page.is_disabled('#strength'))
+                # Mean luminance at the two cheeks, away from the ink contour.
+                def cheeks():
+                    return page.eval_on_selector('#view', """canvas=>{
+                      const ctx=canvas.getContext('2d')
+                      const points=document.querySelector('#inkSource').checked
+                        ? [[184,449],[336,447]] : [[293,439],[431,425]]
+                      return points.map(([x,y])=>{
+                        const pixels=ctx.getImageData(x-9,y-9,18,18).data
+                        let sum=0
+                        for(let i=0;i<pixels.length;i+=4)sum+=pixels[i+1]
+                        return sum/(18*18)
+                      })
+                    }""")
+                page.locator('#light').press('Home')
+                left = cheeks()
+                page.locator('#light').press('End')
+                right = cheeks()
+                self.assertGreater(left[0], right[0]+5, source)
+                self.assertGreater(right[1], left[1]+5, source)
+                page.locator('#strength').press('Home')
+                soft = cheeks()
+                page.locator('#strength').press('End')
+                self.assertGreater(soft[0], cheeks()[0]+5, source)
+                page.click('#reset')
+                self.assertEqual(page.input_value('#strength'), '100')
+            browser.close()

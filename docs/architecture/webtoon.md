@@ -7,6 +7,7 @@
 ## 개발 순서
 
 ### 공정 비교
+- [x] [얼굴의 부위별 그림자](../history/2026/12/2026-12-31-shading.md)를 양쪽 작화에 적용하고 광원 방향과 강도를 따로 조절한다.
 
 - [x] [Gemini 선화](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html#gemini)에 수작업 영역 마스크를 적용하고 코드 작화와 비교한다. [비교 결과](../history/2026/12/2026-12-31-ink.md)
 

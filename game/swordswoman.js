@@ -1,5 +1,5 @@
 // Original ink portrait. Every wash is clipped to its own contour.
-window.drawSwordswoman = function(c, {stage=4, light=-.7, hatch=true, rim=true}={}) {
+window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true, rim=true}={}) {
   c.save()
   c.lineJoin=c.lineCap='round'
   const K='#100f1a', W='#fff', tone=(color,gray)=>stage===0?W:stage===1?gray:color
@@ -22,7 +22,7 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, hatch=true, rim=true}=
     if(!stage)return
     c.save();c.clip(p)
     const mid=x+b*(.5+light*.23)
-    c.globalAlpha*=depth*Math.min(1,Math.abs(light)*4)
+    c.globalAlpha*=Math.min(.96,depth*strength*Math.abs(light))
     c.translate(mid,y);c.scale(light<0?-1:1,1)
     path(`M${-2*b} 0H${b*.1}l${-b*.23} ${h*.4}l${b*.17} ${-h*.13}l${-b*.18} ${h*.45}l${b*.27} ${h*.3}H${-2*b}Z`,tone('#292042','#333'))
     c.restore()
@@ -57,8 +57,16 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, hatch=true, rim=true}=
   shade('M250 419C105 191 322 52 466 123C635 183 540 361 650 445Q804 583 812 489C809 608 671 578 626 523Q659 627 802 630L573 784L99 716Q289 607 250 419Z',hair,200,100,448,601)
   // Shoulder, collar, neck
   shade('M-40 1030L64 811Q84 739 156 717L302 643L476 537L592 572Q736 588 783 736L871 1040Z',robe,0,536,810,496)
-  shade('M292 669Q345 623 328 499L502 370Q485 525 578 599L346 786Z',skin,298,371,262,436,.32)
-  if(stage)path('M335 603L329 501L496 427L501 495L354 648L386 575Z',tone('#a95056','#888'))
+  // The jaw always casts a shadow, even in frontal light.
+  const neck=path('M292 669Q345 623 328 499L502 370Q485 525 578 599L346 786Z',skin,4)
+  if(stage){
+    c.save();c.clip(neck)
+    c.globalAlpha=Math.min(1,.78*strength)
+    path(`M318 492L509 405L527 512Q${442-light*44} 561 364 637L385 573L327 593Z`,tone('#9a5460','#777'))
+    c.globalAlpha=.33*strength
+    path('M322 497L488 433Q454 519 359 587L316 552Z',tone('#57263e','#444'))
+    c.restore()
+  }
   line('M348 571Q355 622 335 660M475 566L412 660',2)
   strokes(390,554,14,6,-5,42)
   shade('M306 563Q279 616 413 773L331 853Q248 713 227 653Z',pearl,218,550,190,315,.37)
@@ -70,8 +78,26 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, hatch=true, rim=true}=
   path('M74 828Q154 716 225 714L155 759L267 737L58 900Z',stage?blue:K)
   strokes(670,654,17,4,3,93)
   // Cheek and jaw
-  shade('M254 290Q249 342 264 398L269 447Q271 484 354 556Q365 566 378 560Q473 511 492 461L525 364L448 190Z',skin,252,185,265,387,.29)
-  if(stage)path('M255 320L405 226L498 321L460 301L496 394L406 268L322 366L331 321L264 381Z',tone('#c27871','#aaa'))
+  const cheek=path('M254 290Q249 342 264 398L269 447Q271 484 354 556Q365 566 378 560Q473 511 492 461L525 364L448 190Z',skin,4)
+  if(stage){
+    c.save();c.clip(cheek)
+    const wash=(d,a,color='#ac5764',gray='#737373')=>{
+      c.globalAlpha=Math.min(.94,a*strength)
+      path(d,tone(color,gray))
+    }
+    // Distinct planes for the near and far cheek of the turned face.
+    const right=Math.max(light,0),left=Math.max(-light,0)
+    wash('M240 253L332 305Q296 366 329 399L308 410Q298 431 314 439Q296 481 329 516Q349 544 382 562H235Z',.035+.54*right)
+    wash('M525 240L399 295L363 378L396 395Q390 408 380 413Q417 442 407 469Q395 524 352 561L349 573H540Z',.025+.56*left)
+    wash('M332 398L346 396L337 441L353 456L329 451L320 455Z',.1+.45*right)
+    wash('M341 446L347 413L353 436L373 458L348 456Z',.08+.46*left)
+    wash('M346 505Q363 501 379 501L359 511Z',.32)
+    wash('M260 442Q299 495 366 548Q431 507 504 421L507 523L354 586Z',.25)
+    c.translate(-12*light,4)
+    wash('M241 302L407 204L514 277L510 424Q460 362 419 302L380 359L388 331Q360 356 346 390L354 344Q298 368 255 388Z',.4)
+    wash('M252 357Q297 384 332 391L311 401L261 383ZM373 380Q417 369 463 337L450 368L395 380Z',.38)
+    c.restore()
+  }
   path('M342 413L331 450L343 457L335 449Z M344 460Q351 455 357 459L350 459Z')
   path('M332 494L355 485L363 486L390 479Q368 497 351 498Z',tone('#b63946','#aaa'))
   path('M329 495Q350 486 361 489L394 478L365 491Q357 490 329 495')

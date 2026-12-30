@@ -28,6 +28,7 @@ p{color:#bdb7c1;margin:6px 0 18px;min-height:3em}
 .sources label:has(:focus-visible){outline:2px solid #efb58e}
 .sources label:has(:disabled){opacity:.55;cursor:wait}
 #sourceNote{color:#ccc6c6;font-size:13px;margin-top:6px}
+#amount,#direction{color:#f4b587;font-size:12px}
 nav{display:flex;gap:7px;margin:12px 0}
 button{font:inherit;color:inherit;background:#27262d;border:1px solid #45434c;border-radius:6px;padding:10px;cursor:pointer}
 nav button{padding:3px;flex:1;font-size:14px}
@@ -64,7 +65,8 @@ footer{padding:18px 0;color:#aaa4af;font-size:13px}
 <nav aria-label="제작 공정"></nav>
 <p id="note" aria-live="polite"></p>
 <label>선화와 비교<input type="checkbox" id="compare"></label>
-<label>광원 방향<input id="light" type="range" min="-100" max="100" value="65"></label>
+<label><span>광원 방향 <span id="direction" aria-hidden="true"></span></span><input id="light" type="range" min="-100" max="100" value="65"></label>
+<label><span>명암 강도 <span id="amount" aria-hidden="true"></span></span><input id="strength" type="range" min="35" max="150" value="100" step="5"></label>
 <div class="row"><label style="border:0;padding:0"><input type="checkbox" id="hatch" checked><span id="hatchLabel">빗금</span></label><label style="border:0;padding:0"><input type="checkbox" id="rim" checked>역광</label></div>
 <div class="row"><button id="reset">초기화</button><button id="save">현재 공정 PNG 저장</button></div>
 <footer>비교할 때 그림 위를 좌우로 밀어 보세요. 저장한 그림에는 비교선이 들어가지 않습니다.</footer>
@@ -108,17 +110,21 @@ function paint(){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===stage))
   const inkNotes=['원본 선화의 윤곽과 빗금을 확인합니다.','광원 방향을 바꿔 고정된 빗금 위로 드리우는 그림자를 확인합니다.']
   el('note').textContent=el('inkSource').checked&&inkNotes[stage]||notes[stage]
-  const options={stage,light:el('light').value/100,hatch:el('hatch').checked,rim:el('rim').checked}
+  const options={stage,strength:el('strength').value/100,light:el('light').value/100,hatch:el('hatch').checked,rim:el('rim').checked}
+  el('light').setAttribute('aria-valuetext',options.light===0?'정면':(options.light<0?'왼쪽 ':'오른쪽 ')+Math.round(Math.abs(options.light)*100)+'%')
+  el('strength').setAttribute('aria-valuetext',el('strength').value+'%')
+  el('amount').textContent=el('strength').value+'%'
+  el('direction').textContent=options.light===0?'정면':options.light<0?'좌':'우'
   Webtoon.render(el('view'),portrait,options)
   const compare=stage>0&&el('compare').checked
   el('compare').disabled=!stage
-  el('light').disabled=el('rim').disabled=!stage
+  el('light').disabled=el('strength').disabled=el('rim').disabled=!stage
   for(const id of ['cut','split','before'])el(id).hidden=!compare
   if(compare)Webtoon.render(el('before'),portrait,{...options,stage:0})
   splitView()
 }
 el('split').oninput=splitView
-for(const id of ['light','hatch','rim','compare'])el(id).oninput=paint
+for(const id of ['strength','light','hatch','rim','compare'])el(id).oninput=paint
 el('reset').onclick=()=>{
   stage=4
   codeHatch=true

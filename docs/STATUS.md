@@ -8,7 +8,7 @@
 
 ## 구현과 검증
 
-- [웹툰 렌더링 실험실](architecture/webtoon.md)에서 코드 작화와 [Gemini 선화의 자체 채색](history/2026/12/2026-12-31-ink.md)을 비교한다. 다음은 재질 제작실의 회전 메시에서 단계형 명암과 외곽선을 검증하는 작업이다. [개발 이력](history/2026/12/2026-12-31-webtoon.md)
+- [웹툰 렌더링 실험실](architecture/webtoon.md)에서 코드 작화와 [Gemini 선화의 자체 채색](history/2026/12/2026-12-31-ink.md)을 비교한다. [얼굴 명암](history/2026/12/2026-12-31-shading.md)의 강도와 광원 방향을 독립적으로 조절할 수 있다. 다음은 재질 제작실의 회전 메시에서 단계형 명암과 외곽선을 검증하는 작업이다. [개발 이력](history/2026/12/2026-12-31-webtoon.md)
 
 - [철제 드럼통](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#drum)에서 원통 이음새와 철 노출·녹을 비교한다. [검증 기록](history/2026/12/2026-12-30-drum.md)
 
