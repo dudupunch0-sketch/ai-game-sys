@@ -76,6 +76,17 @@ figcaption small{display:none}
   aside{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   body{font-size:14px}
 }
+#finish section{background:#192229;padding:12px;border-radius:12px}
+#finish output{min-width:4ch;text-align:right}
+#finish label{flex:1;white-space:nowrap}
+#finish input[type=range]{width:100px;flex:1}
+#finishHint{margin:8px 0}
+@media(max-width:800px){
+#results{display:grid;grid-template-columns:1fr 1fr;gap:4px;grid-column:1/-1}
+#results button{margin:0;font-size:13px;padding:6px}
+#search{grid-column:1/-1;margin:0}
+#finish label{flex-basis:100%}
+}
 </style>
 <header><h1>자산 제작실</h1><small>ASSET STUDIO / GEOMETRY</small></header>
 <main>
@@ -87,6 +98,14 @@ figcaption small{display:none}
 <p id="info"></p>
 </aside>
 <article>
+<div id="finish" hidden>
+<section>
+<label>거칠기<input type="range" id="rough" value="35"><output id="roughValue"></output></label>
+<label>웨더링<input type="range" id="wear" value="75"><output id="wearValue"></output></label>
+<label id="seamTool"><input type="checkbox" id="seam">이음새만 비교</label>
+</section>
+<p id="finishHint"></p>
+</div>
 <div id="wallTools" hidden>
 <div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
 <p id="explain"></p>
@@ -162,6 +181,12 @@ function assetRegistry(entries,meshes,generators={}){
     }
   }
 }
+
+const surfaceDrafts=[
+  {id:'wood',name:'나무판자',mesh:'plank',tags:['목재','plank','나뭇결']},
+  {id:'rock',name:'바위 재질',mesh:'basalt',tags:['stone','이음새','이끼']}
+].map(entry=>({...entry,category:'재질',version:1,status:'초안',
+  renderer:'webgl2',source:'game/studio-surfaces.js'}))
 
 // Standalone UV mesh path. +U right, +V up (bottom-left origin), +Z outward.
 // Height is linear, 0 at the backing plane, 1 = 0.05 world units at strength 1.
@@ -408,8 +433,82 @@ const createBrickWall=(()=>{
 })()
 if(typeof window!=='undefined')window.createBrickWall=createBrickWall
 
+// Four YZ rings bevel both the long edges and the end grain.
+const plankMesh=(()=>{
+  const vertices=[],faces=[]
+  for(const x of [-1.1,-1.065,1.065,1.1]){
+    const inset=Math.abs(x)>1.07 ? .035 : 0
+    const y=.54-inset,z=.22-inset,b=.045-inset*.5
+    for(const [u,v] of [[y-b,z],[-y+b,z],[-y,z-b],[-y,-z+b],
+      [-y+b,-z],[y-b,-z],[y,-z+b],[y,z-b]])vertices.push([x,u,v])
+  }
+  for(let ring=0;ring<24;ring+=8){
+    for(let i=0;i<8;i++){
+      const a=ring+i,b=ring+(i+1)%8
+      faces.push([a,b,b+8],[a,b+8,a+8])
+    }
+  }
+  for(let i=1;i<7;i++)faces.push([0,i+1,i],[24,24+i,25+i])
+  return {vertices,faces}
+})()
+
+// The host declares reliefMap. Its channels are linear data, not sRGB.
+const studioSurfaceShader=`
+  float studioKnot(vec2 p){
+    return exp(-dot(p,p));
+  }
+
+  vec3 studioShade(vec3 local,vec3 bary,vec3 n,vec3 l,mat3 rotation,int kind,float rough,float wear,bool seamless){
+    vec3 face=transpose(rotation)*n;
+    vec3 pigment,slope;
+    float aging;
+    vec4 tile;
+    if(kind==1){
+      vec2 p=local.xy;
+      float knots=studioKnot((p-vec2(-.44,.12))*vec2(4.,8.))
+                 +studioKnot((p-vec2(.65,-.24))*vec2(6.,11.));
+      float radius=length(local.yz+vec2(.31,.42));
+      float grain=radius+.016*sin(5.*p.x+radius*9.)+.009*sin(11.*p.x-radius*14.)+.185*knots;
+      tile=texture(reliefMap,vec2(.19*p.x,grain*1.65));
+      float phase=grain*112.+tile.a*1.7;
+      float rings=pow(.5+.5*sin(phase),4.);
+      float fiber=clamp(.86-.45*rings+.68*(tile.a-.7)-.78*smoothstep(.62,1.,knots),0.,1.);
+      pigment=mix(vec3(.29,.115,.048),vec3(.91,.62,.32),fiber);
+      aging=wear*clamp(.54+tile.a*.55-.32*rings,0.,1.);
+      pigment=mix(pigment,vec3(.53,.51,.46)*(.72+.69*fiber),aging);
+      slope=vec3(tile.r-.5,tile.g-.5+.075*cos(phase),tile.g-.5)*.68;
+    }else{
+      // The baseline maps each triangle separately to the unit UV triangle.
+      // In continuous mode all three projections depend only on the sample position.
+      vec3 q=local*.72;
+      if(!seamless)q=vec3(bary.yz,bary.x);
+      vec4 xy=texture(reliefMap,q.xy);
+      vec4 yz=texture(reliefMap,q.yz);
+      vec4 zx=texture(reliefMap,q.zx);
+      tile=(xy+yz+zx)/3.;
+      slope=(vec3(xy.rg,0.)+vec3(0.,yz.rg)+vec3(zx.g,0.,zx.r)-vec3(1.))*.87;
+      float speck=clamp((tile.a-.45)*2.,0.,1.);
+      float vein=smoothstep(.90,.98,texture(reliefMap,q.xy*.29+q.z*.17).a);
+      pigment=mix(vec3(.15,.17,.20),vec3(.53,.56,.60),speck)+.17*vein;
+      // Keep the coverage boundary independent of the UV comparison.
+      float patchiness=texture(reliefMap,local.xy*.47+local.z*vec2(.19,.23)).a;
+      aging=wear*(1.-smoothstep(-.52,.27,local.y+.93*(patchiness-.72)));
+      pigment=mix(pigment,mix(vec3(.16,.22,.075),vec3(.62,.67,.26),speck),aging);
+    }
+    vec3 normal=normalize(n+rotation*(slope-face*dot(face,slope)));
+    float r=clamp(rough+.32*(tile.b-.59)+.28*aging,0.,1.);
+    float key=max(0.,dot(normal,l));
+    vec3 h=normalize(l+vec3(0.,0.,1.));
+    float gloss=pow(max(0.,dot(normal,h)),mix(5.,110.,(1.-r)*(1.-r)));
+    vec3 light=vec3(.22,.26,.34)+vec3(1.,.95,.88)*key;
+    vec3 linearColor=pow(pigment,vec3(2.2))*light*(.68+.32*tile.a);
+    linearColor+=key*mix(1.45,.025,r)*gloss;
+    return pow(clamp(linearColor,0.,1.),vec3(1./2.2));
+  }
+`
+
 const catalog=assetRegistry(
-      [...drafts,brickDraft],{basalt},{brickWall:createBrickWall})
+      [...drafts,brickDraft,...surfaceDrafts],{basalt,plank:[plankMesh.vertices,plankMesh.faces]},{brickWall:createBrickWall})
     // Tileable material atlas. RG = normal slopes, B = roughness, A = cavity.
 function surfaceTile(seed,n=128){
   const pixels=new Uint8Array(n*n*4), heights=new Float32Array(n*n)
@@ -534,19 +633,25 @@ function viewer(canvas,points){
   }
   shader(gl.VERTEX_SHADER,`
     layout(location=0) in vec3 point;
-    uniform vec3 camera;
+    uniform float scale;
+    uniform mat3 rotation;
+    out vec3 local;
     out vec3 p,edge;
     void main(){
-      vec2 a=cos(camera.xy),b=sin(camera.xy);
-      p=point;
-      p.xz=mat2(a.x,b.x,-b.x,a.x)*p.xz;
-      p.yz=mat2(a.y,b.y,-b.y,a.y)*p.yz;
-      gl_Position=vec4(p.xy*camera.z,-p.z*.5,1.);
+      local=point;
+      p=rotation*point;
+      gl_Position=vec4(p.xy*scale,-p.z*.5,1.);
       edge=mat3(1.)[gl_VertexID%3];
     }`)
   shader(gl.FRAGMENT_SHADER,`
     precision highp float;
-    in vec3 p,edge;
+    in vec3 p,edge,local;
+    uniform mat3 rotation;
+    uniform sampler2D reliefMap;
+    uniform int kind;
+    uniform float roughness,weather;
+    uniform bool continuousUV;
+    ${studioSurfaceShader}
     uniform float side;
     uniform bool wire;
     out vec4 color;
@@ -556,6 +661,7 @@ function viewer(canvas,points){
       float key=max(dot(n,l),0.);
       vec3 rgb=vec3(.18,.22,.28)+vec3(.64,.61,.56)*key
         +vec3(.12,.22,.27)*max(dot(n,normalize(vec3(-side,.4,-.3))),0.);
+      if(kind!=0)rgb=studioShade(local,edge,n,l,rotation,kind,roughness,weather,continuousUV);
       vec3 d=smoothstep(vec3(0.),1.8*fwidth(edge),edge);
       if(wire)rgb=mix(vec3(.45,1.,.79),rgb,min(d.x,min(d.y,d.z)));
       color=vec4(rgb,1.);
@@ -564,22 +670,39 @@ function viewer(canvas,points){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points.flat()),gl.STATIC_DRAW)
+  const wood=catalog.select('wood')
+  const plank=wood.faces.flatMap(f=>f.map(i=>wood.vertices[i]))
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points.concat(plank).flat()),gl.STATIC_DRAW)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
+  gl.generateMipmap(gl.TEXTURE_2D)
   gl.enableVertexAttribArray(0)
   gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
   gl.enable(gl.DEPTH_TEST)
-  const uniform=name=>gl.getUniformLocation(program,name)
-  const camera=uniform('camera'),side=uniform('side'),lines=uniform('wire')
-  return ()=>{
+  const locations=new Map()
+  function uniform(name){
+    if(!locations.has(name))locations.set(name,gl.getUniformLocation(program,name))
+    return locations.get(name)
+  }
+  const side=uniform('side'),lines=uniform('wire')
+  return (kind=0,rough=0,wear=0,continuous=true)=>{
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    gl.uniform3f(camera,yaw,pitch,zoom.value*.007)
+    const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch)
+    gl.uniformMatrix3fv(uniform('rotation'),false,[a,-b*d,b*c,0,c,d,-b,-a*d,a*c])
+    gl.uniform1f(uniform('scale'),zoom.value*.007)
+    gl.uniform1i(uniform('kind'),kind)
+    gl.uniform1f(uniform('roughness'),rough)
+    gl.uniform1f(uniform('weather'),wear)
+    gl.uniform1i(uniform('continuousUV'),continuous)
     gl.uniform1f(side,Number(light.value))
     gl.uniform1i(lines,wire.checked)
-    gl.drawArrays(gl.TRIANGLES,0,points.length)
+    gl.drawArrays(gl.TRIANGLES,kind===1?points.length:0,kind===1?plank.length:points.length)
   }
 }
 
 function start(){
+  let current,kind
+  const rough=el('rough'),wear=el('wear'),seam=el('seam')
   const asset=catalog.select('basalt')
   const original=[]
   outcrop((a,b,c)=>original.push(a,b,c),0,0,0,1,1,0,null)
@@ -622,6 +745,18 @@ function start(){
       caps[1].textContent=stages[stage][0]
       strength.disabled=!['normalMap','normal','displace'].includes(stage)
       for(const b of el('stages').children)b.setAttribute('aria-pressed',b.value===stage)
+    }else if(kind){
+      const compare=kind===2&&seam.checked
+      const r=rough.value/100,w=wear.value/100
+      left(kind,compare?r:.65,compare?w:0,!compare)
+      right(kind,r,w)
+      stats(current.vertices.length,current.faces.length)
+      el('roughValue').textContent=rough.value+'%'
+      el('wearValue').textContent=wear.value+'%'
+      caps[0].textContent=compare?'면별 UV':'원본 · 거칠기 65%'
+      caps[1].textContent=compare?'연속 투영':current.name+' · 적용 후'
+      el('finishHint').textContent=compare?'두 화면에 같은 거칠기와 웨더링을 적용합니다. 와이어프레임으로 면 경계를 확인하세요.':
+        (kind===1?'옹이 주변의 나뭇결과 탈색':'바위 아래쪽의 이끼')+'을 확인하세요. 오른쪽의 거칠기를 낮추고 빛을 돌려 반사를 비교하세요.'
     }else{
       left()
       right()
@@ -647,6 +782,13 @@ function start(){
   }
   function selectAsset(id){
     const selected=catalog.select(id)
+    current=selected
+    kind=id==='wood'?1:id==='rock'?2:0
+    el('finish').hidden=!kind
+    el('seamTool').hidden=kind!==2
+    seam.checked=false
+    rough.value=35
+    wear.value=75
     wall=id==='brick'
     if(wall&&!renderers.length)renderers=panels.map(canvas=>selected.create(canvas))
     if(!wall){
@@ -666,7 +808,7 @@ function start(){
     el('views').classList.toggle('brick',wall)
     el('wallTools').hidden=!wall
     el('info').textContent=[selected.category,id,'v'+selected.version,selected.status].join(' · ')
-    el('capture').textContent=wall?'현재 비교 PNG 저장':'기준 시점 비교 PNG 저장'
+    el('capture').textContent=wall||kind?'현재 비교 PNG 저장':'기준 시점 비교 PNG 저장'
     search()
     reset()
   }
@@ -712,14 +854,14 @@ function start(){
     for(const item of catalog.search(el('search').value)){
       const button=document.createElement('button')
       button.textContent=item.name+' · '+item.id
-      button.setAttribute('aria-pressed',item.id===(wall?'brick':'basalt'))
+      button.setAttribute('aria-pressed',item.id===current.id)
       button.onclick=()=>selectAsset(item.id)
       results.append(button)
     }
     if(!results.childElementCount)results.textContent='검색 결과 없음'
   }
   el('search').oninput=search
-  for(const input of [zoom,wire,light])input.oninput=draw
+  for(const input of [zoom,wire,light,rough,wear,seam])input.oninput=draw
   for(const canvas of document.querySelectorAll('canvas')){
     canvas.onpointerdown=e=>{
       canvas.setPointerCapture(e.pointerId)
@@ -740,7 +882,7 @@ function start(){
   }
   el('reset').onclick=reset
   el('capture').onclick=()=>{
-    if(!wall)reset()
+    if(!wall&&!kind)reset()
     const views=wall?panels:stone
     const image=document.createElement('canvas')
     image.width=1440
@@ -750,18 +892,19 @@ function start(){
     ctx.fillRect(0,0,image.width,image.height)
     ctx.fillStyle='#edf1f2'
     ctx.font='24px sans-serif'
-    ctx.fillText(wall?'기본색 · 평면':'기존 형상 · outcrop',24,44)
-    ctx.fillText(wall?stages[stage][0]:'등록 형상 · '+asset.id+' v'+asset.version,744,44)
+    ctx.fillText(kind?caps[0].textContent:wall?'기본색 · 평면':'기존 형상 · outcrop',24,44)
+    ctx.fillText(kind?caps[0].textContent:wall?stages[stage][0]:'등록 형상 · '+asset.id+' v'+asset.version,744,44)
     ctx.drawImage(views[0],0,64)
     ctx.drawImage(views[1],720,64)
     const link=document.createElement('a')
     link.href=image.toDataURL()
-    link.download=wall?'brick-'+stage+'.png':asset.id+'-comparison.png'
+    link.download=kind?current.id+'-comparison.png':wall?'brick-'+stage+'.png':asset.id+'-comparison.png'
     link.click()
-    el('status').textContent=wall?'현재 시점의 비교 이미지를 저장했습니다.':el('legacy').toDataURL()===el('candidate').toDataURL()
+    el('status').textContent=wall||kind?'현재 시점의 비교 이미지를 저장했습니다.':el('legacy').toDataURL()===el('candidate').toDataURL()
       ?'기준 시점에서 두 이미지의 픽셀이 일치합니다.':'기준 시점에서 두 이미지에 차이가 있습니다.'
   }
-  selectAsset(location.hash==='#brick'?'brick':'basalt')
+  const initial=location.hash.slice(1)
+  selectAsset(catalog.search('').some(a=>a.id===initial)?initial:'basalt')
   document.body.dataset.ready="true"
 }
 try{start()}catch(error){el('status').textContent=error.message;throw error}

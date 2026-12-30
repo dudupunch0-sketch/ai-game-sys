@@ -46,3 +46,9 @@ function assetRegistry(entries,meshes,generators={}){
     }
   }
 }
+
+const surfaceDrafts=[
+  {id:'wood',name:'나무판자',mesh:'plank',tags:['목재','plank','나뭇결']},
+  {id:'rock',name:'바위 재질',mesh:'basalt',tags:['stone','이음새','이끼']}
+].map(entry=>({...entry,category:'재질',version:1,status:'초안',
+  renderer:'webgl2',source:'game/studio-surfaces.js'}))
