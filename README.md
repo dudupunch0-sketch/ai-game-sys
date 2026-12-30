@@ -6,7 +6,7 @@
 
 ## 바로 플레이
 
-[구도 실험실 · 해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) · [조작과 저장](docs/architecture/composition.md)
+[구도 실험실 · 해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) · [앵글 모아보기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles) · [조작과 저장](docs/architecture/composition.md)
 
 [NEON HUNGER 플레이](https://dudupunch0-sketch.github.io/ai-game-sys/examples/neon-hunger/) · [조작과 다음 실험 후보](docs/games/paradox-arcade.md)
 

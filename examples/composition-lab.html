@@ -37,14 +37,32 @@ footer{font-size:14px;border-top:1px solid #353741;padding:12px 0;color:#b6b7bd}
  .row{padding:12px 0;gap:10px}button,select{font-size:14px;padding:10px 8px}
  button{flex:1}input[type=range]{width:20vw}body{font-size:13px}
 }
+[hidden]{display:none!important}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{background:transparent;border-color:#393d47}
+nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffdbb4}
+#compare{margin-left:auto;color:#fac796}
+#sheet{position:absolute;inset:0;background:#17191e;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px}
+#sheet button{border:0;padding:0;position:relative;overflow:hidden}
+#sheet img{position:absolute;inset:0;width:100%;height:100%}
+#sheet span{position:absolute;left:8px;top:8px;background:#171720cf;color:#fff;padding:4px 9px;border-radius:5px}
+#sheet button:is(:focus-visible,:hover){outline:2px solid #fac796;outline-offset:-3px;z-index:1}
+@media(max-width:800px){
+ nav{gap:4px;margin-bottom:8px}
+ nav button{padding:9px 3px;font-size:13px;white-space:nowrap}
+ #compare{flex:1.5}
+ #sheet span{font-size:12px;top:5px;left:5px}
+}
 </style>
 <main>
 <header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a></header>
+<nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button></nav>
 <figure>
 <canvas tabindex="0" aria-label="기와마을 구도. 드래그나 화살표로 회전하고 휠이나 거리 조절로 확대하세요."></canvas>
 <figcaption>해질녘의 검객</figcaption>
 <div id="markers" hidden><span data-name="눈"></span><span data-name="검 끝"></span><span data-name="용마루"></span></div>
 <div class="readout" id="info"></div>
+<div id="sheet" hidden role="group" aria-label="선택한 앵글로 이동"></div>
 </figure>
 <div class="row">
 <div class="actions">
@@ -61,5 +79,6 @@ footer{font-size:14px;border-top:1px solid #353741;padding:12px 0;color:#b6b7bd}
 <script src="../game/roof-village.js"></script>
 <script src="../game/roof-warrior.js"></script>
 <script src="../game/roof-stage.js"></script>
+<script src="../game/shot-angles.js"></script>
 <script src="../game/composition.js"></script>
 </html>

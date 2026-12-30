@@ -117,10 +117,12 @@ function roofStage(canvas){
     gl.enableVertexAttribArray(i)
     gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,12*i)
   }
-  function draw({pos,yaw,pitch}){
+  function draw({pos,yaw,pitch,roll=0}){
     const {sin,cos}=Math
     const front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)]
-    const right=[cos(yaw),0,-sin(yaw)],up=cross(front,right)
+    const horizontal=[cos(yaw),0,-sin(yaw)],vertical=cross(front,horizontal)
+    const c=cos(roll),s=sin(roll)
+    const right=horizontal.map((v,i)=>c*v+s*vertical[i]),up=cross(front,right)
     const w=canvas.width,h=canvas.height
     const focal=Math.min(h*1.32,w*.98)
     const scale=[2*focal/w,2*focal/h]
