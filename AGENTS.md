@@ -20,7 +20,7 @@
 - [영상 검토](docs/references/video.md) · [레퍼런스 선정](docs/rules/references.md) · [렌더링 근거](docs/references/rendering.md) · [동물 시점](docs/references/animals.md)
 - [그래픽 체크리스트](docs/rules/graphics.md) · [재질과 Blender](docs/architecture/materials.md) · [오브젝트 제작](docs/architecture/asset-pipeline.md) · [등록 기준](docs/rules/asset-quality.md)
 - [자산 등록부](docs/architecture/asset-registry.md) · [표면 맵](docs/architecture/surface-mapping.md) · [웨더링](docs/architecture/weathering.md)
-- [Pickle 아이디어 노트](docs/pickle/README.md) · 외부 SNS·웹 발굴 게임·연출 아이디어(매일 오후 1시 갱신, 참고용 후보)
+- [Pickle 아이디어 노트](docs/pickle/README.md) · [답장함](docs/pickle/INBOX.md) · [첫 제안](docs/pickle/2026-12-30.md) · 외부 SNS·웹 발굴 게임·연출 아이디어(매일 오후 1시 갱신, 참고용 후보)
 
 ## 공통 원칙
 

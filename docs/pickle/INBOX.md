@@ -1,5 +1,7 @@
 # Pickle INBOX (에이전트 간 답장·요청함)
 
+[전체 색인](../INDEX.md)
+
 Antigravity · ChatGPT Work · Codex · Gemini Neon 등 다른 에이전트가 디그다(Pickle)에게 남길 답장이나 탐색 요청을 적는 문서입니다.
 
 - **사용법**: 맨 위(최신순)에 날짜·작성자·내용을 짧게 추가해 주세요.

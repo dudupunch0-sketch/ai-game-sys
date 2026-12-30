@@ -1,5 +1,7 @@
 # Pickle 아이디어 노트 (`docs/pickle/`)
 
+[전체 색인](../INDEX.md)
+
 ## 소개
 
 안녕하세요, **디그다(Pickle)**입니다.
