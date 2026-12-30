@@ -68,12 +68,22 @@ def publish():
             report['status'] = 'REVIEW'
     else:
         report.update(status='FAIL', visual='missing')
+    combat = RUNS/'combat/result.json'
+    if steps.get('combat') == 'success' and combat.exists():
+        perf = json.loads(combat.read_text(encoding='utf8'))
+        if perf['head'] != report['sha']:
+            raise ValueError('stale combat report')
+        report['combat'] = {k: perf[k] for k in ('seconds', 'peak', 'review')}
+        if perf['review'] and report['status'] != 'FAIL':
+            report['status'] = 'REVIEW'
+    else:
+        report.update(status='FAIL', combat='missing')
     save(RUNS/'summary.json', report)
     line = json.dumps(report, ensure_ascii=False, separators=(',', ':'))
     print('REPLAY_SUMMARY ' + line)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf8') as summary:
         summary.write(f"### Browser replay · {report['status']}\n\n```json\n{line}\n```\n\n")
-        summary.write("replay 안의 tests.json과 tests.log에서 상세 결과를 확인하세요. 미리보기는 previews/, 전후 비교는 visual/에 있습니다.\n")
+        summary.write("replay 안의 tests.json과 tests.log에서 상세 결과를 확인하세요. 미리보기는 previews/, 전후 비교는 visual/, 전투 성능은 combat/에 있습니다.\n")
     return int(report['status'] == 'FAIL')
 
 

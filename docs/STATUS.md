@@ -8,6 +8,8 @@
 
 ## 구현과 검증
 
+- [월하검무 전투 성능과 반복 플레이](rules/verification.md#전투-성능과-반복-플레이)에서 이전 커밋과 생존 전투 시간을 비교한다.
+
 - [변경 영향과 화면 비교](rules/verification.md#변경-영향과-화면-비교)에서 검토할 장면과 증거 경로를 확인한다.
 
 - [Impact Lab](architecture/combat-feedback.md)에서 타격 프리셋을 비교하고 저장하면 월하검무를 새로 열 때 적용된다. [검증](history/2026/12/2026-12-30-impact.md)

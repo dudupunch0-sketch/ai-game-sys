@@ -59,6 +59,10 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
         run: python -m builder.visual
         timeout-minutes: 3
+      - id: combat
+        if: always() && steps.visual.outcome == 'success'
+        run: python -m tools.combat_perf
+        timeout-minutes: 3
       - name: Summarize checks
         if: always()
         env:
