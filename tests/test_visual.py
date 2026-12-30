@@ -12,6 +12,7 @@ class Visual(unittest.TestCase):
         pages = dependencies()
         for path, expected in [
             ('game/asset-registry.js', ['asset-studio']),
+            ('game/brick-wall.js', ['asset-studio']),
             ('game/horde.js', ['moonfall']),
             ('game/feedback.js', ['impact-lab', 'moonfall']),
             ('game/camera.js', ['crosswalk', 'neon-hunger']),

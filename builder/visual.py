@@ -29,7 +29,7 @@ def dependencies():
             raise ValueError(f'Unknown visual target {name}')
         pages[name] = {f'game/{n}' for n in names}
     pages['impact-lab'] = {'game/impact.html', 'game/feedback.js', 'game/materials.js', 'game/arena.js'}
-    pages['asset-studio'] = {'game/asset-studio.html', 'game/asset-registry.js',
+    pages['asset-studio'] = {'game/asset-studio.html', 'game/asset-registry.js', 'game/brick-wall.js',
                              'game/assets.js', 'game/materials.js'}
     return pages
 

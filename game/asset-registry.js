@@ -4,11 +4,22 @@ const drafts=[{
   renderer:'webgl2',status:'초안',mesh:'basalt',source:'tools/assets.py'
 }]
 
-function assetRegistry(entries,meshes){
+const brickDraft={
+  id:'brick',version:1,name:'벽돌 벽',category:'표면',tags:['조적','brick wall','UV','벽돌'],
+  renderer:'webgl2',status:'초안',generator:'brickWall',source:'game/brick-wall.js'
+}
+
+function assetRegistry(entries,meshes,generators={}){
   const assets=new Map()
   for(const entry of entries){
     const {id,mesh}=entry
     if(assets.has(id))throw Error('중복 자산 ID · '+id)
+    if(entry.generator){
+      if(!Object.hasOwn(generators,entry.generator) || typeof generators[entry.generator]!=='function')
+        throw Error(id+' · 생성기 참조 누락 · '+entry.generator)
+      assets.set(id,{...entry,create:generators[entry.generator]})
+      continue
+    }
     if(!Object.hasOwn(meshes,mesh))throw Error(id+' · 메시 참조 누락 · '+mesh)
     const [vertices,faces]=meshes[mesh]
     if(!vertices.length || !vertices.every(v=>v.length===3 && v.every(Number.isFinite)))

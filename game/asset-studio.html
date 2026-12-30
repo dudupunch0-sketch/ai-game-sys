@@ -30,7 +30,7 @@ canvas{display:block;width:100%;cursor:grab;touch-action:none}
 canvas:active{cursor:grabbing}
 #capture{background:#97edc9;color:#0e2720;font-weight:bold}
 @media(max-width:800px){
-main{grid-template-columns:auto;gap:8px}
+main{grid-template-columns:minmax(0,1fr);gap:8px}
 aside{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;padding:12px}
 aside p{grid-column:1/-1;margin:0}
 dl{margin:0;padding:6px 0}
@@ -50,6 +50,32 @@ button,select{padding:5px}
 canvas{max-width:56vh;margin:auto}
 figcaption small{display:none}
 }
+[hidden]{display:none!important}
+#results button{margin:3px 0}
+#results button[aria-pressed=false]{background:transparent;color:#bcc8d2;border-color:#384552}
+#stages{display:flex;gap:5px;flex-wrap:wrap}
+#stages button{flex:1;white-space:nowrap;padding:9px 7px;font-size:14px}
+#stages button[aria-pressed=true]{background:#97edc9;color:#101e20;font-weight:700}
+#explain{color:#bbc9d1;margin:10px 0 2px;min-height:2em}
+#surfaceTools{gap:10px;font-size:14px;border-bottom:1px solid #30404b}
+#surfaceTools label{gap:6px}
+#surfaceTools button{padding:6px 9px}
+#textureNote{display:block;overflow-wrap:anywhere;color:#acc1ce;font-size:13px}
+#views.brick figure{background:radial-gradient(ellipse at 50% 50%,#384550,#11171d)}
+#views.brick figcaption{padding-bottom:0}
+#views.brick canvas{margin:-2% auto 0}
+@media(max-width:680px){
+  #stages{display:grid;grid-template-columns:repeat(3,1fr)}
+  #stages button{padding:6px 3px;font-size:13px}
+  #surfaceTools input[type=range]{width:92px}
+  #explain{font-size:12px}
+  #views.brick{gap:6px}
+  #views.brick figcaption{font-size:12px}
+  #results button{padding:6px 8px}
+  #results{min-width:0}
+  aside{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  body{font-size:14px}
+}
 </style>
 <header><h1>자산 제작실</h1><small>ASSET STUDIO / GEOMETRY</small></header>
 <main>
@@ -61,6 +87,18 @@ figcaption small{display:none}
 <p id="info"></p>
 </aside>
 <article>
+<div id="wallTools" hidden>
+<div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
+<p id="explain"></p>
+<section id="surfaceTools">
+<label>강도<input id="strength" type="range" min="0" max="200" value="100"><output id="amount">100%</output></label>
+<button id="edge">옆선 보기</button>
+<input id="texture" hidden type="file" accept="image/png,image/webp,image/jpeg">
+<button id="openTexture">기본색 불러오기</button>
+<button id="restoreTexture" hidden>원본 색 복원</button>
+</section>
+<output id="textureNote" role="status"></output>
+</div>
 <section>
 <label>조명<select id="light"><option value="-1">왼쪽 위</option><option value="1">오른쪽 위</option><option value="0">정면</option></select></label>
 <label><input id="wire" type="checkbox">와이어프레임</label>
@@ -145,22 +183,126 @@ function start(){
   outcrop((a,b,c)=>original.push(a,b,c),0,0,0,1,1,0,null)
   const registered=asset.faces.flatMap(face=>face.map(i=>asset.vertices[i]))
   const left=viewer(el('legacy'),original),right=viewer(el('candidate'),registered)
-  el('vertices').textContent=asset.vertices.length
-  el('faces').textContent=asset.faces.length
-  el('info').textContent=[asset.category,asset.id,'v'+asset.version,asset.status].join(' · ')
+  const stages={
+    uv:['UV 격자','격자의 간격과 방향을 확인하세요. 가로가 U, 세로가 V입니다.'],
+    color:['기본색','양쪽 모두 같은 평면입니다. 기본색과 줄눈 위치를 비교하세요.'],
+    height:['높이 맵','밝을수록 돌출된 곳입니다. 어두운 줄눈과 밝은 벽돌을 확인하세요.'],
+    normalMap:['법선 맵','색이 표면의 방향을 나타냅니다. 평평한 곳은 푸른색으로 보입니다.'],
+    normal:['법선 조명','빛의 방향을 바꿔 보세요. 벽돌 가장자리의 명암이 바뀌고 옆선은 평평합니다.'],
+    displace:['실제 변위','옆선 보기로 줄눈을 확인하세요. 높이에 따라 정점이 움직여 벽의 윤곽이 달라집니다.']
+  }
+  let wall=false,stage='displace',renderers=[],request=0,cache=null
+  const stone=[el('legacy'),el('candidate')]
+  const caps=[...document.querySelectorAll('figcaption')]
+  const stoneTitles=caps.map(c=>c.innerHTML)
+  const panels=stone.map((canvas,i)=>{
+    const panel=canvas.cloneNode(false)
+    panel.id=i?'sample':'reference'
+    panel.hidden=true
+    canvas.after(panel)
+    return panel
+  })
+  const strength=el('strength')
+  function stats(v,f){
+    el('vertices').textContent=v
+    el('faces').textContent=f
+  }
   function draw(){
-    left()
-    right()
+    if(wall){
+      const options={yaw,pitch,light:Number(light.value),zoom:zoom.value/100,
+        strength:strength.value/100,wire:wire.checked}
+      renderers[0].draw({...options,stage:'color'})
+      const count=renderers[1].draw({...options,stage})
+      stats(count.vertices,count.triangles)
+      el('amount').textContent=strength.value+'%'
+      el('explain').textContent=stages[stage][1]
+      caps[0].textContent='기본색 · 평면'
+      caps[1].textContent=stages[stage][0]
+      strength.disabled=!['normalMap','normal','displace'].includes(stage)
+      for(const b of el('stages').children)b.setAttribute('aria-pressed',b.value===stage)
+    }else{
+      left()
+      right()
+      stats(asset.vertices.length,asset.faces.length)
+    }
     el('scale').textContent=zoom.value+'%'
     el('status').textContent=''
   }
   function reset(){
-    yaw=.55
-    pitch=.32
-    zoom.value=100
+    yaw=wall ? .32 : .55
+    pitch=wall ? .12 : .32
+    zoom.value=strength.value=100
     light.value=-1
     wire.checked=false
     draw()
+  }
+  for(const [key,[name]] of Object.entries(stages)){
+    const b=document.createElement('button')
+    b.value=key
+    b.textContent=name
+    b.onclick=()=>{stage=key;draw()}
+    el('stages').append(b)
+  }
+  function selectAsset(id){
+    const selected=catalog.select(id)
+    wall=id==='brick'
+    if(wall&&!renderers.length)renderers=panels.map(canvas=>selected.create(canvas))
+    if(!wall){
+      request++
+      for(const r of renderers)r.dispose()
+      renderers=[]
+      cache?.image.close()
+      cache=null
+      el('textureNote').textContent=''
+      el('restoreTexture').hidden=true
+    }
+    for(let i=0;i<2;i++){
+      stone[i].hidden=wall
+      panels[i].hidden=!wall
+      if(!wall)caps[i].innerHTML=stoneTitles[i]
+    }
+    el('views').classList.toggle('brick',wall)
+    el('wallTools').hidden=!wall
+    el('info').textContent=[selected.category,id,'v'+selected.version,selected.status].join(' · ')
+    el('capture').textContent=wall?'현재 비교 PNG 저장':'기준 시점 비교 PNG 저장'
+    search()
+    reset()
+  }
+  el('edge').onclick=()=>{yaw=1.3;pitch=.08;draw()}
+  strength.oninput=draw
+  el('openTexture').onclick=()=>el('texture').click()
+  el('restoreTexture').onclick=()=>{
+    request++
+    for(const r of renderers)r.setAlbedo(null)
+    el('restoreTexture').hidden=true
+    el('textureNote').textContent=''
+    draw()
+  }
+  el('texture').onchange=async e=>{
+    const file=e.target.files[0]
+    if(!file)return
+    e.target.value=''
+    const ticket=++request
+    try{
+      if(!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+      const bytes=new Uint8Array(await file.arrayBuffer())
+      if(ticket!==request)return
+      // One decoded sRGB image, fixed sampler. Exact byte match avoids filename collisions.
+      const hit=cache&&cache.bytes.length===bytes.length&&bytes.every((v,i)=>cache.bytes[i]===v)
+      if(!hit){
+        const image=await createImageBitmap(file)
+        if(ticket!==request){image.close();return}
+        if(Math.max(image.width,image.height)>4096){image.close();throw Error()}
+        cache?.image.close()
+        cache={bytes,image}
+      }
+      for(const r of renderers)r.setAlbedo(cache.image)
+      el('restoreTexture').hidden=false
+      el('textureNote').textContent=file.name+' · 기본색만 교체됨'+(hit?' · 캐시 사용':'')
+      draw()
+    }catch{
+      if(ticket===request)el('textureNote').textContent='이미지를 읽지 못했습니다. 가로·세로 4096px 이하 PNG, JPEG, WebP를 선택하세요.'
+    }
   }
   function search(){
     const results=el('results')
@@ -168,7 +310,8 @@ function start(){
     for(const item of catalog.search(el('search').value)){
       const button=document.createElement('button')
       button.textContent=item.name+' · '+item.id
-      button.onclick=reset
+      button.setAttribute('aria-pressed',item.id===(wall?'brick':'basalt'))
+      button.onclick=()=>selectAsset(item.id)
       results.append(button)
     }
     if(!results.childElementCount)results.textContent='검색 결과 없음'
@@ -195,7 +338,8 @@ function start(){
   }
   el('reset').onclick=reset
   el('capture').onclick=()=>{
-    reset()
+    if(!wall)reset()
+    const views=wall?panels:stone
     const image=document.createElement('canvas')
     image.width=1440
     image.height=784
@@ -204,19 +348,18 @@ function start(){
     ctx.fillRect(0,0,image.width,image.height)
     ctx.fillStyle='#edf1f2'
     ctx.font='24px sans-serif'
-    ctx.fillText('기존 형상 · outcrop',24,44)
-    ctx.fillText('등록 형상 · '+asset.id+' v'+asset.version,744,44)
-    ctx.drawImage(el('legacy'),0,64)
-    ctx.drawImage(el('candidate'),720,64)
+    ctx.fillText(wall?'기본색 · 평면':'기존 형상 · outcrop',24,44)
+    ctx.fillText(wall?stages[stage][0]:'등록 형상 · '+asset.id+' v'+asset.version,744,44)
+    ctx.drawImage(views[0],0,64)
+    ctx.drawImage(views[1],720,64)
     const link=document.createElement('a')
     link.href=image.toDataURL()
-    link.download=asset.id+'-comparison.png'
+    link.download=wall?'brick-'+stage+'.png':asset.id+'-comparison.png'
     link.click()
-    el('status').textContent=el('legacy').toDataURL()===el('candidate').toDataURL()
+    el('status').textContent=wall?'현재 시점의 비교 이미지를 저장했습니다.':el('legacy').toDataURL()===el('candidate').toDataURL()
       ?'기준 시점에서 두 이미지의 픽셀이 일치합니다.':'기준 시점에서 두 이미지에 차이가 있습니다.'
   }
-  search()
-  reset()
+  selectAsset(location.hash==='#brick'?'brick':'basalt')
   document.body.dataset.ready="true"
 }
 try{start()}catch(error){el('status').textContent=error.message;throw error}

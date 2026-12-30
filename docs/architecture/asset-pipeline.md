@@ -2,7 +2,7 @@
 
 [전체 색인](../INDEX.md) · [현재 재질 구현](materials.md) · [품질 기준](../rules/asset-quality.md)
 
-[자산 제작실](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html)에서 현무암 또는 basalt를 검색한다. 두 화면을 함께 회전하고 조명, 확대율과 와이어프레임을 바꿀 수 있다. 기준 시점 비교 PNG 저장은 시점을 복원하고 기존 outcrop과 등록 형상을 같은 조명으로 그린다. 공통 비교용 셰이더로 형상을 검사한다. 게임의 표면 효과와 UV는 후속 범위다. [구현 기록](../history/2026/12/2026-12-30-system.md)
+[자산 제작실](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html)에서 현무암 또는 basalt를 검색한다. 두 화면을 함께 회전하고 조명, 확대율과 와이어프레임을 바꿀 수 있다. 기준 시점 비교 PNG 저장은 시점을 복원하고 기존 outcrop과 등록 형상을 같은 조명으로 그린다. 공통 비교용 셰이더로 형상을 검사한다. 현무암의 게임 재질은 비교 대상에서 제외한다. [구현 기록](../history/2026/12/2026-12-30-system.md)
 
 [제작실 원본](../../game/asset-studio.html)이나 등록부를 수정한 뒤 루트에서 `python -m builder.asset_studio`로 [배포본](../../examples/asset-studio.html)을 다시 만든다. [생성기](../../builder/asset_studio.py)는 기존 자산에서 현무암을 추출한다. 진행 체크는 이 문서에서 관리하고, 완료한 항목에는 검증 기록을 연결한다.
 
@@ -21,7 +21,11 @@
 
 ### 표면 실험
 
-- [ ] 벽돌 벽으로 명시적 UV, 이미지 로딩·캐싱, 높이·법선·변위 방향을 각각 검증한다.
+[벽돌 벽 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#brick) · [표면 규약](surface-mapping.md#벽돌-벽) · [검사 기록](../history/2026/12/2026-12-30-brick.md)
+
+왼쪽은 기본색을 입힌 평면이다. 오른쪽에서 UV 격자와 높이 맵을 확인하고 법선 조명과 실제 변위를 번갈아 선택한다. 옆선 보기에서 강도를 움직이면 변위가 형상에 미치는 영향을 볼 수 있다. 현재 비교 PNG 저장은 양쪽에 같은 시점을 유지한다. 기본색 불러오기로 기기의 이미지를 적용해도 줄눈 배치와 높이는 유지한다. 원본 색 복원으로 절차적 벽돌 색에 돌아간다.
+
+- [x] 벽돌 벽으로 명시적 UV, 이미지 로딩·캐싱, 높이·법선·변위 방향을 각각 검증한다.
 - [ ] 나무판자와 바위로 나뭇결 방향, 불규칙 형상 이음새, 거칠기·금속성 반응을 비교한다.
 - [ ] 제작실에 UV 전개도·개별 맵·강도 조절과 전후 비교를 추가한다. 빌드 변위 변경 시 메시를 다시 만든다.
 
