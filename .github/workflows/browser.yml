@@ -29,6 +29,13 @@ jobs:
         run: |
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
+      - id: ffmpeg
+        name: Install and verify FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
       - id: crow_spec
         run: python -m builder run --spec examples/crowflight/spec.json
       - id: crow_intent
