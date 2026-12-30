@@ -13,6 +13,19 @@ from .runtime import ROOT
 def capture(browser, source, target):
     page = browser.new_page(viewport={'width': 576, 'height': 324})
     html = source.read_text(encoding='utf-8')
+    if source.parent.name == 'neon-hunger':
+        from .maze_preview import load_maze
+        load_maze(page, html)
+        frames = []
+        for mode in (0, 1, 2, 3):
+            page.evaluate('m=>switchView(m)', mode)
+            page.evaluate('()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+            frames.append(Image.open(io.BytesIO(page.screenshot())).convert('RGB'))
+        if any(not ImageChops.difference(a,b).getbbox() for a,b in zip(frames,frames[1:])):
+            raise RuntimeError('Maze camera did not switch')
+        frames[0].save(target, save_all=True, append_images=frames[1:], duration=1200, loop=0)
+        page.close()
+        return
     page.route('**/*', lambda route: route.fulfill(content_type='text/html', body=html)
                if route.request.url == 'https://game.invalid/' else route.abort())
     page.goto('https://game.invalid/#test')

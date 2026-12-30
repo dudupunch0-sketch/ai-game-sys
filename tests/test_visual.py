@@ -14,7 +14,7 @@ class Visual(unittest.TestCase):
             ('game/asset-registry.js', ['asset-studio']),
             ('game/horde.js', ['moonfall']),
             ('game/feedback.js', ['impact-lab', 'moonfall']),
-            ('game/camera.js', ['crosswalk']),
+            ('game/camera.js', ['crosswalk', 'neon-hunger']),
             ('examples/above-the-clouds/spec.json', ['above-the-clouds']),
             ('docs/STATUS.md', []),
             ('game/unknown.js', sorted(pages)),

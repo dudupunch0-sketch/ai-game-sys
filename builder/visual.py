@@ -21,6 +21,8 @@ def dependencies():
         if adapter.exists():
             data = json.loads(adapter.read_text(encoding='utf8'))
             names = ['player.html', data['controls'], *data['scripts']]
+        elif name == 'neon-hunger':
+            names = ['camera.js']
         elif name == 'crosswalk':
             names = ['studio.html', 'studio.js', 'street.js', 'camera.js']
         else:
@@ -60,16 +62,25 @@ def compare(before, after, output):
     return mask.histogram()[255]
 
 
-def capture(browser, name, html, size):
+def capture(browser, name, html, size, revision=None):
     page = browser.new_page(viewport=dict(zip(('width', 'height'), size)), device_scale_factor=1)
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
     url = 'https://game.invalid/'
-    page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=html)
-               if r.request.url == url else r.abort())
     try:
-        page.goto(url+'#test')
-        if name == 'crosswalk':
+        if name == 'neon-hunger':
+            from .maze_preview import load_maze
+            if revision:
+                load_maze(page, html, lambda path: git('show', revision+':'+path).decode())
+            else:
+                load_maze(page, html)
+        else:
+            page.route('**/*', lambda r: r.fulfill(content_type='text/html', body=html)
+                       if r.request.url == url else r.abort())
+            page.goto(url+'#test')
+        if name == 'neon-hunger':
+            page.wait_for_function('mode===0')
+        elif name == 'crosswalk':
             page.evaluate("playing=false;t=7;manual('orbit','kid');sync();draw()")
         elif name == 'asset-studio':
             page.wait_for_function("document.body.dataset.ready==='true'")
@@ -125,7 +136,7 @@ def main():
                         after.save(output)
                         result['review'].append('new:'+key)
                         continue
-                    before = capture(browser, name, old, size)
+                    before = capture(browser, name, old, size, base)
                     result['pixels'][key] = compare(before, after, output)
                     if result['pixels'][key]:
                         result['review'].append(key)
