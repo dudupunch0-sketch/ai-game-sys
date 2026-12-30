@@ -12,7 +12,7 @@
 
 | 찾을 내용 | 원문 |
 | --- | --- |
-| 도구 간 인계, 토큰 사용, 세션 교체와 인계, 언어 선택, main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
+| Gemini Neon, 도구 간 인계, 토큰 사용, 세션 교체와 인계, 언어 선택, main 직접 반영, PR, 충돌, CI 실패 | [개발과 Git](rules/development.md) |
 | SNS 링크, 장면과 오디오 | [영상 검토](references/video.md) |
 | 스타 기준, 최신성, 라이선스, 원작 | [레퍼런스 선정](rules/references.md) |
 | 기능 검사, 시각 평가, 중단 기준, 증거 | [검증 및 완료 판정](rules/verification.md) |

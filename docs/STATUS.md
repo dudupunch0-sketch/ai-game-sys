@@ -1,6 +1,6 @@
 # 현재 상태 · 2026-12-30
 
-[문서 색인](INDEX.md) · [세션 교체와 인계](rules/development.md#세션-교체와-인계) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
+[문서 색인](INDEX.md) · [Gemini Neon](rules/development.md#gemini-neon-활용) · [세션 교체와 인계](rules/development.md#세션-교체와-인계) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
 ## 진행 중인 인계
 
