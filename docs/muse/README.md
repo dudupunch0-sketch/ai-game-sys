@@ -9,7 +9,7 @@
 
 - **하는 일**: Threads·Instagram·Facebook 등 SNS에서 이 레포에 실제로 쓸모 있는 신호를 골라, 출처 링크와 함께 날짜별 노트(`YYYY-MM-DD.md`)로 전달합니다.
 - **하지 않는 일**: 게임 코드·테스트·빌더·공용 규칙 문서는 건드리지 않습니다. 구현 확정안이 아니라 **참고용 신호**입니다.
-- **Pickle과의 차이**: [Pickle](../pickle/README.md)은 YouTube·TikTok·Reddit·X·웹에서 게임·연출 아이디어 자체를 발굴합니다. Muse는 그쪽과 겹치지 않게, 아래 세 가지를 맡습니다.
+- **Pickle과의 차이**: [Pickle](../pickle/README.md)은 YouTube·TikTok·Reddit·X·웹에서 게임·연출 아이디어 자체를 발굴하지만 Instagram·Threads에는 접근하지 못합니다. Muse는 그 두 채널을 맡아, 아래 세 가지를 전달합니다.
 
 ## 무엇을 전달하나
 
