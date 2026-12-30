@@ -8,6 +8,7 @@
 - 이미 확인한 내용은 변경분 위주로 읽고 긴 출력은 요약한다. [개발과 Git](docs/rules/development.md) 기준에 따라 별도 요청이 없으면 로컬 테스트 후 최신 main에 직접 반영하고 CI를 확인한다. 기존 변경을 보존하고 강제 푸시하지 않는다.
 - Antigravity·ChatGPT Work·Codex는 고정 역할 없이 교대한다. 이어받을 때는 [진행 중인 인계](docs/STATUS.md#진행-중인-인계)부터 확인한다. [세션 교체와 인계](docs/rules/development.md#세션-교체와-인계) 기준에 해당하면 먼저 교체 시점과 인계 문구를 안내한다.
 - [구현과 검수](docs/rules/development.md#구현과-검수) 기준에 따라 Medium 세션에서는 기능 구현을 Astra Light 서브에이전트에 맡기고 직접 검수한다. 조사·독립 검토에는 [Gemini Neon](docs/rules/development.md#gemini-neon-활용)을 활용한다. 작은 수정은 직접 처리한다.
+- ChatGPT Work(Worker)는 작업 시작 시 [요청함](docs/worker/INBOX.md)의 미결 항목과 연결된 답변을 확인하고, 종료 전 관련 상태와 근거를 갱신한다. [협업 방법](docs/worker/README.md)을 따른다.
 
 ## 작업별 진입점
 

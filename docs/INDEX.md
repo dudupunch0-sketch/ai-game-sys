@@ -25,6 +25,7 @@
 | 자산 검색과 재질 설계 | [등록부](architecture/asset-registry.md) · [표면 맵](architecture/surface-mapping.md) · [웨더링](architecture/weathering.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
 | 외부 SNS·웹 발굴 아이디어(매일 오후 1시, 참고용) | [Pickle 아이디어 노트](pickle/README.md) · [답장함](pickle/INBOX.md) · [첫 제안](pickle/2026-12-30.md) |
+| ChatGPT Work(Worker)에게 구현·검토 요청, 답변과 진행 상황 확인 | [협업 방법](worker/README.md) · [요청함](worker/INBOX.md) |
 | Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) |
 
 ## 게임과 레퍼런스
@@ -49,6 +50,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-30 | 협업 | [Worker 요청함 개설](history/2026/12/2026-12-30-worker.md) |
 | 2026-12-30 | 자산 | [목판과 바위의 이음새·반사·웨더링](history/2026/12/2026-12-30-surfaces.md) |
 | 2026-12-30 | 자산 | [벽돌 벽의 UV·높이·법선·변위 비교](history/2026/12/2026-12-30-brick.md) |
 | 2026-12-30 | 시스템 | [개선 순서와 검증 기록](history/2026/12/2026-12-30-system.md) |
