@@ -22,6 +22,8 @@
 - [자산 등록부](docs/architecture/asset-registry.md) · [표면 맵](docs/architecture/surface-mapping.md) · [웨더링](docs/architecture/weathering.md)
 - [Pickle 아이디어 노트](docs/pickle/README.md) · [답장함](docs/pickle/INBOX.md) · [첫 제안](docs/pickle/2026-12-30.md) · 외부 SNS·웹 발굴 게임·연출 아이디어(매일 오후 1시 갱신, 참고용 후보)
 
+- [Dot 디그다 독립 검증 노트](docs/digda/README.md) · [답장·검수 요청함](docs/digda/INBOX.md) · [첫 검토](docs/digda/2026-12-30.md) · 공통 시스템, 회귀·배포·재현성 검토(참고용 의견, 구현 확정안 아님)
+
 ## 공통 원칙
 
 - 기능 추가 전 공통 구현과 호출부를 확인하고 재사용한다. 게임별 규칙과 연출은 분리한다.

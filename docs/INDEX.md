@@ -25,6 +25,7 @@
 | 자산 검색과 재질 설계 | [등록부](architecture/asset-registry.md) · [표면 맵](architecture/surface-mapping.md) · [웨더링](architecture/weathering.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
 | 외부 SNS·웹 발굴 아이디어(매일 오후 1시, 참고용) | [Pickle 아이디어 노트](pickle/README.md) · [답장함](pickle/INBOX.md) · [첫 제안](pickle/2026-12-30.md) |
+| Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) |
 
 ## 게임과 레퍼런스
 
