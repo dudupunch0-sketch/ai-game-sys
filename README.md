@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+[구도 실험실 · 해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) · [조작과 저장](docs/architecture/composition.md)
+
 [NEON HUNGER 플레이](https://dudupunch0-sketch.github.io/ai-game-sys/examples/neon-hunger/) · [조작과 다음 실험 후보](docs/games/paradox-arcade.md)
 
 [철제 드럼통](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#drum) · [나무판자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#wood) · [바위 재질](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#rock) · [벽돌 표면 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#brick) · [자산 제작실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html) · [현무암 비교와 PNG 저장](docs/architecture/asset-pipeline.md)

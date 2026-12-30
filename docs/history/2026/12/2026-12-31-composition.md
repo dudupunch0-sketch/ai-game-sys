@@ -13,3 +13,11 @@
 ## 남은 작업
 
 기와마을과 검사의 기준 장면을 만들고 구도 복원부터 검증한다. 원작 이미지와 PDF는 저장소에 포함하지 않았다.
+
+## 기준 장면 구현
+
+계획 저장 후 259d544에서 이어갔다. [검사](../../../../game/roof-warrior.js)와 [기와마을](../../../../game/roof-village.js)은 고정된 입체 형상이다. [장면 렌더러](../../../../game/roof-stage.js)가 원근 투영과 깊이 검사를 수행한다. 먼 산과 노을은 시선 방향에 따라 그린다. [실험실](../../../../examples/composition-lab.html)의 [조작 코드](../../../../game/composition.js)는 공통 [filmCamera](../../../../game/camera.js)의 궤도 모드와 상태 복원을 사용한다. 마을 시드와 조명, 포즈, 장면 시간을 고정했다.
+
+[가로와 세로 비교](../../../evidence/composition-restore.jpg)에서 같은 구도로 돌아온 모습을 확인했다. [자동 검사](../../../../tests/test_composition.py)는 Chromium에서 폭 1150, 390, 320으로 회전 중심과 거리를 바꾸고 저장한다. 드래그 후 복원과 새로고침 후 복원에서 세 기준점과 캔버스 PNG가 저장 시점과 일치했고 crosswalk.track.v1 값도 유지됐다. 잘못된 저장값은 기본 화면으로 열렸다.
+
+실행 명령은 `REQUIRE_WEBGL=1 python -m unittest discover -s tests -p test_composition.py`다. 설치 경로를 따로 지정할 때만 COMPOSITION_CHROMIUM을 쓴다. 로컬 검사는 소프트웨어 WebGL을 사용했다. 실제 휴대폰 성능과 카메라 장애물 회피는 확인 범위에 포함되지 않는다. 다음 작업은 앵글별 인물 가림과 검 끝 가독성 비교다.
