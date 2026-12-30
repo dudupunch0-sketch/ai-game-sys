@@ -4,6 +4,8 @@
 
 [PC에서 실행](../README.md#바로-플레이) · [GitHub Pages](../README.md#github-pages) · [빌더 설치와 실행](../README.md#빌더-실행)
 
+[Paradox Arcade](games/paradox-arcade.md) · [첫 추격 실험](history/2026/12/2026-12-30-paradox.md)
+
 [촬영 모드와 횡단보도](games/crosswalk.md)
 
 [공통 타격 연출과 Impact Lab](architecture/combat-feedback.md)

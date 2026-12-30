@@ -11,6 +11,8 @@
 
 ## 작업별 진입점
 
+- [Paradox Arcade](docs/games/paradox-arcade.md)
+
 - [공통 타격 연출과 Impact Lab](docs/architecture/combat-feedback.md)
 
 - [검증 및 완료 판정](docs/rules/verification.md) · [문서 관리](docs/rules/documentation.md) · [빌더 구조](docs/architecture/builder.md)

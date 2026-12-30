@@ -6,6 +6,8 @@
 
 ## 바로 플레이
 
+[NEON HUNGER 플레이](https://dudupunch0-sketch.github.io/ai-game-sys/examples/neon-hunger/) · [조작과 다음 실험 후보](docs/games/paradox-arcade.md)
+
 [자산 제작실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html) · [현무암 비교와 PNG 저장](docs/architecture/asset-pipeline.md)
 
 [Impact Lab 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/impact-lab.html) · [타격 연출 설정과 저장](docs/architecture/combat-feedback.md)

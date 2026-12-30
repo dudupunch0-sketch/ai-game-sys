@@ -1,0 +1,37 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEON HUNGER · Paradox Arcade</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#050819;color:white;font:600 14px system-ui;overflow:hidden}
+canvas,#shade,#panel{position:fixed;inset:0;width:100%;height:100%}
+#shade{pointer-events:none;background:radial-gradient(ellipse,transparent 47%,#04051baa),linear-gradient(#04051999,transparent 22%,transparent 78%,#04051999)}
+header,footer{position:fixed;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{top:max(20px,env(safe-area-inset-top))}footer{bottom:max(22px,env(safe-area-inset-bottom))}
+button{background:#09172ac9;border:1px solid #a0faff59;color:white;font:inherit;padding:12px 18px;border-radius:9px;cursor:pointer}
+button:hover{border-color:white}
+b,small{color:#76fff1;letter-spacing:.16em;font: bold 13px monospace}
+#panel{display:grid;place-content:center;text-align:center;background:linear-gradient(#02031d33,#05082266 40%,#060820cb);padding:16px}
+#panel[hidden]{display:none}
+h1{font:italic 1000 clamp(37px,9vw,124px)/.95 Arial;letter-spacing:-.075em;margin:18px 0;text-shadow:0 0 35px #00f5ff77}
+em{color:#ff4787;text-shadow:0 0 30px #ff005677}
+p{line-height:1.8;margin:8px 0 22px;text-shadow:0 2px 4px black}
+#start{background:#80ffed;color:#061531;min-width:195px;font-size:16px;padding:15px;box-shadow:0 0 30px #2dffef40}
+#hint{color:#d1e3f9;font-size:12px;margin-top:18px}
+#stick{display:none;position:fixed;bottom:16%;left:9%;width:92px;height:92px;border-radius:50%;border:1px solid #ffffff66;background:#ffffff10;pointer-events:none}
+#thumb{margin:27px;width:36px;height:36px;border-radius:50%;background:#88ffef88}
+@media(pointer:coarse){#stick{display:block}.pc{display:none}}
+@media(pointer:fine){.mobile{display:none}}
+@media(max-height:460px){#stick{bottom:23%}h1{font-size:50px;margin:10px}p{margin:4px 0 12px}}
+</style>
+<canvas id="view"></canvas><div id="shade"></div>
+<header><b id="score"></b><span id="state"></span><button id="pause">Ⅱ</button></header>
+<div id="stick"><div id="thumb"></div></div>
+<footer><button id="camera"></button><span id="guide"></span></footer>
+<div id="panel"><div><small>PARADOX ARCADE　/　01</small>
+<h1 id="title">NEON <em>HUNGER</em></h1>
+<p id="desc">미로의 빛을 모두 모으세요.<br>큰 코어를 삼키면 사냥꾼을 잡을 수 있어요.</p>
+<button id="start">미로 진입　→</button>
+<div id="hint"><span class="pc">WASD 이동　·　드래그로 회전　·　C 시점　·　P 정지</span><span class="mobile">왼손 이동　·　오른손 회전　·　좌측 하단 시점 전환</span></div>
+</div></div>
+<script src="../../game/camera.js"></script><script src="sim.js"></script><script src="render.js"></script><script src="app.js"></script></html>

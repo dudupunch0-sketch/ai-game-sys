@@ -8,6 +8,8 @@
 
 ## 구현과 검증
 
+- [NEON HUNGER](games/paradox-arcade.md)에서 같은 미로의 시점을 바꿔 추격과 역전을 체험한다.
+
 - [브라우저 진단과 타격 시점](rules/verification.md#브라우저-진단과-타격-시점) · [자산 제작실 현무암 비교](architecture/asset-pipeline.md) · [검증 이력](history/2026/12/2026-12-30-system.md)
 
 - [월하검무 전투 성능과 반복 플레이](rules/verification.md#전투-성능과-반복-플레이)에서 이전 커밋과 생존 전투 시간을 비교한다.
