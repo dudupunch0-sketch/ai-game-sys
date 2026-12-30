@@ -1,1 +1,25 @@
-{"mode":"arena","terms":["무쌍","뱀서","서바이벌","서버이벌","적 떼","moonfall","survivor","메가봉크"]}
+{
+  "mode": "arena",
+  "terms": [
+    "무쌍",
+    "뱀서",
+    "서바이벌",
+    "서버이벌",
+    "적 떼",
+    "moonfall",
+    "survivor",
+    "메가봉크"
+  ],
+  "scripts": [
+    "materials.js",
+    "effects.js",
+    "rooms.js",
+    "company.js",
+    "camp.js",
+    "itinerary.js",
+    "feedback.js",
+    "horde.js",
+    "arena.js"
+  ],
+  "controls": "arena-controls.js"
+}

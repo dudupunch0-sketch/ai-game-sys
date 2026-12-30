@@ -5,7 +5,7 @@
 사용자 목표를 실행과 평가로 이어가는 단일 에이전트 루프가 우선이다. 다중 에이전트와 대시보드는 후속 범위다.
 
 1. [Planner](../../builder/planner.py)가 한국어 입력을 예제 어댑터에 연결하거나 JSON 명세를 검증한다. 아직 임의 장르의 코드를 자유롭게 만들지는 않는다.
-2. [Runtime](../../builder/runtime.py)이 검증된 설정과 저장소 코드를 조립한다. 각 HTML은 외부 자산 없이 열리도록 구성한다. JavaScript와 WebGL 2를 사용하고 WebGL 2가 없으면 Canvas로 표시한다.
+2. [조립기](../../builder/assembly.py)가 검증된 설정과 저장소 코드를 조립한다. 각 examples 하위 adapter.json에 고유한 mode, 검색어 terms, game 폴더의 실행 순서대로 scripts와 입력 파일 controls를 등록한다. [Runtime](../../builder/runtime.py)은 실행과 브라우저 재생을 맡는다. 각 HTML은 외부 자산 없이 열리도록 구성한다. JavaScript와 WebGL 2를 사용하고 WebGL 2가 없으면 Canvas로 표시한다.
 3. [실행 루프](../../builder/__main__.py)는 상태 검사와 [화면 검사](../../builder/critic.py)를 조합한다. 기본 규칙은 실루엣 폭을 보고 크기를 조정한다. 실패하면 직전 기능 통과 후보를 가리킨다.
 4. [비전 연동](../../builder/vision.py)은 감독 에이전트와 파일로 통신한다. 자동 유료 API 호출은 없다. Work 구독이 API 인증을 제공한다고 전제하지 않는다.
 

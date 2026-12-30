@@ -1,1 +1,18 @@
-{"mode":"crow","terms":["까마귀","crowflight","crow","큰부리까마귀"]}
+{
+  "mode": "crow",
+  "terms": [
+    "까마귀",
+    "crowflight",
+    "crow",
+    "큰부리까마귀"
+  ],
+  "scripts": [
+    "assets.js",
+    "materials.js",
+    "effects.js",
+    "lighting.js",
+    "world.js",
+    "crow.js"
+  ],
+  "controls": "travel-controls.js"
+}

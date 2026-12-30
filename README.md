@@ -105,7 +105,7 @@ J 또는 마우스 왼쪽 버튼을 누르면 연속 베기와 회전참이 이�
 
 ## 빌더 실행
 
-Python 3.12와 Node.js 22 이상을 권장한다. 저장소 루트에서 다음 명령을 실행한다. Linux와 macOS 기준이다.
+Python 3.12와 Node.js (저장소의 .nvmrc 버전)을 권장한다. 저장소 루트에서 다음 명령을 실행한다. Linux와 macOS 기준이다.
 
 ```sh
 python -m venv .venv

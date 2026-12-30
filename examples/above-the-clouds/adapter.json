@@ -1,1 +1,24 @@
-{"mode":"flight","terms":["비행","날며","날아","항공","조종사","flight","airplane","flying"]}
+{
+  "mode": "flight",
+  "terms": [
+    "비행",
+    "날며",
+    "날아",
+    "항공",
+    "조종사",
+    "flight",
+    "airplane",
+    "flying"
+  ],
+  "scripts": [
+    "assets.js",
+    "materials.js",
+    "effects.js",
+    "lighting.js",
+    "mesh.js",
+    "world.js",
+    "atmosphere.js",
+    "scene.js"
+  ],
+  "controls": "travel-controls.js"
+}

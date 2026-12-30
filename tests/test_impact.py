@@ -73,5 +73,21 @@ class Impact(unittest.TestCase):
             page.keyboard.down('j')
             page.evaluate('game.tick(.16);game.draw()')
             self.assertEqual(page.evaluate('game.data.feedback.main.p.stop'),42)
+            page.keyboard.up('j')
+            page.add_init_script("""
+                const original = HTMLCanvasElement.prototype.getContext
+                HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+                    return type === 'webgl2' ? null : original.call(this, type, ...args)
+                }
+            """)
+            for raw in ('{', '{"SwordSlash":{"stop":-1}}'):
+                with self.subTest(raw=raw):
+                    page.evaluate("v => localStorage.setItem('moonfall.impact.v1',v)", raw)
+                    page.reload()
+                    self.assertEqual(page.evaluate('game.renderer'), 'canvas')
+                    page.keyboard.down('j')
+                    page.evaluate('game.tick(.16);game.draw()')
+                    page.keyboard.up('j')
+                    self.assertEqual(page.evaluate('game.data.feedback.main.p.stop'), 17)
             self.assertEqual(errors,[])
             browser.close()

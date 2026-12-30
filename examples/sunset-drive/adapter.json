@@ -1,1 +1,26 @@
-{"mode":"drive","terms":["드라이빙","도로","운전","자동차","주행","레이싱","드라이브","drive","driving","car game"]}
+{
+  "mode": "drive",
+  "terms": [
+    "드라이빙",
+    "도로",
+    "운전",
+    "자동차",
+    "주행",
+    "레이싱",
+    "드라이브",
+    "drive",
+    "driving",
+    "car game"
+  ],
+  "scripts": [
+    "assets.js",
+    "materials.js",
+    "effects.js",
+    "lighting.js",
+    "mesh.js",
+    "world.js",
+    "atmosphere.js",
+    "scene.js"
+  ],
+  "controls": "travel-controls.js"
+}
