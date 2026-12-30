@@ -8,6 +8,8 @@
 
 ### 공정 비교
 
+- [x] [Gemini 선화](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html#gemini)에 수작업 영역 마스크를 적용하고 코드 작화와 비교한다. [비교 결과](../history/2026/12/2026-12-31-ink.md)
+
 - [x] 오리지널 검사 한 장면을 고정해 선화, 명암, 채색, 배경, 보정을 비교하고 PNG로 저장한다.
 - [x] 빗금과 역광을 분리하고 광원 방향을 바꿔 얼굴과 실루엣을 확인한다.
 - [ ] 기존 [재질 제작실](asset-pipeline.md)에서 같은 메시의 기존 재질과 단계형 명암, 외곽선, 역광을 비교한다. 회전 중 선 두께와 빗금이 튀지 않는지 확인한다.

@@ -50,3 +50,39 @@ class Webtoon(unittest.TestCase):
             self.assertFalse(page.is_visible('#before'))
             self.assertFalse(errors, errors)
             browser.close()
+
+    def test_gemini(self):
+        root = Path(__file__).resolve().parents[1]
+        embedded = (root/'game/wolyoung-data.js').read_text().split(',', 1)[1].split("'")[0]
+        self.assertEqual(base64.b64decode(embedded), (root/'game/wolyoung.png').read_bytes())
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'))
+            page = browser.new_page(viewport={'width': 320, 'height': 760})
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto((root/'examples/webtoon-lab.html').as_uri()+'#gemini')
+            page.wait_for_selector('#inkSource:checked', state='attached')
+            self.assertTrue(page.is_disabled('#hatch'))
+            self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+
+            def png():
+                return page.eval_on_selector('#view', 'c => c.toDataURL().split(",")[1]')
+
+            stages = []
+            for button in page.locator('nav button').all():
+                button.click()
+                stages.append(png())
+            self.assertEqual(len(set(stages)), 5)
+            page.locator('#light').press('Home')
+            self.assertNotEqual(stages[-1], png())
+            page.click('#reset')
+            page.check('#compare')
+            self.assertEqual(page.eval_on_selector('#before', 'c=>c.toDataURL().split(",")[1]'), stages[0])
+            with page.expect_download() as download:
+                page.click('#save')
+            self.assertEqual(download.value.path().read_bytes(), base64.b64decode(stages[-1]))
+            page.get_by_text('코드 작화', exact=True).click()
+            page.wait_for_function("!document.querySelector('#hatch').disabled")
+            self.assertNotEqual(stages[-1], png())
+            self.assertFalse(errors, errors)
+            browser.close()
