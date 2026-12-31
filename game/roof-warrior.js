@@ -131,5 +131,6 @@ function roofWarrior({tri,quad,box,rod,ball}){
   }
   return {eye:head(-.048,1.597,-.121),tip,
     gripL:[grip[0]-.061,grip[1],grip[2]],gripR:[grip[0]+.061,grip[1],grip[2]],
+    brow:head(0,1.69,-.104),chin:head(0,1.486,-.103),
     cheekL:head(-.108,1.613,0),cheekR:head(.108,1.613,0)}
 }

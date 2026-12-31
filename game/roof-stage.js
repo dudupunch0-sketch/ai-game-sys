@@ -147,5 +147,10 @@ function roofStage(canvas){
     }
     return projected
   }
-  return {draw,marks,guides:(pose,w,h)=>math.guides(pose,w,h)}
+  let warp
+  function curve(mode,focal,overscan){
+    warp??=curvePass(gl)
+    warp(mode,focal,overscan)
+  }
+  return {draw,marks,curve,guides:(pose,w,h)=>math.guides(pose,w,h)}
 }

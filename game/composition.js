@@ -2,6 +2,30 @@ function compositionLab(){
   const el=id=>document.getElementById(id)
   const canvas=document.querySelector('canvas')
   const scene=roofStage(canvas)
+  const study=curveStudy(canvas,scene,el('study'))
+  let studying=false
+  function toggleStudy(open){
+    toggleSheet(false)
+    studying=open
+    if(!open&&location.hash==='#curves')location.hash=''
+    document.querySelector('main').classList.toggle('studying',open)
+    el('study').hidden=!open
+    el('curves').textContent=open?'구도 복귀':'곡선 투영'
+    el('curves').setAttribute('aria-pressed',open)
+    el('ridge').toggleAttribute('hidden',!open||!el('trace').checked)
+    canvas.inert=open
+    if(open){
+      study.select('flat')
+      el('guides-layer').toggleAttribute('hidden',true)
+      el('vp-panel').hidden=true
+    }
+  }
+  el('trace').onchange=e=>el('ridge').toggleAttribute('hidden',!e.target.checked)
+  el('curves').onclick=()=>toggleStudy(!studying)
+  for(const b of document.querySelectorAll('[data-curve]'))b.onclick=()=>{
+    study.select(b.dataset.curve)
+    if(!frame)frame=requestAnimationFrame(draw)
+  }
   const eye=scene.marks.eye
   const targets={
     hero:()=>({eye,focus:[.13,.9,0]}),
@@ -184,6 +208,7 @@ function compositionLab(){
   el('compare').onclick=()=>toggleSheet(!comparing||lensMode)
   el('lenses').onclick=()=>toggleSheet(!lensMode,true)
   document.addEventListener('keydown',e=>{
+    if(studying&&e.key==='Escape'){toggleStudy(false);el('curves').focus()}
     if(comparing&&e.key==='Escape'){toggleSheet(false);el('compare').focus()}
   })
   function renderSheet(w,h){
@@ -219,11 +244,12 @@ function compositionLab(){
   }
   function draw(){
     frame=0
-    const ratio=Math.min(devicePixelRatio,2)
+    const ratio=studying?Math.min(2,2400/Math.max(canvas.clientWidth,canvas.clientHeight)):Math.min(devicePixelRatio,2)
     const w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio)
     if(!w||!h)return
     if(comparing){renderSheet(w,h);return}
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+    if(studying){study.render(w,h);return}
     const pose={...camera.pose(0),roll,shift,zoom},marks=scene.draw(pose)
     lastPose=pose;lastW=w;lastH=h
     for(const [i,k] of ['eye','tip','corner'].entries()){
@@ -310,6 +336,7 @@ function compositionLab(){
   update(saved||initial,saved?'저장한 구도로 시작합니다.':'')
   if(location.hash==="#angles")toggleSheet(true)
   if(location.hash==="#lens")toggleSheet(true,true)
+  if(location.hash==="#curves")toggleStudy(true)
   new ResizeObserver(()=>{if(!frame)frame=requestAnimationFrame(draw)}).observe(canvas)
 }
 try{compositionLab()}catch(e){document.getElementById('status').textContent=e.message;throw e}

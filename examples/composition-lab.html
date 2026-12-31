@@ -91,19 +91,45 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
  #lenses{flex:1.5}
  #sheet.lens span,#sheet small{font-size:11px;left:4px;padding:3px 4px}
 }
+#curves{color:#fac796;padding:7px 12px;font-size:14px}
+#study{padding:14px 0 20px}
+.studying :is(.row,footer,nav,figcaption,#info,#markers,#status){display:none}
+#ridge{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none}
+#ridge polyline{vector-effect:non-scaling-stroke;stroke-width:2}
+#curve-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+#curve-buttons button{display:grid;grid-template-columns:auto 1fr;text-align:left;align-items:center;column-gap:14px;padding:8px}
+#curve-buttons img{grid-row:span 2;width:72px;border-radius:4px}
+#curve-buttons small,#study p{color:#ccc;font-size:13px}
+#curve-buttons [aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffdbb4}
+#study label{margin-top:10px;color:#77e1df}
+@media(max-width:700px){
+ .brand{font-size:10px;letter-spacing:1px}
+ #curves,header a{font-size:12px;padding:5px}
+ #curve-buttons button{display:flex;flex-direction:column;gap:3px;padding:5px}
+ #curve-buttons small{font-size:11px}
+ #curve-buttons{gap:4px}
+ .studying canvas{height:50svh}
+}
 </style>
 <main>
-<header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a></header>
+<header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a><button id="curves" aria-pressed="false" aria-controls="study">곡선 투영</button></header>
 <nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button><button id="lenses" aria-pressed="false" aria-controls="sheet">화각 비교</button></nav>
 <figure>
 <canvas tabindex="0" aria-label="기와마을 구도. 드래그나 화살표로 회전하고 휠이나 거리 조절로 확대하세요."></canvas>
 <svg id="guides-layer" hidden aria-hidden="true"></svg>
+<svg id="ridge" hidden aria-hidden="true"><polyline stroke="#59edeb"/><polyline stroke="#fff" stroke-dasharray="5 5"/></svg>
 <figcaption>해질녘의 검객</figcaption>
 <div id="markers" hidden><span data-name="눈"></span><span data-name="검 끝"></span><span data-name="용마루"></span></div>
 <div id="vp-panel" hidden aria-hidden="true"></div>
 <div class="readout" id="info"></div>
 <div id="sheet" hidden role="group" aria-label="선택한 앵글로 이동"></div>
 </figure>
+<section id="study" hidden>
+<div id="curve-buttons"><button data-curve="flat"><strong>일반 광각</strong><small></small></button><button data-curve="fish"><strong>어안</strong><small></small></button><button data-curve="panini"><strong>파니니</strong><small></small></button></div>
+<div id="curve-note" role="status"></div>
+<label><input type="checkbox" id="trace" checked>용마루 곡선과 양 끝을 이은 점선</label>
+<p>얼굴 비율은 광대 너비를 이마부터 턱까지의 길이로 나눈 값입니다. 일반 광각 대비 변화량을 표시합니다.</p>
+</section>
 <div id="lesson" hidden>위쪽은 같은 자리에서 화각만 바꿔 손과 얼굴의 비율이 같습니다. 아래쪽은 몸 중심의 크기를 맞췄습니다. 가까이 다가가면 검을 쥔 손이 얼굴에 비해 커집니다. 허리 뒤로 겹치는 지붕도 비교해 보세요.</div>
 <div class="row">
 <div class="actions">
@@ -134,5 +160,7 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 <script src="../game/perspective.js"></script>
 <script src="../game/roof-stage.js"></script>
 <script src="../game/shot-angles.js"></script>
+<script src="../game/curve-pass.js"></script>
+<script src="../game/curve-study.js"></script>
 <script src="../game/composition.js"></script>
 </html>

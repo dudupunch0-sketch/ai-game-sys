@@ -262,6 +262,65 @@ class Composition(unittest.TestCase):
             browser.close()
 
 
+    def test_curve_study(self):
+        url = (Path(__file__).resolve().parents[1]/'examples/composition-lab.html').as_uri()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('COMPOSITION_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+
+            def capture():
+                page.evaluate('new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))')
+                return page.evaluate("document.querySelector('canvas').toDataURL()")
+
+            for w,h in [(960,720),(390,844)]:
+                page.set_viewport_size(dict(width=w,height=h))
+                page.goto(url+f'?w={w}')
+                page.click('#shot-dutch')
+                page.check('#guides')
+                page.click('#save')
+                saved = page.evaluate("localStorage.getItem('composition.rooftop.v1')")
+                before = capture()
+                page.click('#curves')
+                views = {}
+                for mode in ('flat','fish','panini','flat'):
+                    page.click(f'[data-curve="{mode}"]')
+                    page.wait_for_selector(f'[data-curve="{mode}"][aria-pressed=true]')
+                    image = capture()
+                    if mode in views:
+                        self.assertTrue(image==views[mode])
+                    views[mode] = image
+                    bend = page.evaluate("""() => {
+                      const p=document.querySelector('#ridge polyline').points
+                      const a=p[0],b=p[p.length-1],m=p[Math.floor(p.length/2)]
+                      return Math.abs((b.x-a.x)*(m.y-a.y)-(b.y-a.y)*(m.x-a.x))/Math.hypot(b.x-a.x,b.y-a.y)
+                    }""")
+                    self.assertTrue(page.evaluate("""() => {
+                      const p=document.querySelector("#ridge polyline").points
+                      return p[p.length-1].y < document.querySelector("canvas").height
+                    }"""))
+                    if mode=='flat':
+                        self.assertLess(bend,.01)
+                    else:
+                        self.assertGreater(bend,1)
+                    self.assertEqual(page.evaluate("document.querySelector('canvas').getContext('webgl2').getError()"),0)
+                self.assertEqual(len(set(views.values())),3)
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                page.uncheck('#trace')
+                self.assertTrue(page.is_hidden('#ridge'))
+                if w>700:
+                    page.keyboard.press('Escape')
+                else:
+                    page.click('#curves')
+                self.assertTrue(before==capture())
+                self.assertTrue(page.is_visible('#vp-panel'))
+                self.assertEqual(page.evaluate("localStorage.getItem('composition.rooftop.v1')"),saved)
+            self.assertFalse(errors,errors)
+            browser.close()
+
+
 class PerspectiveMath(unittest.TestCase):
     def test_perspective_modes_and_shift(self):
         import json
