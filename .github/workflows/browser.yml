@@ -140,13 +140,14 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           mkdir -p _pages_source
           git archive HEAD | tar -x -C _pages_source
+          printf '%s\n' "$GITHUB_SHA" > _pages_source/deployed-sha.txt
       - uses: actions/jekyll-build-pages@v1
         with:
           source: _pages_source
           destination: _site
-      - name: Record release SHA
+      - name: Verify release SHA
         run: |
-          printf '%s\n' "$GITHUB_SHA" > "_site/deployed-sha.txt"
+          test "$(cat _site/deployed-sha.txt)" = "$GITHUB_SHA"
           test -f "_site/examples/moonfall/index.html"
           cmp examples/moonfall/index.html "_site/examples/moonfall/index.html"
       - uses: actions/upload-pages-artifact@v4
