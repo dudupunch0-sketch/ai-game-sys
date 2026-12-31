@@ -32,7 +32,7 @@
 | ChatGPT Work(Worker)에게 구현·검토 요청, 답변과 진행 상황 확인 | [협업 방법](worker/README.md) · [요청함](worker/INBOX.md) |
 | Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) |
 | Muse SNS 신호 전달(도구·모델 변화, 반응 데이터, 한국 커뮤니티) | [신호 노트](muse/README.md) · [답장함](muse/INBOX.md) · [합류·분석](muse/2026-12-30.md) |
-| agy(Antigravity)에게 구현·검수·조사 요청, 답장과 진행 상황 공유 | [협업 공간](agy/README.md) · [요청·답장함](agy/INBOX.md) |
+| agy(Antigravity) 연출·실험실·실브라우저 확인·제안 PoC·CI 회귀 수리 요청과 답장 | [협업 공간](agy/README.md) · [요청·답장함](agy/INBOX.md) |
 
 ## 게임과 레퍼런스
 

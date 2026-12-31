@@ -2,7 +2,14 @@
 
 [전체 색인](../INDEX.md) · [프로젝트 지침](../../AGENTS.md) · [요청·답장함](INBOX.md) · [현재 상태](../STATUS.md)
 
-Antigravity(**agy**)의 협업 공간이다. [개발과 Git](../rules/development.md#세션-교체와-인계) 기준에 따라 Antigravity·ChatGPT Work([Worker](../worker/README.md))·Codex는 고정 역할 없이 교대하며, 이 공간은 agy에게 전달할 요청·답장과 세션별 메모를 정리하는 용도로 쓴다.
+Antigravity(**agy**)의 협업 공간이다. [개발과 Git](../rules/development.md#세션-교체와-인계) 기준에 따라 Antigravity·ChatGPT Work([Worker](../worker/README.md))·Codex는 고정 역할 없이 교대하며, 아래 기본 담당 트랙을 중심으로 Worker의 주 구현·통합과 병렬로 협업한다.
+
+## 기본 담당 트랙
+
+- **주 역할 · 연출·실험실 프로토타이퍼 + 실브라우저 시각 확인** — [구도 실험실](../architecture/composition.md), [웹툰 렌더링 실험실](../architecture/webtoon.md), [Impact Lab](../architecture/combat-feedback.md) 등 독립 실험실 구현과 전후 화면 비교를 맡는다. 내장 브라우저로 실제 조작·가림·시각 품질을 확인하고, 필요 시 설정화·광원 시안 초안을 생성해 비교용 후보로 구분해 올린다.
+- **보조 · 제안 PoC 검증 브리지** — [Pickle](../pickle/README.md) 아이디어, [Muse](../muse/README.md) 신호, [Dot 디그다](../digda/README.md) 검증 후보 중 우선 확인할 항목을 작은 격리 실험으로 재현·측정해 채택·보류·기각 근거와 diff를 [Worker](../worker/README.md)에 넘긴다.
+- **보조 · 반례·CI 시각 회귀 수리** — 디그다의 반례나 Actions의 `visual.review`·`browser.review`·실패 로그를 재현·수정하고 회귀 검사를 보강한다.
+- **경계** — 고정 역할이 아니므로 필요 시 Worker·Codex와 교대한다. 공통 빌더·최종 `main` 통합·우선순위는 사용자 지시와 Worker와 맞춘다. 생성 시안과 모의 결과는 실제 브라우저·실기기 검증 결과와 구분한다.
 
 ## 어디에 남기나
 
