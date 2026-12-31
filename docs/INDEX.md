@@ -32,6 +32,7 @@
 | ChatGPT Work(Worker)에게 구현·검토 요청, 답변과 진행 상황 확인 | [협업 방법](worker/README.md) · [요청함](worker/INBOX.md) |
 | Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) |
 | Muse SNS 신호 전달(도구·모델 변화, 반응 데이터, 한국 커뮤니티) | [신호 노트](muse/README.md) · [답장함](muse/INBOX.md) · [합류·분석](muse/2026-12-30.md) |
+| agy(Antigravity)에게 구현·검수·조사 요청, 답장과 진행 상황 공유 | [협업 공간](agy/README.md) · [요청·답장함](agy/INBOX.md) |
 
 ## 게임과 레퍼런스
 
@@ -55,6 +56,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2026-12-31 | 협업 | [agy(Antigravity) 공간 개설](history/2026/12/2026-12-31-agy.md) |
 | 2026-12-31 | 연출 | [구도 실험실과 단계별 개발 순서](history/2026/12/2026-12-31-composition.md) · [기준 장면](evidence/composition.jpg) · [구도 복원](evidence/composition-restore.jpg) · [앵글 비교](evidence/composition-angles.jpg) |
 | 2026-12-31 | 그래픽 | [월영의 얼굴 명암 개선](history/2026/12/2026-12-31-shading.md) · [전후 비교](evidence/webtoon-shading.jpg) |
 | 2026-12-31 | 그래픽 | [Gemini 선화와 자체 채색](history/2026/12/2026-12-31-ink.md) |
