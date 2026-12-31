@@ -91,7 +91,7 @@ J 또는 마우스 왼쪽 버튼을 누르면 연속 베기와 회전참이 이�
 
 ## GitHub Pages
 
-현재 공개 게임은 main 브랜치의 루트에서 배포하며 Actions 배포로 전환 준비 중이다. [검증 및 전환 절차](docs/rules/verification.md#pages-배포-게이트)를 따른다. 활성화 전에는 기존 **pages build and deployment**, 활성화 후에는 **Browser replay**의 deploy 결과와 공개 deployed-sha.txt를 확인한다.
+공개 게임은 GitHub Actions의 동일 SHA 검증 게이트를 통해 배포하도록 전환했다. [검증 및 전환 절차](docs/rules/verification.md#pages-배포-게이트)를 따른다. **Browser replay**의 deploy 결과와 공개 deployed-sha.txt를 확인한다. 최초 활성화 검증 결과는 전환 절차 및 개발 이력에서 확인한다.
 
 ## Crowflight
 
