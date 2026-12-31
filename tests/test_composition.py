@@ -124,3 +124,152 @@ class Composition(unittest.TestCase):
             self.assertTrue(shots['eye']==capture())
             self.assertFalse(errors,errors)
             browser.close()
+
+    @unittest.skipUnless(os.getenv('REQUIRE_WEBGL') == '1', 'WebGL 2 required')
+    def test_perspective_guides(self):
+        url = (Path(__file__).resolve().parents[1]/'examples/composition-lab.html').as_uri()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('COMPOSITION_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(url)
+            page.wait_for_selector('#info:not(:empty)')
+
+            def capture():
+                page.evaluate('new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))')
+                return page.evaluate("""() => ({
+                  points:Array.from(document.querySelectorAll('#markers span'),
+                    s=>[parseFloat(s.style.left),parseFloat(s.style.top)]),
+                  png:document.querySelector('canvas').toDataURL(),
+                  mini:document.querySelector('[data-mini-triangle]')?.getAttribute('points')||'',
+                  vpHead:document.querySelector('.vp-head')?.textContent||'',
+                  vpCount:document.querySelectorAll('#guides-layer [data-vp]').length,
+                  lineCount:document.querySelectorAll('#guides-layer [data-axis]').length,
+                  guidesHidden:document.getElementById('guides-layer').hasAttribute('hidden')
+                })""")
+
+            for width,height in [(1150,760),(390,844),(320,720)]:
+                page.set_viewport_size(dict(width=width,height=height))
+                page.click('#shot-high')
+                page.check('#points')
+                page.uncheck('#guides')
+                off = capture()
+                self.assertTrue(off['guidesHidden'])
+                page.check('#guides')
+                on = capture()
+                self.assertFalse(on['guidesHidden'])
+                self.assertEqual(off['png'], on['png'])
+                self.assertEqual(off['points'], on['points'])
+                self.assertEqual(on['vpCount'], 3)
+                self.assertGreater(on['lineCount'], 8)
+                self.assertIn('3점 투시', on['vpHead'])
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+
+                # Tilting rotates the 3-point VP triangle
+                page.locator('#tilt').fill('-22')
+                page.locator('#tilt').dispatch_event('input')
+                tilted = capture()
+                self.assertIn('기울어짐', tilted['vpHead'])
+                if width >= 420:
+                    self.assertNotEqual(on['mini'], tilted['mini'])
+                    self.assertTrue(bool(tilted['mini']))
+
+                # Shifting moves the hero left and right while keeping roll and guides intact
+                page.click('[data-shift="-0.17"]')
+                left = capture()
+                self.assertLess(left['points'][0][0], on['points'][0][0] - 12)
+                self.assertIn('좌 17%', page.inner_text('#info'))
+                page.click('[data-shift="0.17"]')
+                right = capture()
+                self.assertGreater(right['points'][0][0], on['points'][0][0] + 12)
+
+                # Turning guides off keeps camera angle & shifted framing unchanged
+                page.uncheck('#guides')
+                after_off = capture()
+                self.assertTrue(after_off['guidesHidden'])
+                self.assertEqual(right['png'], after_off['png'])
+                self.assertEqual(right['points'], after_off['points'])
+
+                # Save & restore preserves both tilt and framing shift
+                page.click('#save')
+                page.click('#reset')
+                reset = capture()
+                self.assertNotEqual(reset['png'], right['png'])
+                page.click('#restore')
+                self.assertEqual(capture()['png'], right['png'])
+                page.reload()
+                page.wait_for_selector('#info:not(:empty)')
+                self.assertEqual(capture()['png'], right['png'])
+
+            # Pre-roll & pre-shift snapshots still load cleanly
+            page.evaluate("""() => {
+              const key='composition.rooftop.v1',v=JSON.parse(localStorage.getItem(key))
+              delete v.roll; delete v.shift
+              localStorage.setItem(key,JSON.stringify(v))
+            }""")
+            page.reload()
+            page.wait_for_selector('#info:not(:empty)')
+            self.assertEqual(page.input_value('#tilt'), '0')
+            self.assertEqual(page.input_value('#shift'), '0')
+            self.assertFalse(errors,errors)
+            browser.close()
+
+
+class PerspectiveMath(unittest.TestCase):
+    def test_perspective_modes_and_shift(self):
+        import json
+        import subprocess
+        script = """
+        const {perspectiveMath} = require('./game/perspective.js');
+        const m = perspectiveMath();
+        const w = 1150, h = 760;
+        const one = m.guides({pos:[0,1,-4],yaw:0,pitch:0,roll:0}, w, h);
+        const two = m.guides({pos:[1.6,1,-4],yaw:-0.39,pitch:0,roll:0}, w, h);
+        const eye = m.guides({pos:[1.6,1.6,-3],yaw:-0.39,pitch:-0.16,roll:0}, w, h);
+        const dutch = m.guides({pos:[1.6,1.6,-3],yaw:-0.39,pitch:-0.16,roll:-0.3}, w, h);
+        const steep = m.guides({pos:[1.6,3.1,-3],yaw:-0.39,pitch:-0.56,roll:0}, w, h);
+        const shifted = m.guides({pos:[1.6,3.1,-3],yaw:-0.39,pitch:-0.56,roll:-0.3,shift:-0.17}, w, h);
+        const axes = m.basis({yaw:-0.39,pitch:-0.56,roll:-0.3});
+        const p0 = m.project([0,1.6,0],[1.6,3.1,-3],axes,m.lens(w,h,0));
+        const p1 = m.project([0,1.6,0],[1.6,3.1,-3],axes,m.lens(w,h,-0.17));
+        console.log(JSON.stringify({
+          oneMode: one.mode,
+          oneParallel: one.vps.filter(v=>v.state==='parallel').map(v=>v.axis),
+          twoMode: two.mode,
+          twoParallel: two.vps.filter(v=>v.state==='parallel').map(v=>v.axis),
+          steepMode: steep.mode,
+          steepTilted: steep.tilted,
+          steepHorizonNull: steep.horizon === null,
+          steepOutside: steep.vps.filter(v=>v.state==='outside').every(v=>v.edge.x>=0&&v.edge.x<=w&&v.edge.y>=0&&v.edge.y<=h),
+          steepLines: steep.lines.length,
+          dutchFlag: dutch.tilted,
+          horizonDelta: Math.abs(dutch.horizon[1]-dutch.horizon[3]) - Math.abs(eye.horizon[1]-eye.horizon[3]),
+          shiftMode: shifted.mode,
+          shiftDx: p1[0]-p0[0],
+          shiftDy: p1[1]-p0[1],
+          expectedDx: -0.17*w,
+          shiftedFinite: shifted.vps.every(v=>Number.isFinite(v.x)&&Number.isFinite(v.y))
+        }));
+        """
+        root = Path(__file__).resolve().parents[1]
+        out = subprocess.check_output(['node', '-e', script], cwd=root, text=True)
+        res = json.loads(out)
+        self.assertEqual(res['oneMode'], '1점 투시')
+        self.assertEqual(res['oneParallel'], ['X', 'Y'])
+        self.assertEqual(res['twoMode'], '2점 투시')
+        self.assertEqual(res['twoParallel'], ['Y'])
+        self.assertEqual(res['steepMode'], '3점 투시')
+        self.assertFalse(res['steepTilted'])
+        self.assertTrue(res['steepHorizonNull'])
+        self.assertTrue(res['steepOutside'])
+        self.assertGreater(res['steepLines'], 8)
+        self.assertTrue(res['dutchFlag'])
+        self.assertGreater(res['horizonDelta'], 50)
+        self.assertEqual(res['shiftMode'], '3점 투시')
+        self.assertAlmostEqual(res['shiftDx'], res['expectedDx'], places=6)
+        self.assertAlmostEqual(res['shiftDy'], 0, places=6)
+        self.assertTrue(res['shiftedFinite'])
+
+

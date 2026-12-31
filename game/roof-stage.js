@@ -61,12 +61,13 @@ function roofStage(canvas){
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
     return program
   }
-  const axes='uniform vec3 front,right,up; uniform vec2 scale;'
+  const math=perspectiveMath()
+  const axes='uniform vec3 front,right,up; uniform vec2 scale; uniform float shift;'
   const sky=program(axes+`
     out vec3 ray;
     void main(){
       vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
-      ray=front+right*p.x/scale.x+up*p.y/scale.y;
+      ray=front+right*(p.x-2.*shift)/scale.x+up*p.y/scale.y;
       gl_Position=vec4(p,0.,1.);
     }`,`
     in vec3 ray;
@@ -100,7 +101,7 @@ function roofStage(canvas){
     void main(){
       vec3 d=pos-eye;
       float z=dot(d,front);
-      gl_Position=vec4(vec2(dot(d,right),dot(d,up))*scale,z*1.001-.101,z);
+      gl_Position=vec4(vec2(dot(d,right),dot(d,up))*scale+vec2(2.*shift*z,0.),z*1.001-.101,z);
       vec3 n=dot(normal,d)>0.?-normal:normal;
       float key=max(0.,dot(n,normalize(vec3(-.65,.65,.32))));
       rgb=color*(vec3(.77,.75,.84)+max(n.y,0.)*.16+key*vec3(.45,.31,.14))
@@ -117,22 +118,19 @@ function roofStage(canvas){
     gl.enableVertexAttribArray(i)
     gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,12*i)
   }
-  function draw({pos,yaw,pitch,roll=0}){
-    const {sin,cos}=Math
-    const front=[sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)]
-    const horizontal=[cos(yaw),0,-sin(yaw)],vertical=cross(front,horizontal)
-    const c=cos(roll),s=sin(roll)
-    const right=horizontal.map((v,i)=>c*v+s*vertical[i]),up=cross(front,right)
+  function draw(pose){
+    const {pos,shift=0}=pose
+    const {front,right,up}=math.basis(pose)
     const w=canvas.width,h=canvas.height
-    const focal=Math.min(h*1.32,w*.98)
-    const scale=[2*focal/w,2*focal/h]
+    const cam=math.lens(w,h,shift)
     gl.viewport(0,0,w,h)
     gl.clear(gl.DEPTH_BUFFER_BIT)
     for(const shader of [sky,solids]){
       gl.useProgram(shader)
       for(const [name,v] of Object.entries({front,right,up}))
         gl.uniform3fv(gl.getUniformLocation(shader,name),v)
-      gl.uniform2fv(gl.getUniformLocation(shader,'scale'),scale)
+      gl.uniform2fv(gl.getUniformLocation(shader,'scale'),cam.scale)
+      gl.uniform1f(gl.getUniformLocation(shader,'shift'),shift)
       if(shader===sky){
         gl.disable(gl.DEPTH_TEST)
         gl.drawArrays(gl.TRIANGLES,0,3)
@@ -144,10 +142,10 @@ function roofStage(canvas){
     }
     const projected={}
     for(const [name,point] of Object.entries(marks)){
-      const d=sub(point,pos),z=dot(d,front)
-      projected[name]=[w/2+focal*dot(d,right)/z,h/2-focal*dot(d,up)/z]
+      const [sx,sy]=math.project(point,pos,{front,right,up},cam)
+      projected[name]=[sx,sy]
     }
     return projected
   }
-  return {draw,marks}
+  return {draw,marks,guides:(pose,w,h)=>math.guides(pose,w,h)}
 }

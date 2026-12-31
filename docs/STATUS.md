@@ -4,7 +4,7 @@
 
 ## 진행 중인 인계
 
-[구도·작화·전투 연출 계획](architecture/composition.md) · [해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) 기준 장면과 저장·복원 검증 완료. [앵글 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles)와 기울기 복원을 구현했다. 다음은 투시선·소실점 표시와 인물 배치다. [결정 기록](history/2026/12/2026-12-31-composition.md)
+[구도·작화·전투 연출 계획](architecture/composition.md) · [해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) 기준 장면·[앵글 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles)·투시선과 소실점·기울기·화면 배치를 구현하고 검증했다. 다음은 고정 위치 화각 비교와 거리 보정 비교다. [결정 기록](history/2026/12/2026-12-31-composition.md)
 
 [공통 시스템 개선](history/2026/12/2026-12-30-system.md) · 기준 1679c44. 환경 고정과 조립기 분리 검증 완료. [Actions 요약](rules/verification.md#actions-결과-읽기)에서 실패와 생략 항목을 먼저 확인한다. Pages 설정 전환과 실패 시 배포 차단 검증이 남았다. [교대 기준](rules/development.md#세션-교체와-인계)
 

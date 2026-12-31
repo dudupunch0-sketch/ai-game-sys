@@ -29,3 +29,17 @@
 초기 눈높이 구도에서는 검 끝이 누각 처마와 겹쳤다. 비교용 수평 방향을 함께 조절해 검 끝을 처마 왼쪽에 놓았다. 기존 기본 구도는 유지했다. [가로](../../../evidence/composition-angles.jpg)와 [세로](../../../evidence/composition-angles-mobile.jpg)에서 하이 앵글의 지붕선과 검이 가까우나 눈과 칼끝이 구분되는 것을 확인했다.
 
 [브라우저 검사](../../../../tests/test_composition.py)에서 기준점의 화면 내 위치, 눈높이, 각 컷의 차이, 모아보기 선택, 기울기 복원, 이전 저장 형식 호환을 확인했다. 다음은 투시선과 인물 배치다.
+
+## 투시선·소실점과 화면 배치 구현
+
+기준 `eca6f09`. 사용자가 공유한 참고 자료의 1·2·3점 투시 비교, 기울어진 소실점 삼각형, 인물의 좌·우 삼분할 배치를 구현 기준으로 반영했다. 원작 이미지와 PDF는 저장소에 포함하지 않았다.
+
+- [공통 투시 모듈](../../../../game/perspective.js)에 카메라 기저(`basis`), 주점 수평 이동(`lens`), 투영(`project`), 근평면·사각형 클리핑과 3축(`X`·`Y`·`Z`) 소실점·수평선·소실점 삼각형 계산(`guides`)을 분리했다. [렌더러](../../../../game/roof-stage.js)의 하늘·도형 셰이더와 기준점 투영이 같은 계산을 사용한다.
+- [실험실 화면](../../../../examples/composition-lab.html)과 [조작 코드](../../../../game/composition.js)에 **투시선** SVG 오버레이, 우하단(모바일 우상단) 소실점 삼각형 미니맵, **기울기**(-45°~45°), **배치**(-25%~25% 및 `좌 1/3`·`중앙`·`우 1/3` 빠른 선택)를 추가했다.
+- 화면 밖 소실점은 가장자리 방향 화살표로, 화면과 평행한 축은 `∥ 평행`으로 처리해 1·2·3점 투시를 자동 판정한다. 안내선을 꺼도 카메라 각도와 배치가 그대로 유지되며, 기존 저장값(기울기·배치 누락) 호환을 유지했다.
+
+실브라우저 확인 중 세 가지를 수정했다. `SVGElement`는 HTML `.hidden` 속성을 지원하지 않아 `toggleAttribute('hidden', ...)`로 바꿨고, `320px` 폭에서 `.actions` 가로 넘침(`349px`)을 `flex-wrap`으로 해결했다. 모바일에서 `수평선`·`VP-Y` 라벨이 배지(`#vp-panel`, `#info`)와 겹치던 위치도 조정했다.
+
+[가로](../../../evidence/composition-perspective.jpg)와 [세로](../../../evidence/composition-perspective-mobile.jpg) 캡처에서 기울어진 수평선, 화면 안 `VP-Z`, 화면 밖 `VP-X`·`VP-Y` 화살표, 소실점 삼각형 미니맵과 좌·우 1/3 배치를 확인했다.
+
+실행 명령은 `REQUIRE_WEBGL=1 COMPOSITION_CHROMIUM=/usr/bin/google-chrome python3 -m unittest discover -s tests -p test_composition.py -v`이며 순수 수학(`PerspectiveMath`)과 WebGL 브라우저 검사 4건이 모두 통과했다(`17.332s`). `PerspectiveMath`는 WebGL 없이도 실행된다. 다음 작업은 고정 위치 화각 비교와 거리 보정 비교다.

@@ -47,11 +47,39 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 #sheet img{position:absolute;inset:0;width:100%;height:100%}
 #sheet span{position:absolute;left:8px;top:8px;background:#171720cf;color:#fff;padding:4px 9px;border-radius:5px}
 #sheet button:is(:focus-visible,:hover){outline:2px solid #fac796;outline-offset:-3px;z-index:1}
+#guides-layer{pointer-events:none;position:absolute;inset:0;width:100%;height:100%}
+#vp-panel{pointer-events:none;position:absolute;right:14px;bottom:14px;background:#14161dc9;border:1px solid #ffffff26;border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;min-width:152px;font:12px/1.3 monospace;color:#f5ede4}
+#vp-panel .vp-head{color:#fac796;font-weight:bold;display:flex;justify-content:space-between;gap:8px}
+#vp-panel svg{display:block;width:144px;height:90px;background:#0e1015b0;border-radius:4px}
+#vp-panel .vp-list{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#e0ddd7}
+#vp-panel .vp-row{display:flex;align-items:center;gap:5px}
+#vp-panel .vp-dot{width:7px;height:7px;border-radius:50%;flex:none}
+.row.persp{padding-top:0;gap:12px}
+.row.persp .actions{gap:20px}
+.row.persp output{display:inline-block;min-width:44px;font:12px monospace;color:#fac796;text-align:right}
+.chips{gap:5px}
+.chips button{padding:7px 11px;font-size:13px;background:#22252c}
+.chips button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffdbb4}
 @media(max-width:800px){
  nav{gap:4px;margin-bottom:8px}
  nav button{padding:9px 3px;font-size:13px;white-space:nowrap}
  #compare{flex:1.5}
  #sheet span{font-size:12px;top:5px;left:5px}
+ .actions{flex-wrap:wrap;gap:6px 10px}
+ #vp-panel{right:8px;top:8px;bottom:auto;padding:6px 8px;min-width:0;font-size:11px}
+ #vp-panel svg{width:104px;height:66px}
+ .row.persp .actions{flex-wrap:wrap;gap:6px 12px}
+ .row.persp input[type=range]{width:26vw}
+ .row.persp output{min-width:36px;font-size:11px}
+ .chips button{padding:7px 6px;font-size:12px}
+}
+@media(max-width:420px){
+ #vp-panel svg{display:none}
+ #vp-panel{padding:5px 7px}
+ #info{right:10px;text-align:left;font-size:11px}
+ input[type=range]{width:22vw}
+ .row.persp .actions label{flex:1 1 100%;justify-content:space-between}
+ .row.persp input[type=range]{flex:1;width:auto}
 }
 </style>
 <main>
@@ -59,8 +87,10 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 <nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button></nav>
 <figure>
 <canvas tabindex="0" aria-label="기와마을 구도. 드래그나 화살표로 회전하고 휠이나 거리 조절로 확대하세요."></canvas>
+<svg id="guides-layer" hidden aria-hidden="true"></svg>
 <figcaption>해질녘의 검객</figcaption>
 <div id="markers" hidden><span data-name="눈"></span><span data-name="검 끝"></span><span data-name="용마루"></span></div>
+<div id="vp-panel" hidden aria-hidden="true"></div>
 <div class="readout" id="info"></div>
 <div id="sheet" hidden role="group" aria-label="선택한 앵글로 이동"></div>
 </figure>
@@ -69,15 +99,28 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 <select id="focus" aria-label="회전 중심"><option value="hero">검사 중심</option><option value="gaze">시선 목표</option></select>
 <label>거리<input id="distance" type="range" min="2.5" max="8" step=".05" value="4.3"></label>
 <label><input id="points" type="checkbox">기준점</label>
+<label><input id="guides" type="checkbox">투시선</label>
 </div>
 <div class="actions"><button id="reset">기본 구도</button><button id="restore" disabled>불러오기</button><button id="save">구도 저장</button></div>
 </div>
+<div class="row persp">
+<div class="actions">
+<label>기울기<input id="tilt" type="range" min="-45" max="45" step="1" value="0"><output id="tilt-val" for="tilt">0°</output></label>
+<label>배치<input id="shift" type="range" min="-0.25" max="0.25" step="0.01" value="0"><output id="shift-val" for="shift">중앙</output></label>
+</div>
+<div class="actions chips" role="group" aria-label="화면 배치 빠른 선택">
+<button type="button" data-shift="-0.17">좌 1/3</button>
+<button type="button" data-shift="0">중앙</button>
+<button type="button" data-shift="0.17">우 1/3</button>
+</div>
+</div>
 <p id="status" role="status"></p>
-<footer>드래그 또는 방향키로 회전 · 휠 또는 거리 막대로 확대 · 저장하면 이 브라우저의 이전 구도를 덮어씁니다.</footer>
+<footer>드래그 또는 방향키로 회전 · 휠 또는 거리 막대로 확대 · 투시선은 지붕 3축과 소실점 삼각형을 표시합니다. 저장하면 이 브라우저의 이전 구도를 덮어씁니다.</footer>
 </main>
 <script src="../game/camera.js"></script>
 <script src="../game/roof-village.js"></script>
 <script src="../game/roof-warrior.js"></script>
+<script src="../game/perspective.js"></script>
 <script src="../game/roof-stage.js"></script>
 <script src="../game/shot-angles.js"></script>
 <script src="../game/composition.js"></script>
