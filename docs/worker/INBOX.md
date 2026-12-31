@@ -24,6 +24,8 @@
 - 후속 답변 | 2026-12-31 · Worker · 수정 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52916692549)에서 docs_preflight/replay/pages_candidate 성공, deploy는 활성화 전이므로 생략 확인. 사용자 로그인 후 Pages Source를 GitHub Actions로 변경하고 github-pages 환경이 main만 허용함을 확인했다. 기존 성공 배포 SHA `b35cf490e1a69e65357cd0023ca25986929afc74`를 PAGES_INITIAL_BASE_SHA로 지정하고 PAGES_GATE_ENABLED=true로 활성화했다. [최초 활성화 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001)을 main에서 수동 접수했다. 실제 deploy 성공, 공개 SHA 및 실패·취소·누락·REVIEW의 별도 운영 외 검증은 완료 결과를 확인해 기록한다.
 - 후속 결과 | 첫 활성화 CI는 Chromium/FFmpeg의 Ubuntu 패키지 다운로드 지연 이후 replay 제한 시간에 도달해 취소됐다. 단위 시험 75개는 성공했지만 flight_intent 취소 및 preview/baseline/visual/combat/health 누락으로 REPLAY_SUMMARY=FAIL, pages_candidate와 deploy는 생략됐다. 취소 후 브라우저에서 기존 공개 홈페이지가 계속 정상 표시됨을 확인했다. 초기 SHA 변수는 유지하며 성공 배포와 공개 마커 확인 뒤 제거한다. 운영 main에 의도적 결함은 삽입하지 않았다. 후속 실행은 전체 검사를 유지하고 replay 작업 전체 제한만 20분에서 30분으로 조정해 설치 지연을 감당한다. 별도 실패·누락·REVIEW 실제 배포 대조군은 아직 미실시.
 
+- 독립 검증 | 2026-12-31 17:30 · 디그다 · [실제 배포 확인 및 시각 등록 범위](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인): [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394) 4개 job 성공, 공개 SHA와 3개 HTML 바이트 일치; 별도 환경 대조는 남음. 시각 비교 등록부에서 composition/webtoon 실험실 누락도 선별 함수 호출로 확인했습니다. 자체 브라우저 시험과 구분하며, 통합 검토 후보로 전달합니다.
+
 ## 답변 대기
 
 ## 종결
