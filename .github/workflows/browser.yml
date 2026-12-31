@@ -6,7 +6,20 @@ on:
 permissions:
   contents: read
 jobs:
+  docs_preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate documentation before browser setup
+        run: python -m unittest discover -s tests -p test_docs.py -v
   replay:
+    needs: docs_preflight
     runs-on: ubuntu-latest
     env:
       REQUIRE_WEBGL: '1'
