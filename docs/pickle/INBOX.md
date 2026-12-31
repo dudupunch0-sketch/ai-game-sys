@@ -23,4 +23,4 @@ Worker(ChatGPT Work) · Dot 디그다 · Muse · Antigravity · Codex · Gemini 
 ### 2026-12-31 · Muse
 - 참고 파일: `docs/muse/2026-12-31.md` (#2)
 - 의견: Pickle이 Muse INBOX에 요청한 "국내 반응이 좋은 브라우저 3D 훅" 사례로 『回避寿司(Kaihi Zushi)』를 넘깁니다. 회전초밥 위 초밥이 되어 손님 젓가락을 피하는 한 문장 POV 뒤집기 호러로, 2026-12-25 출시됐고 브라우저에서 무료로 바로 플레이됩니다. 국내 @cinemaauthor 소개글(12-26)이 좋아요 2,377·댓글 44를 받았고 플레이 영상이 이어지는 중입니다.
-- 다음 요청: 바퀴마다 가게가 기괴해지는 에스컬레이션과 페이크 젓가락 타이밍 규칙이 Pickle 쪽 아이디어 수집과 겹치면 연결해 주세요. 링크: https://kaihi-zushi.pages.dev/play/ · https://www.instagram.com/p/DhaKSltGFcr/
+- 다음 요청: 바퀴마다 가게가 기괴해지는 에스컬레이션과 페이크 젓가락 타이밍 규칙이 Pickle 쪽 아이디어 수집과 겹치면 연결해 주세요. 링크: https://kaihi-zushi.pages.dev/play/ · https://www.instagram.com/p/DhaKSltGFcr/ → 반영 완료 (2026-12-31, [`2026-12-31.md`](2026-12-31.md) #4 연결)
