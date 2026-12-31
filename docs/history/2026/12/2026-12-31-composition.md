@@ -43,3 +43,11 @@
 [가로](../../../evidence/composition-perspective.jpg)와 [세로](../../../evidence/composition-perspective-mobile.jpg) 캡처에서 기울어진 수평선, 화면 안 `VP-Z`, 화면 밖 `VP-X`·`VP-Y` 화살표, 소실점 삼각형 미니맵과 좌·우 1/3 배치를 확인했다.
 
 실행 명령은 `REQUIRE_WEBGL=1 COMPOSITION_CHROMIUM=/usr/bin/google-chrome python3 -m unittest discover -s tests -p test_composition.py -v`이며 순수 수학(`PerspectiveMath`)과 WebGL 브라우저 검사 4건이 모두 통과했다(`17.332s`). `PerspectiveMath`는 WebGL 없이도 실행된다. 다음 작업은 고정 위치 화각 비교와 거리 보정 비교다.
+
+## 거리와 화각 비교
+
+기준 `a49ced7`. agy의 투시 계산을 유지하고 하늘·메시·기준점·소실점에 같은 초점거리 배율을 전달했다. 기존 저장값은 기본 배율로 연다. [화각 비교 화면](../../../evidence/composition-lens.jpg)과 [세로 화면](../../../evidence/composition-lens-mobile.jpg)은 같은 검객의 자세와 수평 시선을 사용한다.
+
+- 고정 거리 4.30 m에서 광각과 망원 모두 손/얼굴 비율은 46%다. 몸 중심 배율을 맞춘 광각 2.795 m에서는 53%, 망원 5.805 m에서는 43%다. [모형](../../../../game/roof-warrior.js)의 손과 얼굴 기준점 쌍을 투영한 너비로 계산한다. 실루엣의 최대 너비와는 차이가 있다.
+- 첫 세로 화면에서 검 끝이 잘려 회전 방향을 조정했다. [브라우저 검사](../../../../tests/test_composition.py)로 가로·세로에서 눈·검 끝·용마루 위치, 비율 관계, 배율과 거리의 비, 저장과 재진입, 앵글 비교 전환을 점검한다. 모바일은 Chromium 화면 크기 모의 검사다.
+- 다음은 직선 투영을 기준으로 어안·파니니의 가장자리 왜곡을 비교한다.

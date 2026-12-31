@@ -63,6 +63,7 @@ function roofWarrior({tri,quad,box,rod,ball}){
   }
   ball([-.022,.977,-.132],[.048,.046,.017],gold)
   ball([-.022,.977,-.148],[.024,.025,.009],'#238978')
+  const grip=[.73,1.245,-.19]
   // Sleeves flare below the elbow, with tight vambraces at each wrist.
   for(const s of [-1,1]){
     const arm=(u,h,z)=>[.029+s*h,u,z]
@@ -71,7 +72,7 @@ function roofWarrior({tri,quad,box,rod,ball}){
       [y,.373,-.035,.119,.096],[y-.035,.449,-.07,.152,.107]],red,arm)
     loft([[y-.035,.449,-.07,.153,.108],[y-.035,.465,-.07,.154,.108]],gold,arm)
     loft([[y,.465,-.07,.1,.084],[y+.01,.51,-.09,.092,.076]],silk,arm)
-    const hand=s>0?[.73,1.245,-.19]:[-.595,1.013,-.162]
+    const hand=s>0?grip:[-.595,1.013,-.162]
     const elbow=arm(y,.48,-.083)
     rod(elbow,hand,.05,ink)
     for(const t of [.17,.71,.79]){
@@ -128,5 +129,7 @@ function roofWarrior({tri,quad,box,rod,ball}){
     quad(blade(.15,.029*s),blade(1.062,.018*s),blade(1.062,0,.006*side),blade(.15,0,.012*side),color)
     tri(blade(1.062,.018*s),tip,blade(1.062,0,.006*side),color)
   }
-  return {eye:head(-.048,1.597,-.121),tip}
+  return {eye:head(-.048,1.597,-.121),tip,
+    gripL:[grip[0]-.061,grip[1],grip[2]],gripR:[grip[0]+.061,grip[1],grip[2]],
+    cheekL:head(-.108,1.613,0),cheekR:head(.108,1.613,0)}
 }

@@ -37,8 +37,8 @@ function perspectiveMath(){
     const up=cross(front,right)
     return {front,right,up}
   }
-  function lens(w,h,shift=0){
-    const focal=Math.min(h*1.32,w*.98)
+  function lens(w,h,shift=0,zoom=1){
+    const focal=zoom*Math.min(h*1.32,w*.98)
     return {focal,cx:w/2+shift*w,cy:h/2,scale:[2*focal/w,2*focal/h]}
   }
   function project(point,pos,axes,cam){
@@ -80,7 +80,7 @@ function perspectiveMath(){
   }
   function guides(pose,w,h,segments=ROOF_GUIDE_LINES){
     const shift=pose.shift??0
-    const axes=basis(pose),cam=lens(w,h,shift)
+    const axes=basis(pose),cam=lens(w,h,shift,pose.zoom)
     const eps=.035
     const vps=PERSPECTIVE_AXES.map(info=>{
       const zRaw=dot(info.vec,axes.front)

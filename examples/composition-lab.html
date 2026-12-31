@@ -81,10 +81,20 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
  .row.persp .actions label{flex:1 1 100%;justify-content:space-between}
  .row.persp input[type=range]{flex:1;width:auto}
 }
+#lenses{color:#fac796}
+#lesson{padding:12px 0 0;color:#ded6cc;line-height:1.6}
+#sheet.lens span{font-size:13px;color:#ffdcba}
+#sheet small{position:absolute;bottom:6px;left:8px;background:#171720df;color:white;padding:3px 7px;border-radius:4px;font-size:12px}
+@media(max-width:600px){
+ nav{gap:3px}
+ nav button{font-size:12px;padding:9px 1px}
+ #lenses{flex:1.5}
+ #sheet.lens span,#sheet small{font-size:11px;left:4px;padding:3px 4px}
+}
 </style>
 <main>
 <header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a></header>
-<nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button></nav>
+<nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button><button id="lenses" aria-pressed="false" aria-controls="sheet">화각 비교</button></nav>
 <figure>
 <canvas tabindex="0" aria-label="기와마을 구도. 드래그나 화살표로 회전하고 휠이나 거리 조절로 확대하세요."></canvas>
 <svg id="guides-layer" hidden aria-hidden="true"></svg>
@@ -94,6 +104,7 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 <div class="readout" id="info"></div>
 <div id="sheet" hidden role="group" aria-label="선택한 앵글로 이동"></div>
 </figure>
+<div id="lesson" hidden>위쪽은 같은 자리에서 화각만 바꿔 손과 얼굴의 비율이 같습니다. 아래쪽은 몸 중심의 크기를 맞췄습니다. 가까이 다가가면 검을 쥔 손이 얼굴에 비해 커집니다. 허리 뒤로 겹치는 지붕도 비교해 보세요.</div>
 <div class="row">
 <div class="actions">
 <select id="focus" aria-label="회전 중심"><option value="hero">검사 중심</option><option value="gaze">시선 목표</option></select>

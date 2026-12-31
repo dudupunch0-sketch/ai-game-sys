@@ -11,11 +11,15 @@ function compositionLab(){
   const key='composition.rooftop.v1'
   const initial={mode:'orbit',subject:'hero',yaw:-.19,pitch:-.085,radius:4.3}
   const angles=shotAngles(eye[1],targets.hero().focus[1],initial.radius,-.39)
+  const lenses=lensShots(initial.radius)
+  const math=perspectiveMath()
+  const fov=(w,h,zoom)=>Math.round(360/Math.PI*Math.atan(w/(2*math.lens(w,h,0,zoom).focal)))+'°'
+  let zoom=1,lensMode=false
   const sheet=el('sheet')
   const presetButtons=[]
   const shiftChips=Array.from(document.querySelectorAll('[data-shift]'))
   let saved,frame=0,roll=0,shift=0,comparing=false,lastPose=null,lastW=0,lastH=0
-  const snapshot=()=>({...camera.snapshot(),roll,shift})
+  const snapshot=()=>({...camera.snapshot(),roll,shift,zoom})
   const shiftLabel=s=>Math.abs(s)<.005?'중앙':(s<0?'좌 ':'우 ')+Math.round(Math.abs(s)*100)+'%'
   const maxPitch=(subject,radius)=>Math.asin((targets[subject]().focus[1]-.06)/radius)
   const svgNs='http://www.w3.org/2000/svg'
@@ -150,23 +154,35 @@ function compositionLab(){
     image.alt=''
     label.textContent=angle.label
     tile.append(image,label)
-    tile.onclick=()=>{button.click();button.focus()}
+    tile.onclick=()=>{
+      if(!lensMode){button.click();button.focus();return}
+      toggleSheet(false)
+      update(lenses[angles.indexOf(angle)])
+      el('lenses').focus()
+    }
     sheet.append(tile)
   }
-  function toggleSheet(open){
+  function toggleSheet(open,showLens=false){
+    lensMode=open&&showLens
+    sheet.classList.toggle('lens',lensMode)
+    el('lesson').hidden=!lensMode
+    el('lenses').setAttribute('aria-pressed',lensMode)
+    el('lenses').textContent=lensMode?'돌아가기':'화각 비교'
+    sheet.setAttribute('aria-label',lensMode?'거리와 수평 화각 비교':'선택한 앵글로 이동')
     comparing=open
-    if(!open&&location.hash==="#angles")location.hash=""
+    if(!open&&['#angles','#lens'].includes(location.hash))location.hash=""
     sheet.hidden=!open
     canvas.inert=open
-    el('compare').setAttribute('aria-pressed',open)
-    el('compare').textContent=open?'돌아가기':'모아보기'
+    el('compare').setAttribute('aria-pressed',open&&!lensMode)
+    el('compare').textContent=open&&!lensMode?'돌아가기':'모아보기'
     for(const id of ['distance','focus','points','guides','tilt','shift','save'])el(id).disabled=open
     for(const chip of shiftChips)chip.disabled=open
     if(open){el('guides-layer').toggleAttribute('hidden',true);el('vp-panel').hidden=true}
-    el('status').textContent=open?'같은 거리에서 비교합니다. 장면을 선택하면 크게 볼 수 있습니다.':''
+    el('status').textContent=lensMode?'수평 화각과 거리, 손 너비 ÷ 얼굴 너비를 표시합니다. 컷을 선택해 구도를 저장할 수 있습니다.':open?'같은 거리에서 비교합니다. 장면을 선택하면 크게 볼 수 있습니다.':''
     if(!frame)frame=requestAnimationFrame(draw)
   }
-  el('compare').onclick=()=>toggleSheet(!comparing)
+  el('compare').onclick=()=>toggleSheet(!comparing||lensMode)
+  el('lenses').onclick=()=>toggleSheet(!lensMode,true)
   document.addEventListener('keydown',e=>{
     if(comparing&&e.key==='Escape'){toggleSheet(false);el('compare').focus()}
   })
@@ -176,10 +192,20 @@ function compositionLab(){
     const factor=Math.min(.5,900/Math.max(w,h))
     canvas.width=Math.round(w*factor)
     canvas.height=Math.round(h*factor)
-    angles.forEach((angle,i)=>{
+    const shots=lensMode?lenses:angles
+    shots.forEach((angle,i)=>{
       preview.restore(angle)
-      scene.draw({...preview.pose(0),roll:angle.roll,shift:0})
-      const image=sheet.children[i].querySelector('img')
+      const marks=scene.draw({...preview.pose(0),roll:angle.roll,shift:0,zoom:angle.zoom})
+      const tile=sheet.children[i],image=tile.querySelector('img')
+      tile.querySelector('span').textContent=angle.label
+      tile.querySelector('small')?.remove()
+      if(lensMode){
+        const width=(a,b)=>Math.hypot(marks[a][0]-marks[b][0],marks[a][1]-marks[b][1])
+        const ratio=width('gripL','gripR')/width('cheekL','cheekR')
+        const note=document.createElement('small')
+        note.textContent=fov(w,h,angle.zoom)+' · '+angle.radius.toFixed(3).replace(/0$/,'')+' m · 손/얼굴 '+Math.round(100*ratio)+'%'
+        tile.append(note)
+      }
       image.src=canvas.toDataURL('image/jpeg',.93)
     })
   }
@@ -188,6 +214,7 @@ function compositionLab(){
       Math.abs(v.yaw)<=Math.PI && v.pitch>=-.99 && v.pitch<=maxPitch(v.subject,v.radius) &&
       (v.roll===undefined||Number.isFinite(v.roll)&&Math.abs(v.roll)<=Math.PI/2) &&
       (v.shift===undefined||Number.isFinite(v.shift)&&Math.abs(v.shift)<=.25) &&
+      (v.zoom===undefined||Number.isFinite(v.zoom)&&v.zoom>=.65&&v.zoom<=1.35) &&
       v.radius>=2.5 && v.radius<=8
   }
   function draw(){
@@ -197,7 +224,7 @@ function compositionLab(){
     if(!w||!h)return
     if(comparing){renderSheet(w,h);return}
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    const pose={...camera.pose(0),roll,shift},marks=scene.draw(pose)
+    const pose={...camera.pose(0),roll,shift,zoom},marks=scene.draw(pose)
     lastPose=pose;lastW=w;lastH=h
     for(const [i,k] of ['eye','tip','corner'].entries()){
       const point=el('markers').children[i]
@@ -205,18 +232,20 @@ function compositionLab(){
       point.style.top=100*marks[k][1]/h+'%'
     }
     el('info').textContent='회전 '+Math.round(pose.yaw*180/Math.PI)+'°   ·   높이 '+pose.pos[1].toFixed(2)+' m   ·   거리 '+camera.state.radius.toFixed(2)+' m'+(roll?' · 기울기 '+Math.round(roll*180/Math.PI)+'°':'')+(Math.abs(shift)>=.005?' · 배치 '+shiftLabel(shift):'')
+    if(zoom!==1)el('info').textContent+=' · 수평 화각 '+fov(w,h,zoom)
     renderGuides(w,h,pose)
   }
   function update(v,message=''){
     const {yaw,pitch,subject}=v
     const radius=Math.min(8,Math.max(2.5,v.radius))
+    zoom=v.zoom??1
     roll=Math.max(-Math.PI/2,Math.min(Math.PI/2,v.roll??0))
     shift=Math.max(-.25,Math.min(.25,v.shift??0))
     camera.restore({mode:'orbit',subject,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),
       pitch:Math.min(maxPitch(subject,radius),Math.max(-.99,pitch)),radius,arc:false})
     const current=snapshot()
     angles.forEach((angle,i)=>{
-      const match=subject===angle.subject&&['yaw','pitch','roll','radius'].every(k=>Math.abs(current[k]-angle[k])<1e-8)&&Math.abs(shift-(angle.shift??0))<1e-8
+      const match=zoom===1&&subject===angle.subject&&['yaw','pitch','roll','radius'].every(k=>Math.abs(current[k]-angle[k])<1e-8)&&Math.abs(shift-(angle.shift??0))<1e-8
       presetButtons[i].setAttribute('aria-pressed',match)
     })
     el('focus').value=subject
@@ -280,6 +309,7 @@ function compositionLab(){
   el('restore').disabled=!saved
   update(saved||initial,saved?'저장한 구도로 시작합니다.':'')
   if(location.hash==="#angles")toggleSheet(true)
+  if(location.hash==="#lens")toggleSheet(true,true)
   new ResizeObserver(()=>{if(!frame)frame=requestAnimationFrame(draw)}).observe(canvas)
 }
 try{compositionLab()}catch(e){document.getElementById('status').textContent=e.message;throw e}

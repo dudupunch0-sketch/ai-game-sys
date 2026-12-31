@@ -122,7 +122,7 @@ function roofStage(canvas){
     const {pos,shift=0}=pose
     const {front,right,up}=math.basis(pose)
     const w=canvas.width,h=canvas.height
-    const cam=math.lens(w,h,shift)
+    const cam=math.lens(w,h,shift,pose.zoom)
     gl.viewport(0,0,w,h)
     gl.clear(gl.DEPTH_BUFFER_BIT)
     for(const shader of [sky,solids]){

@@ -57,7 +57,7 @@
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
 | 2026-12-31 | 협업 | [agy(Antigravity) 공간 개설](history/2026/12/2026-12-31-agy.md) |
-| 2026-12-31 | 연출 | [구도 실험실과 단계별 개발 순서](history/2026/12/2026-12-31-composition.md) · [기준 장면](evidence/composition.jpg) · [구도 복원](evidence/composition-restore.jpg) · [앵글 비교](evidence/composition-angles.jpg) · [투시와 배치](evidence/composition-perspective.jpg) · [모바일 투시](evidence/composition-perspective-mobile.jpg) |
+| 2026-12-31 | 연출 | [구도 실험실과 단계별 개발 순서](history/2026/12/2026-12-31-composition.md) · [기준 장면](evidence/composition.jpg) · [구도 복원](evidence/composition-restore.jpg) · [앵글 비교](evidence/composition-angles.jpg) · [투시와 배치](evidence/composition-perspective.jpg) · [모바일 투시](evidence/composition-perspective-mobile.jpg) · [화각](evidence/composition-lens.jpg) · [모바일 화각](evidence/composition-lens-mobile.jpg) |
 | 2026-12-31 | 그래픽 | [월영의 얼굴 명암 개선](history/2026/12/2026-12-31-shading.md) · [전후 비교](evidence/webtoon-shading.jpg) |
 | 2026-12-31 | 그래픽 | [Gemini 선화와 자체 채색](history/2026/12/2026-12-31-ink.md) |
 | 2026-12-31 | 그래픽 | [월영 웹툰 공정 비교](history/2026/12/2026-12-31-webtoon.md) |

@@ -217,6 +217,51 @@ class Composition(unittest.TestCase):
             browser.close()
 
 
+    def test_lens_comparison(self):
+        url = (Path(__file__).resolve().parents[1]/'examples/composition-lab.html').as_uri()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('COMPOSITION_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            for w,h in [(1150,830),(390,844)]:
+                page.set_viewport_size(dict(width=w,height=h))
+                page.goto(url+f'?width={w}#lens')
+                page.wait_for_selector('#sheet small')
+                notes = page.locator('#sheet small').all_text_contents()
+                ratios = [int(n.split()[-1].rstrip('%')) for n in notes]
+                self.assertEqual(ratios[0],ratios[1])
+                self.assertGreater(ratios[2],ratios[0])
+                self.assertLess(ratios[3],ratios[0])
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                shots = []
+                for i in range(4):
+                    if i:
+                        page.click('#lenses')
+                        page.wait_for_selector('#sheet small')
+                    page.locator('#sheet button').nth(i).click()
+                    page.wait_for_function("document.querySelector('#info').textContent.includes('화각')")
+                    page.evaluate("new Promise(ok=>requestAnimationFrame(()=>ok(true)))")
+                    self.assertTrue(page.evaluate("""Array.from(document.querySelectorAll('#markers span'))
+                        .every(s=>[s.style.left,s.style.top].every(x=>parseFloat(x)>0&&parseFloat(x)<100))"""))
+                    page.click('#save')
+                    shots.append(page.evaluate("JSON.parse(localStorage.getItem('composition.rooftop.v1'))"))
+                self.assertEqual(shots[0]['radius'],shots[1]['radius'])
+                self.assertAlmostEqual(shots[2]['zoom']/shots[2]['radius'],shots[3]['zoom']/shots[3]['radius'])
+                before = page.inner_text('#info')
+                page.reload()
+                page.wait_for_selector('#info:not(:empty)')
+                self.assertEqual(before,page.inner_text('#info'))
+                page.click('#lenses')
+                page.click('#compare')
+                page.wait_for_selector('#sheet small',state='detached')
+                page.keyboard.press('Escape')
+                self.assertEqual(before,page.inner_text('#info'))
+            self.assertFalse(errors,errors)
+            browser.close()
+
+
 class PerspectiveMath(unittest.TestCase):
     def test_perspective_modes_and_shift(self):
         import json
