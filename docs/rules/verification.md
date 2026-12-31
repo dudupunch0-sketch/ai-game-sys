@@ -42,3 +42,18 @@
 - 예열 포함 5회 가비지 수집 후 JS 힙 또는 DOM 노드가 매번 증가하면서 처음보다 2MiB 또는 50개 이상 늘면 heap 또는 nodes로 표시한다. 짧은 반복에서의 누수 의심 신호다. GPU 메모리와 장기 안정성은 미확인이다.
 - 요약의 browser.review에 항목이 있으면 replay의 browser/result.json과 해당 화면을 확인한다. 기준은 초기 검토용이다. 예외·컨텍스트 유실은 검사 실패다.
 - [타격 검사](../../tests/test_contact.py)는 월하검무 첫 베기의 동일 대상 피해와 이벤트, 효과를 끈 화면과의 차이가 시작된 프레임을 비교한다. Node는 Canvas 그리기 명령과 한 프레임 지연 대조군을 확인하며 Chromium은 WebGL 출력을 비교한다.
+
+## Pages 배포 게이트
+
+[워크플로](../../.github/workflows/browser.yml)는 기존 docs_preflight와 replay가 성공한 경우에만 pages_candidate를 실행한다. 동일 실행의 replay 아티팩트를 다시 받아 [게이트](../../tools/deploy_gate.py)에서 SHA, 필수 단계 결과, 검사 건수, 예외 및 시각·성능·브라우저 REVIEW를 확인한다. 누락과 취소, PASS_WITH_EXCEPTIONS, REVIEW는 자동 배포에서 차단한다. REVIEW 승인 기능은 아직 없으며 검토 없이 상태를 강제 변경하지 않는다. [합성 회귀](../../tests/test_deploy_gate.py)는 판정 조건을 검증하며 실제 배포 시험과 구분한다.
+
+후보는 정확한 커밋의 추적 파일만 내보내 기존 Jekyll 경로로 빌드한다. 게임 HTML 일치 여부와 공개 deployed-sha.txt를 기록한다. deploy는 같은 실행의 Pages 아티팩트만 사용하고 최신 main SHA를 다시 확인한다. 배포 권한은 deploy 작업으로 제한한다. 활성화 후에는 직전 push가 아니라 공개 deployed-sha.txt에 기록된 배포 기준과 비교한다. 초기 마커가 없을 때만 확인된 기존 배포 SHA를 사용한다. 이로써 REVIEW 직후 문서만 변경해 비교를 우회하는 경우를 줄인다.
+
+전환 절차 (현재 미전환):
+
+- [ ] 후보 CI 성공과 아티팩트 내용을 확인한다. 기존 Pages 배포의 성공 SHA를 확인하고 Actions 저장소 변수 PAGES_INITIAL_BASE_SHA에 정확한 전체 SHA를 지정한다.
+- [ ] Settings → Pages에서 Source를 GitHub Actions로 변경하고 github-pages 환경은 main만 허용한다. Actions 변수 PAGES_GATE_ENABLED를 true로 설정한다. 기존 브랜치 배포가 남으면 우회가 가능하므로 전환을 확인한다.
+- [ ] Browser replay를 main에서 수동 실행한다. 문서 검사, replay, 후보, deploy 성공 및 공개 deployed-sha.txt와 실행 SHA 일치를 확인한다. 이후 초기 기준 변수는 제거한다.
+- [ ] 별도 시험 환경에서 실패·취소·누락·REVIEW의 경우 기존 공개 SHA 유지, 통과 시 새 SHA 반영을 확인한다. 운영 main에 일부러 결함을 넣지 않는다. 테스트 환경과 별개로 실제 브라우저 및 페이지 검증을 기록한다.
+
+PAGES_GATE_ENABLED가 없으면 배포 작업은 실행되지 않는다. 설정 미전환 기간에는 기존 브랜치 배포가 여전히 작동한다. 활성화 후 REVIEW가 발생하면 기존 버전을 유지하고 별도 승인 절차를 설계한다. 브라우저 접근 불가 시 사용자 로그인과 설정 전환이 필요하다.

@@ -91,7 +91,7 @@ J 또는 마우스 왼쪽 버튼을 누르면 연속 베기와 회전참이 이�
 
 ## GitHub Pages
 
-공개 게임은 main 브랜치의 루트에서 배포한다. [Actions](https://github.com/dudupunch0-sketch/ai-game-sys/actions)에서 공개 반영은 **pages build and deployment**, 게임 검증은 **Browser replay** 결과로 확인한다.
+현재 공개 게임은 main 브랜치의 루트에서 배포하며 Actions 배포로 전환 준비 중이다. [검증 및 전환 절차](docs/rules/verification.md#pages-배포-게이트)를 따른다. 활성화 전에는 기존 **pages build and deployment**, 활성화 후에는 **Browser replay**의 deploy 결과와 공개 deployed-sha.txt를 확인한다.
 
 ## Crowflight
 

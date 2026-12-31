@@ -73,10 +73,28 @@ jobs:
       - id: preview
         run: python -m builder.preview
         timeout-minutes: 3
-      - id: visual
-        if: always() && steps.install.outcome == 'success'
+      - id: baseline
+        name: Resolve deployed comparison baseline
         env:
-          BEFORE_SHA: ${{ github.event.before }}
+          GATE_ENABLED: ${{ vars.PAGES_GATE_ENABLED }}
+          INITIAL_BASE: ${{ vars.PAGES_INITIAL_BASE_SHA }}
+        run: |
+          set -euo pipefail
+          if [[ "$GATE_ENABLED" != 'true' ]]; then exit 0; fi
+          url="https://dudupunch0-sketch.github.io/ai-game-sys/deployed-sha.txt?run=$GITHUB_RUN_ID"
+          code=$(curl --silent --show-error --max-time 30 --output "$RUNNER_TEMP/deployed-sha" --write-out '%{http_code}' "$url")
+          case "$code" in
+            200) base=$(cat "$RUNNER_TEMP/deployed-sha");;
+            404) base="$INITIAL_BASE";;
+            *) echo "Cannot verify deployed baseline: HTTP $code"; exit 1;;
+          esac
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$base" "$GITHUB_SHA"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+      - id: visual
+        if: always() && steps.install.outcome == 'success' && (vars.PAGES_GATE_ENABLED != 'true' || steps.baseline.outcome == 'success')
+        env:
+          BEFORE_SHA: ${{ steps.baseline.outputs.sha || github.event.before }}
         run: python -m builder.visual
         timeout-minutes: 3
       - id: combat
@@ -97,3 +115,64 @@ jobs:
         with:
           name: replay
           path: runs
+
+  pages_candidate:
+    needs: [docs_preflight, replay]
+    if: ${{ success() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: replay
+          path: verification
+      - name: Require same-SHA unconditional pass
+        run: python -m tools.deploy_gate --sha "$GITHUB_SHA" --reports verification
+      - name: Export tracked source only
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p _pages_source
+          git archive HEAD | tar -x -C _pages_source
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: _pages_source
+          destination: _site
+      - name: Record release SHA
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > "_site/deployed-sha.txt"
+          test -f "_site/examples/moonfall/index.html"
+          cmp examples/moonfall/index.html "_site/examples/moonfall/index.html"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: [docs_preflight, replay, pages_candidate]
+    if: ${{ success() && github.ref == 'refs/heads/main' && vars.PAGES_GATE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: github-pages-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Reject superseded commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Deploy verified artifact
+        id: deployment
+        uses: actions/deploy-pages@v4

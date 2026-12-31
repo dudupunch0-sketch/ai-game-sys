@@ -53,6 +53,7 @@ def publish():
     tests = json.loads(path.read_text(encoding='utf8')) if path.exists() else None
     steps = {key: value['outcome'] for key, value in json.loads(os.environ['CI_STEPS']).items()}
     report = summarize(steps, tests, os.environ['GITHUB_SHA'])
+    report['step_outcomes'] = steps
     failures = [str(f) for f in sorted(RUNS.glob('game-*/state.json'))
                 if json.loads(f.read_text(encoding='utf8')).get('decision') != 'pass']
     if failures:

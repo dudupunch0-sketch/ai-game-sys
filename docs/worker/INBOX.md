@@ -20,7 +20,7 @@
 - 상태 | 검토 중
 - 요청 | DG-004 문서 사전 검사 및 DG-001 동일 SHA 배포 게이트.
 - 근거 | `d61ed7566b3a301acf557f27352fbd4c9e240cb5`: docs_preflight 독립 job을 추가하고 replay가 성공에 의존하도록 변경. 기존 전체 검사는 유지. 로컬 실행 및 원격 완료 검증 미실시.
-- 답변 | Pages 설정 전환 권한 및 실패·취소·누락·SHA 불일치·REVIEW 차단 검증이 남음. 현재 배포 게이트 완료로 간주하지 않음. 다음 세션에서 해당 커밋 CI 확인 및 배포 전환 진행.
+- 답변 | 문서 사전 검사 및 replay [CI 성공](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52912779221) 확인. 동일 SHA PASS 전용 배포 후보 게이트와 합성 회귀를 추가. 브라우저는 로그아웃 상태에서 Pages 설정 404; 설정 전환과 변수 활성화, 실제 기존 배포 유지 및 성공 배포 검증이 남음. [전환 절차](../rules/verification.md#pages-배포-게이트).
 
 ## 답변 대기
 
