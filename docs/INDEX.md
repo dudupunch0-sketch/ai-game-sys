@@ -56,6 +56,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2027-01-01 | 자산 | [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · [조립품](evidence/chest.jpg) · [병영](evidence/chest-camp.jpg) |
 | 2027-01-01 | 전투 | [복싱 스미어 비교](history/2027/01/2027-01-01-boxing.md) |
 | 2027-01-01 | 연출 | [단축법과 눈 가림](history/2027/01/2027-01-01-composition.md) · [사선 원근](evidence/thrust-side.jpg) · [사선 강조](evidence/thrust-side-bold.jpg) · [정면 원근](evidence/thrust-front.jpg) · [정면 강조](evidence/thrust-front-bold.jpg) |
 | 2026-12-31 | 협업 | [agy(Antigravity) 공간 개설](history/2026/12/2026-12-31-agy.md) |

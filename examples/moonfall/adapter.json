@@ -15,6 +15,8 @@
     "effects.js",
     "rooms.js",
     "company.js",
+    "studio-chest.js",
+    "chest-view.js",
     "camp.js",
     "itinerary.js",
     "feedback.js",

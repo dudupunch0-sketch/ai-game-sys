@@ -61,3 +61,6 @@ const surfaceDrafts=[
   {id:'rock',name:'바위 재질',mesh:'basalt',tags:['stone','이음새','이끼']}
 ].map(entry=>({...entry,category:'재질',version:1,status:'초안',
   renderer:'webgl2',source:'game/studio-surfaces.js'}))
+
+const chestDraft={id:'chest',name:'보물상자',generator:'chest',tags:['금고','황동','상자','보물','treasure'],
+  category:'조립품',version:1,status:'초안',renderer:'webgl2',source:'game/studio-chest.js'}

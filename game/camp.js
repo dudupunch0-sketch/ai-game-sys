@@ -19,6 +19,8 @@ function mountCamp(game){
   #camp .tabs{display:flex;gap:5px;padding:12px 16px 0}
   #camp .tabs button{flex:1;padding:9px 0}
   #camp .active{background:#30625e;border-color:#7ee9bf;color:#d7fff0}
+  #camp #vault{padding:5px 10px;color:#ffda90;border-color:#ad8b52}
+  #camp #vaultView{width:min(100%,340px,44dvh);height:auto;margin:auto;background:radial-gradient(ellipse,#3d3541,transparent 72%)}
   #camp .gold{background:#ffdc96;color:#172533}
   #camp .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
   #camp .card{display:grid;gap:7px;padding:12px;background:#07162190;border:1px solid #8bafbc44;border-radius:12px}
@@ -39,6 +41,31 @@ function mountCamp(game){
   </style><article aria-label="원정 병영"><div class="bar" id="campHead"></div><div class="tabs"></div><main></main><div class="bar"><div class="note" role="status"></div><button class="gold" id="depart"></button></div></article>`
   const head=box.querySelector('#campHead'),tabs=box.querySelector('.tabs'),body=box.querySelector('main')
   const note=box.querySelector('.note'),depart=box.querySelector('#depart')
+  const vault=document.createElement('canvas')
+  vault.id='vaultView'
+  vault.width=vault.height=520
+  vault.setAttribute('aria-label','병영 금고')
+  let renderVault,vaultMotion
+  function inspectVault(){
+    if(tab===4)return
+    try{
+      if(!renderVault){
+        renderVault=chestView(vault)
+        vaultMotion=chestMotion(open=>{
+          renderVault({open,pitch:.73})
+          vault.dataset.open=String(open)
+        })
+      }
+    }catch(error){
+      note.textContent=error.message
+      return
+    }
+    tab=4
+    render()
+    body.scrollTop=0
+    vaultMotion.set(0)
+    vaultMotion.toggle()
+  }
   let tab=0,use=false,current=null
   function press(k){game.key(k,true);game.key(k,false);game.draw()}
   command.onclick=()=>press(game.data.open||game.data.phase==='ready'?'c':'g')
@@ -48,7 +75,7 @@ function mountCamp(game){
     const names=ids=>types.map((t,i)=>[t.name,ids.filter(id=>id===i).length]).filter(p=>p[1]).map(p=>p.join(' × ')).join(' · ')
     const scroll=body.scrollTop
     const btn=(label,action,style='',disabled=false)=>'<button data-do="'+action+'" class="'+style+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-    head.innerHTML='<h2>월하 병영</h2><div>병력 '+size+' / '+a.capacity+'　　 <strong>'+a.gold+' G</strong></div>'
+    head.innerHTML='<h2>월하 병영</h2><div>병력 '+size+' / '+a.capacity+'　 <button id="vault" data-do="vault">금고 · <strong>'+a.gold+' G</strong></button></div>'
     tabs.innerHTML=['복구','모집','조합','편성'].map((t,i)=>btn(t,'tab'+i,tab===i?'active':'')).join('')
     note.textContent=message||'시간 제한 없음'
     depart.textContent=s.open?'원정 지도 →':'준비 완료'
@@ -78,19 +105,28 @@ function mountCamp(game){
         html+=btn((full?'정원 초과':t.parts?'조합':'모집')+'　'+q.cost+' G','buy'+i,'gold',full||q.cost>a.gold)+'</div>'
       })
       html+='</div>'
-    }else{
+    }else if(tab===3){
       html+='<div class="line"><b>진형</b><div>'+btn('원형','form0',!a.formation?'active':'')+' '+btn('전후열','form1',a.formation?'active':'')+'</div></div>'
       html+='<div class="line"><b>행동</b><div>'+btn('근접 추격','stance0',!a.stance?'active':'')+' '+btn('위치 유지','stance1',a.stance?'active':'')+'</div></div>'
       html+='<p>전후열에서는 근접 병사가 앞을 맡습니다. 전투 중 G 또는 소집으로 병력을 불러옵니다.</p><b>복구 우선순위</b><p>선택한 병종을 맨 앞으로 옮깁니다. 예산이 모자라면 다음 병종으로 넘어갑니다.</p>'
       html+=a.priority.map((t,j)=>btn((j+1)+' '+types[t].name,'rank'+t,j?'':'active')).join(' ')
     }
-    body.innerHTML=html;body.scrollTop=scroll
+    if(tab===4){
+      body.innerHTML='<div class="line"><strong>보유 금화 '+a.gold+' G</strong>'+btn('열기 / 닫기','lid')+'</div>'
+      body.append(vault)
+    }else{
+      vaultMotion?.stop()
+      body.innerHTML=html
+    }
+    body.scrollTop=scroll
   }
   box.onclick=e=>{
-    const action=e.target.dataset.do
+    const action=e.target.closest('button')?.dataset.do
     if(!action||!game.data.army?.camp)return
     const a=game.data.army,i=Number(action.slice(-1))
     let msg=''
+    if(action==='vault')return inspectVault()
+    if(action==='lid')return vaultMotion.toggle()
     if(action.startsWith('tab')){tab=i;use=false;body.scrollTop=0}
     else if(action==='use')use=!use
     else if(action.startsWith('buy')){
@@ -109,6 +145,6 @@ function mountCamp(game){
     if(!command.hidden)command.textContent=s.open||s.phase==='ready'?'병영 C':'소집 '+(a.rest?Math.ceil(a.rest):'G')
     box.hidden=!shopping
     if(shopping&&current!==a){current=a;use=false;tab=s.open?0:1;render()}
-    if(!shopping)current=null
+    if(!shopping&&current){vaultMotion?.stop();current=null}
   }
 }

@@ -12,11 +12,12 @@ def studio():
     registry = (game / 'asset-registry.js').read_text(encoding='utf8')
     wall = (game / 'brick-wall.js').read_text(encoding='utf8')
     drum = (game / 'studio-drum.js').read_text(encoding='utf8')
-    code = '\n'.join([mesh, registry, wall, drum, (game / 'studio-surfaces.js').read_text(encoding='utf8'), '''const catalog=assetRegistry(
-      [...drafts,brickDraft,...surfaceDrafts,drumDraft],
+    code = '\n'.join([mesh, registry, wall, drum, (game / 'studio-chest.js').read_text(encoding='utf8'),
+                      (game / 'chest-view.js').read_text(encoding='utf8'), (game / 'studio-surfaces.js').read_text(encoding='utf8'), '''const catalog=assetRegistry(
+      [...drafts,brickDraft,...surfaceDrafts,drumDraft,chestDraft],
       {basalt,plank:[plankMesh.vertices,plankMesh.faces],
        drum:[drumMesh.vertices,drumMesh.faces,drumMesh.uvs,drumMesh.normals]},
-      {brickWall:createBrickWall})
+      {brickWall:createBrickWall,chest:createChestMesh})
     '''])
     subprocess.run(['node'], input=code + "catalog.select('basalt')", text=True, check=True)
     code += (game / 'materials.js').read_text(encoding='utf8')

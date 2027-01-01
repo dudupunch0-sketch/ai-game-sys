@@ -106,6 +106,12 @@ figcaption small{display:none}
 <label id="passTool" hidden>표시<select id="drumPass"><option value="0">최종 재질</option><option value="1">금속성 맵</option><option value="2">거칠기 맵</option><option value="3">UV 격자</option></select></label>
 <label id="seamTool"><input type="checkbox" id="seam">이음새만 비교</label>
 </section>
+<section id="chestTools" hidden>
+<button id="lidToggle">뚜껑 열기</button>
+<label>열림<input type="range" id="lid" value="0"><output id="lidValue"></output></label>
+<label>표시<select id="chestPass"><option value="0">최종 재질</option><option value="1">부품 구분</option><option value="2">UV 격자</option></select></label>
+</section>
+<button id="assembled" hidden>조립품 보기 · 보물상자</button>
 <p id="finishHint"></p>
 </div>
 <div id="wallTools" hidden>
@@ -235,6 +241,7 @@ function viewer(canvas,points){
   }
   const side=uniform('side'),lines=uniform('wire')
   return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0)=>{
+    gl.useProgram(program)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch)
     gl.uniformMatrix3fv(uniform('rotation'),false,[a,-b*d,b*c,0,c,d,-b,-a*d,a*c])
@@ -281,6 +288,34 @@ function start(){
     canvas.after(panel)
     return panel
   })
+  let chest,views,opening=0
+  const lid=el('lid'),chestPass=el('chestPass')
+  const motion=chestMotion(value=>{
+    opening=value
+    lid.value=Math.round(100*value)
+    draw()
+  })
+  el('assembled').onclick=()=>{el('search').value='';selectAsset('chest')}
+  el('lidToggle').onclick=motion.toggle
+  lid.oninput=()=>motion.set(lid.value/100)
+  chestPass.oninput=draw
+  function drawChest(){
+    const mode=Number(chestPass.value)
+    const opts={yaw,pitch,zoom:zoom.value/100,side:Number(light.value),wire:wire.checked,mode}
+    views[0]({...opts,open:0,wear:0,rough:.35})
+    views[1]({...opts,open:opening,wear:wear.value/100,rough:rough.value/100})
+    stats(chest.vertices.length,chest.faces.length)
+    rough.disabled=wear.disabled=mode!==0
+    el('roughValue').textContent=rough.value+'%'
+    el('wearValue').textContent=wear.value+'%'
+    el('lidValue').textContent=lid.value+'%'
+    el('lidToggle').textContent=opening===1?'뚜껑 닫기':opening===0?'뚜껑 열기':'방향 전환'
+    caps[0].textContent='원본 · 닫힘'
+    caps[1].textContent=chestPass.selectedOptions[0].textContent+' · '+lid.value+'%'
+    const blocked=chest.contains([0,.81,0],opening)
+    el('finishHint').textContent='닫힌 뚜껑 중앙 검사점 · '+(blocked?'충돌':'비어 있음')+'  /  '+
+      ['목재 탈색과 황동의 녹청, 철의 녹을 비교하세요.','갈색 목재 · 황동 띠 · 흑철 리벳 · 금화','부품마다 격자가 뚜껑을 따라 움직입니다.'][mode]
+  }
   const strength=el('strength')
   function stats(v,f){
     el('vertices').textContent=v
@@ -299,6 +334,8 @@ function start(){
       caps[1].textContent=stages[stage][0]
       strength.disabled=!['normalMap','normal','displace'].includes(stage)
       for(const b of el('stages').children)b.setAttribute('aria-pressed',b.value===stage)
+    }else if(kind===4){
+      drawChest()
     }else if(kind){
       const drum=kind===3,mode=drum?Number(pass.value):0
       const compare=kind>=2&&seam.checked
@@ -334,8 +371,8 @@ function start(){
     el('status').textContent=''
   }
   function reset(){
-    yaw=wall ? .32 : .55
-    pitch=wall ? .12 : .32
+    yaw=wall ? .32 : kind===4 ? .38 : .55
+    pitch=wall ? .12 : kind===4 ? .69 : .32
     zoom.value=strength.value=100
     light.value=-1
     wire.checked=false
@@ -351,9 +388,22 @@ function start(){
   function selectAsset(id){
     const selected=catalog.select(id)
     current=selected
-    kind=id==='wood'?1:id==='rock'?2:id==='drum'?3:0
+    kind=id==='wood'?1:id==='rock'?2:id==='drum'?3:id==='chest'?4:0
+    motion.stop()
+    if(kind===4){
+      if(!chest){
+        chest=selected.create()
+        views=stone.map(c=>chestView(c,chest))
+      }
+      opening=1
+      motion.set(1,false)
+      lid.value=100
+      chestPass.value=0
+    }
+    el('chestTools').hidden=kind!==4
+    el('assembled').hidden=kind!==1&&kind!==3
     el('finish').hidden=!kind
-    el('seamTool').hidden=kind<2
+    el('seamTool').hidden=kind!==2&&kind!==3
     el('metalTool').hidden=el('passTool').hidden=kind!==3
     metal.value=100
     pass.value=0
@@ -423,6 +473,8 @@ function start(){
     const results=el('results')
     results.replaceChildren()
     for(const item of catalog.search(el('search').value)){
+      // Composite models are reached via their materials or a direct search.
+      if(item.category==='조립품'&&!el('search').value.trim()&&kind!==4)continue
       const button=document.createElement('button')
       button.textContent=item.name+' · '+item.id
       button.setAttribute('aria-pressed',item.id===current.id)

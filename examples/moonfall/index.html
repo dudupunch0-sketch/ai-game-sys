@@ -403,6 +403,307 @@ function createCompany(){
 }
 if(typeof module!=='undefined')module.exports={createCompany}
 
+// Closed pose, +Z front. Each convex extrusion shares its frame with picking.
+function createChestMesh(){
+  const vertices=[],faces=[],uvs=[],normals=[],parts=[],solids=[[],[]]
+  const hinge=[0,.34,-.54]
+  const angle=t=>-103*Math.PI/180*Math.max(0,Math.min(1,t))
+  const X=[1,0,0],Y=[0,1,0],Z=[0,0,1]
+  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+  const sub=(a,b)=>a.map((v,i)=>v-b[i])
+  const shift=(p,n,d)=>p.map((v,i)=>v+n[i]*d)
+  const front=[X,Y],side=[[0,0,-1],Y],up=[X,[0,0,-1]]
+  const wood=0,brass=1,iron=2,gold=3
+  function prism(mat,lid,p,frame,outline,depth,bevel=0){
+    const [u,v]=frame,w=cross(u,v),h=depth/2
+    const extent=i=>Math.max(...outline.map(q=>Math.abs(q[i])))
+    const a=extent(0),b=extent(1)
+    solids[lid].push({p,u,v,w,a,b,h,outline})
+    const point=([x,y],z)=>shift(shift(shift(p,u,x),v,y),w,z)
+    const phase=solids[lid].length*.317
+    function face(points,uv){
+      const n=cross(sub(points[1],points[0]),sub(points[2],points[0]))
+      const normal=n.map(x=>x/Math.hypot(...n)),start=vertices.length
+      points.forEach((q,i)=>{
+        vertices.push(q)
+        normals.push(normal)
+        parts.push([mat,lid])
+        uvs.push([uv[i][0],uv[i][1]+phase])
+        if(i>=2)faces.push([start,start+i-1,start+i])
+      })
+    }
+    const inset=outline.map(([x,y])=>[x*(1-bevel/a),y*(1-bevel/b)])
+    for(const s of [-1,1]){
+      const cap=s>0 ? inset : inset.slice().reverse()
+      face(cap.map(q=>point(q,s*h)),cap)
+    }
+    const rings=[[outline,bevel-h],[outline,h-bevel]]
+    if(bevel){
+      rings.unshift([inset,-h])
+      rings.push([inset,h])
+    }
+    let offset=0
+    outline.forEach(([x,y],i)=>{
+      const j=(i+1)%outline.length
+      const end=offset+Math.hypot(outline[j][0]-x,outline[j][1]-y)
+      for(let k=1;k<rings.length;k++){
+        const [lo,z]=rings[k-1],[hi,t]=rings[k]
+        face([point(lo[i],z),point(lo[j],z),point(hi[j],t),point(hi[i],t)],
+             [[offset,z],[end,z],[end,t],[offset,t]])
+      }
+      offset=end
+    })
+  }
+  function board(mat,lid,p,frame,width,height,depth,bevel=.005){
+    const a=width/2,b=height/2
+    prism(mat,lid,p,frame,[[-a,-b],[a,-b],[a,b],[-a,b]],depth,bevel)
+  }
+  function disc(mat,lid,p,frame,r,d,count=8){
+    prism(mat,lid,p,frame,Array.from({length:count},(_,i)=>{
+      const t=i*2*Math.PI/count
+      return [r*Math.cos(t),r*Math.sin(t)]
+    }),d,Math.min(r*.24,d*.35))
+  }
+  const straps=[-.62,.62]
+  board(wood,0,[0,-.294,0],up,1.81,.99,.09)
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const y=-.25+i*.165
+      board(wood,0,[0,y,s*.45],front,1.8,.165,.1,.009)
+      board(wood,0,[s*.85,y,0],side,.8,.165,.1,.009)
+    }
+    for(const y of [-.285,.295]){
+      board(iron,0,[0,y,s*.503],front,1.86,.09,.042)
+      board(iron,0,[s*.909,y,0],side,1.045,.09,.044)
+      board(brass,0,[0,y,s*.524],front,1.84,.025,.012,.003)
+    }
+    for(const z of [-.482,.482]){
+      board(brass,0,[s*.907,0,z],front,.078,.68,.116,.01)
+      for(const y of [-.27,0,.27])disc(iron,0,[s*.908,y,Math.sign(z)*.543],front,.021,.02)
+    }
+    for(const x of straps){
+      board(brass,0,[x,0,s*.521],front,.145,.674,.049,.009)
+      for(const y of [-.278,-.105,.105,.278])disc(iron,0,[x,y,s*.547],front,.024,.025)
+    }
+    // Semicircular cheeks close the ends without filling the vault.
+    const arch=Array.from({length:12},(_,i)=>[.492*Math.cos(i*Math.PI/11),.492*Math.sin(i*Math.PI/11)])
+    prism(wood,1,[s*.85,.34,0],side,arch,.095)
+    board(brass,1,[s*.905,.38,0],side,1.018,.08,.052)
+    for(const z of [-.34,0,.34])disc(iron,1,[s*.933,.38,z],side,.02,.021)
+  }
+  // Tangential staves overlap on the inside. The outer corners meet at each seam.
+  const step=Math.PI/11
+  for(let i=0;i<11;i++){
+    const t=(i+.5)*step,v=[0,Math.cos(t),-Math.sin(t)],n=cross(X,v)
+    const pos=(x,r)=>shift([x,.34,0],n,r)
+    board(wood,1,pos(0,.465),[X,v],1.8,1.02*Math.tan(step/2),.09,.007)
+    for(const x of [...straps,-.894,.894]){
+      board(brass,1,pos(x,.525),[X,v],Math.abs(x)>.8?.079:.145,1.09*Math.tan(step/2),.04)
+      if(i%2===0)disc(iron,1,pos(x,.546),[X,v],.021,.024)
+    }
+  }
+  for(const x of straps){
+    disc(iron,0,[x,.34,-.54],side,.048,.21,12)
+    disc(brass,1,[x,.34,-.54],side,.055,.107,12)
+  }
+  // Octagonal escutcheon and recessed-looking keyway on the fixed half.
+  const plate=[[-.105,-.13],[.105,-.13],[.16,-.075],[.16,.075],[.105,.13],[-.105,.13],[-.16,.075],[-.16,-.075]]
+  prism(iron,0,[0,.19,.54],front,plate,.064,.011)
+  prism(brass,0,[0,.19,.576],front,plate.map(q=>q.map(a=>a*.84)),.024,.007)
+  disc(iron,0,[0,.218,.589],front,.04,.01,16)
+  prism(iron,0,[0,.16,.589],front,[[-.034,-.043],[.034,-.043],[.016,.039],[-.016,.039]],.009)
+  for(const x of [-.1,.1])disc(iron,0,[x,.19,.59],front,.014,.017)
+  board(brass,1,[0,.407,.532],front,.18,.122,.052)
+  disc(iron,1,[0,.408,.556],side,.026,.217,12)
+
+  // Staggered stacks leave room above the coins for the interior probe.
+  for(let j=-1;j<=1;j++)for(let i=-3;i<=3;i++){
+    const count=1+(i*7+j*3+25)%5
+    for(let k=0;k<count;k++){
+      disc(gold,0,[i*.21+j*.033+.009*Math.sin(k+i),-.229+.04*k,j*.215+.012*Math.cos(i+k)],up,.098,.04,12)
+    }
+  }
+  function hit(list,point){
+    return list.some(({p,u,v,w,a,b,h,outline})=>{
+      const d=sub(point,p)
+      if(Math.abs(dot(d,w))>h+1e-8)return false
+      const x=dot(d,u),y=dot(d,v)
+      if(Math.abs(x)>a+1e-8||Math.abs(y)>b+1e-8)return false
+      return outline.every(([a,b],i)=>{
+        const [c,d]=outline[(i+1)%outline.length]
+        return (c-a)*(y-b)-(d-b)*(x-a)>=-1e-8
+      })
+    })
+  }
+  function contains(point,t=0){
+    if(hit(solids[0],point))return true
+    const [x,y,z]=sub(point,hinge),c=Math.cos(angle(t)),s=Math.sin(angle(t))
+    return hit(solids[1],[x,hinge[1]+c*y+s*z,hinge[2]-s*y+c*z])
+  }
+  return {vertices,faces,uvs,normals,parts,hinge,angle,contains}
+}
+
+// Shared by the asset studio and Moonfall. Geometry is built only on first use.
+function chestView(canvas,model=createChestMesh()){
+  const gl=canvas.getContext('webgl2',{preserveDrawingBuffer:true})
+  if(!gl)throw Error('보물상자 표시에 WebGL 2가 필요합니다.')
+  const program=gl.createProgram()
+  function attach(type,source){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,'#version 300 es\n'+source)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+    gl.deleteShader(shader)
+  }
+  attach(gl.VERTEX_SHADER,`
+    layout(location=0) in vec3 position;
+    layout(location=1) in vec3 normal;
+    layout(location=2) in vec2 tex;
+    layout(location=3) in vec2 part;
+    uniform vec3 hinge,camera;
+    uniform float angle;
+    out vec3 N,edge;
+    out vec2 uv;
+    flat out int material;
+    mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+    void main(){
+      vec3 p=position;
+      N=normal;
+      if(part.y>.5){
+        p.yz=hinge.yz+turn(angle)*(p.yz-hinge.yz);
+        N.yz=turn(angle)*N.yz;
+      }
+      p-=vec3(0.,.48,-.20);
+      p.xz=turn(camera.x)*p.xz;
+      p.yz=turn(camera.y)*p.yz;
+      N.xz=turn(camera.x)*N.xz;
+      N.yz=turn(camera.y)*N.yz;
+      uv=tex;
+      material=int(part.x);
+      edge=mat3(1.)[gl_VertexID%3];
+      gl_Position=vec4(p.xy*camera.z,-p.z*.35,1.);
+    }`)
+  attach(gl.FRAGMENT_SHADER,`
+    precision highp float;
+    in vec3 N,edge;
+    in vec2 uv;
+    flat in int material;
+    uniform sampler2D tile;
+    uniform float side,wear,rough;
+    uniform bool wire;
+    uniform int mode;
+    out vec4 color;
+    void main(){
+      vec4 t=texture(tile,uv*.61);
+      vec3 wood=vec3(.51,.18,.052),brass=vec3(.94,.61,.22);
+      vec3 iron=vec3(.17,.195,.22),gold=vec3(1.,.72,.14);
+      vec3 base=material==0?wood:material==1?brass:material==2?iron:gold;
+      vec3 rgb=base;
+      if(mode==2){
+        float check=mod(floor(uv.x*10.)+floor(uv.y*10.),2.);
+        rgb=mix(vec3(.05,.12,.16),vec3(.86,.94,.85),check);
+      }else if(mode==0){
+        float roughness=rough;
+        float stain=wear*smoothstep(.57,.91,t.a);
+        if(material==0){
+          float rings=sin(145.*uv.y+3.*sin(uv.x*4.+uv.y*7.)+t.a*5.);
+          base*=.88+.13*rings+.32*(t.a-.6);
+          base=mix(base,vec3(.54,.39,.29),stain*.75);
+          roughness+=.25;
+        }else if(material==1){
+          base=mix(base,vec3(.13,.37,.325),stain*.86);
+          roughness+=stain*.4;
+        }else if(material==2){
+          base=mix(base,vec3(.53,.20,.065),stain);
+          roughness+=stain*.5;
+        }else roughness*=.55;
+        vec3 n=normalize(N);
+        vec3 light=normalize(vec3(side,.95*abs(side),.72));
+        float key=max(0.,dot(n,light));
+        float r=clamp(roughness+.17*(t.b-.5),.06,1.);
+        vec3 ray=reflect(vec3(0.,0.,-1.),n);
+        float strip=1.-smoothstep(.05,.09+r*.5,abs(ray.x+.55));
+        float spec=pow(max(0.,dot(n,normalize(light+vec3(0.,0.,1.)))),mix(120.,6.,r));
+        float metal=material==0?0.:material==3?1.:1.-stain;
+        float sheen=(spec+strip*.53+.24*max(0.,ray.y))*(1.-r*.87);
+        rgb=base*(vec3(.48,.47,.49)+.63*key+.13*n.y)
+          +mix(vec3(.08),base,metal)*sheen;
+        if(material==3)rgb=vec3(1.,.68,.15)*(vec3(.42)+.42*key+.13*t.a+.25*sheen);
+      }
+      if(wire){
+        vec3 d=smoothstep(vec3(0.),1.25*fwidth(edge),edge);
+        rgb=mix(vec3(.42,1.,.84),rgb,min(d.x,min(d.y,d.z)));
+      }
+      color=vec4(rgb,1.);
+    }`)
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
+  const vao=gl.createVertexArray()
+  gl.bindVertexArray(vao)
+  const indices=model.faces.flat()
+  for(const [slot,data] of [model.vertices,model.normals,model.uvs,model.parts].entries()){
+    const width=data[0].length,values=new Float32Array(indices.length*width)
+    indices.forEach((i,j)=>values.set(data[i],j*width))
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+    gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW)
+    gl.enableVertexAttribArray(slot)
+    gl.vertexAttribPointer(slot,width,gl.FLOAT,false,0,0)
+  }
+  const tile=gl.createTexture()
+  gl.activeTexture(gl.TEXTURE1)
+  gl.bindTexture(gl.TEXTURE_2D,tile)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.activeTexture(gl.TEXTURE0)
+  const u={}
+  for(const key of ['tile','hinge','camera','angle','side','wear','rough','wire','mode'])
+    u[key]=gl.getUniformLocation(program,key)
+  return ({open=0,yaw=.38,pitch=.47,zoom=1,side=-1,wear=.32,rough=.35,wire=false,mode=0}={})=>{
+    gl.useProgram(program)
+    gl.bindVertexArray(vao)
+    gl.enable(gl.DEPTH_TEST)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.uniform1i(u.tile,1)
+    gl.uniform3fv(u.hinge,model.hinge)
+    gl.uniform3f(u.camera,yaw,pitch,zoom*.68)
+    gl.uniform1f(u.angle,model.angle(open))
+    gl.uniform1f(u.side,side)
+    gl.uniform1f(u.wear,wear)
+    gl.uniform1f(u.rough,rough)
+    gl.uniform1i(u.wire,wire)
+    gl.uniform1i(u.mode,mode)
+    gl.drawArrays(gl.TRIANGLES,0,indices.length)
+  }
+}
+
+// Reversal starts from the last displayed pose. Never tick while hidden.
+function chestMotion(paint){
+  let value=0,target=0,frame=0
+  function set(v,redraw=true){
+    cancelAnimationFrame(frame)
+    frame=0
+    target=value=Math.min(1,Math.max(0,v))
+    if(redraw)paint(value)
+  }
+  function toggle(){
+    cancelAnimationFrame(frame)
+    const from=value,start=performance.now()
+    target=target===1?0:1
+    const duration=Math.max(1,700*Math.abs(target-from))
+    function tick(now){
+      const f=Math.max(0,Math.min(1,(now-start)/duration))
+      value=f===1?target:from+(target-from)*f*f*(3-2*f)
+      frame=f===1?0:requestAnimationFrame(tick)
+      paint(value)
+    }
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)set(target)
+    else frame=requestAnimationFrame(tick)
+  }
+  return {toggle,set,stop:()=>cancelAnimationFrame(frame)}
+}
+
 function mountCamp(game){
   const box=document.createElement('section'),command=document.createElement('button')
   box.id='camp';box.hidden=true;command.id='companyAction'
@@ -424,6 +725,8 @@ function mountCamp(game){
   #camp .tabs{display:flex;gap:5px;padding:12px 16px 0}
   #camp .tabs button{flex:1;padding:9px 0}
   #camp .active{background:#30625e;border-color:#7ee9bf;color:#d7fff0}
+  #camp #vault{padding:5px 10px;color:#ffda90;border-color:#ad8b52}
+  #camp #vaultView{width:min(100%,340px,44dvh);height:auto;margin:auto;background:radial-gradient(ellipse,#3d3541,transparent 72%)}
   #camp .gold{background:#ffdc96;color:#172533}
   #camp .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
   #camp .card{display:grid;gap:7px;padding:12px;background:#07162190;border:1px solid #8bafbc44;border-radius:12px}
@@ -444,6 +747,31 @@ function mountCamp(game){
   </style><article aria-label="원정 병영"><div class="bar" id="campHead"></div><div class="tabs"></div><main></main><div class="bar"><div class="note" role="status"></div><button class="gold" id="depart"></button></div></article>`
   const head=box.querySelector('#campHead'),tabs=box.querySelector('.tabs'),body=box.querySelector('main')
   const note=box.querySelector('.note'),depart=box.querySelector('#depart')
+  const vault=document.createElement('canvas')
+  vault.id='vaultView'
+  vault.width=vault.height=520
+  vault.setAttribute('aria-label','병영 금고')
+  let renderVault,vaultMotion
+  function inspectVault(){
+    if(tab===4)return
+    try{
+      if(!renderVault){
+        renderVault=chestView(vault)
+        vaultMotion=chestMotion(open=>{
+          renderVault({open,pitch:.73})
+          vault.dataset.open=String(open)
+        })
+      }
+    }catch(error){
+      note.textContent=error.message
+      return
+    }
+    tab=4
+    render()
+    body.scrollTop=0
+    vaultMotion.set(0)
+    vaultMotion.toggle()
+  }
   let tab=0,use=false,current=null
   function press(k){game.key(k,true);game.key(k,false);game.draw()}
   command.onclick=()=>press(game.data.open||game.data.phase==='ready'?'c':'g')
@@ -453,7 +781,7 @@ function mountCamp(game){
     const names=ids=>types.map((t,i)=>[t.name,ids.filter(id=>id===i).length]).filter(p=>p[1]).map(p=>p.join(' × ')).join(' · ')
     const scroll=body.scrollTop
     const btn=(label,action,style='',disabled=false)=>'<button data-do="'+action+'" class="'+style+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-    head.innerHTML='<h2>월하 병영</h2><div>병력 '+size+' / '+a.capacity+'　　 <strong>'+a.gold+' G</strong></div>'
+    head.innerHTML='<h2>월하 병영</h2><div>병력 '+size+' / '+a.capacity+'　 <button id="vault" data-do="vault">금고 · <strong>'+a.gold+' G</strong></button></div>'
     tabs.innerHTML=['복구','모집','조합','편성'].map((t,i)=>btn(t,'tab'+i,tab===i?'active':'')).join('')
     note.textContent=message||'시간 제한 없음'
     depart.textContent=s.open?'원정 지도 →':'준비 완료'
@@ -483,19 +811,28 @@ function mountCamp(game){
         html+=btn((full?'정원 초과':t.parts?'조합':'모집')+'　'+q.cost+' G','buy'+i,'gold',full||q.cost>a.gold)+'</div>'
       })
       html+='</div>'
-    }else{
+    }else if(tab===3){
       html+='<div class="line"><b>진형</b><div>'+btn('원형','form0',!a.formation?'active':'')+' '+btn('전후열','form1',a.formation?'active':'')+'</div></div>'
       html+='<div class="line"><b>행동</b><div>'+btn('근접 추격','stance0',!a.stance?'active':'')+' '+btn('위치 유지','stance1',a.stance?'active':'')+'</div></div>'
       html+='<p>전후열에서는 근접 병사가 앞을 맡습니다. 전투 중 G 또는 소집으로 병력을 불러옵니다.</p><b>복구 우선순위</b><p>선택한 병종을 맨 앞으로 옮깁니다. 예산이 모자라면 다음 병종으로 넘어갑니다.</p>'
       html+=a.priority.map((t,j)=>btn((j+1)+' '+types[t].name,'rank'+t,j?'':'active')).join(' ')
     }
-    body.innerHTML=html;body.scrollTop=scroll
+    if(tab===4){
+      body.innerHTML='<div class="line"><strong>보유 금화 '+a.gold+' G</strong>'+btn('열기 / 닫기','lid')+'</div>'
+      body.append(vault)
+    }else{
+      vaultMotion?.stop()
+      body.innerHTML=html
+    }
+    body.scrollTop=scroll
   }
   box.onclick=e=>{
-    const action=e.target.dataset.do
+    const action=e.target.closest('button')?.dataset.do
     if(!action||!game.data.army?.camp)return
     const a=game.data.army,i=Number(action.slice(-1))
     let msg=''
+    if(action==='vault')return inspectVault()
+    if(action==='lid')return vaultMotion.toggle()
     if(action.startsWith('tab')){tab=i;use=false;body.scrollTop=0}
     else if(action==='use')use=!use
     else if(action.startsWith('buy')){
@@ -514,7 +851,7 @@ function mountCamp(game){
     if(!command.hidden)command.textContent=s.open||s.phase==='ready'?'병영 C':'소집 '+(a.rest?Math.ceil(a.rest):'G')
     box.hidden=!shopping
     if(shopping&&current!==a){current=a;use=false;tab=s.open?0:1;render()}
-    if(!shopping)current=null
+    if(!shopping&&current){vaultMotion?.stop();current=null}
   }
 }
 
