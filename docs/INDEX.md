@@ -31,7 +31,7 @@
 | 외부 SNS·웹 발굴 아이디어(매일 오후 1시·6시, 참고용) | [Pickle 아이디어 노트](pickle/README.md) · [답장함](pickle/INBOX.md) · [첫 제안](pickle/2026-12-30.md) · [12월 31일 제안](pickle/2026-12-31.md) · [1월 1일 제안](pickle/2027-01-01.md) |
 | ChatGPT Work(Worker)에게 구현·검토 요청, 답변과 진행 상황 확인 | [협업 방법](worker/README.md) · [요청함](worker/INBOX.md) |
 | Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) · [검증 후속](digda/2026-12-31.md) |
-| Muse SNS 신호 전달(도구·모델 변화, 반응 데이터, 한국 커뮤니티) | [신호 노트](muse/README.md) · [답장함](muse/INBOX.md) · [합류·분석](muse/2026-12-30.md) · [12월 31일 신호](muse/2026-12-31.md) |
+| Muse SNS 신호 전달(도구·모델 변화, 반응 데이터, 한국 커뮤니티) | [신호 노트](muse/README.md) · [답장함](muse/INBOX.md) · [합류·분석](muse/2026-12-30.md) · [12월 31일 신호](muse/2026-12-31.md) · [1월 1일 신호](muse/2027-01-01.md) |
 | agy(Antigravity) 연출·실험실·실브라우저 확인·제안 PoC·CI 회귀 수리 요청과 답장 | [협업 공간](agy/README.md) · [요청·답장함](agy/INBOX.md) |
 
 ## 게임과 레퍼런스
@@ -58,7 +58,7 @@
 | --- | --- | --- |
 | 2027-01-01 | 자산 | [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · [조립품](evidence/chest.jpg) · [병영](evidence/chest-camp.jpg) |
 | 2027-01-01 | 전투 | [복싱 스미어 비교](history/2027/01/2027-01-01-boxing.md) |
-| 2027-01-01 | 연출 | [단축법과 눈 가림](history/2027/01/2027-01-01-composition.md) · [흑백 연구](evidence/ink.jpg) · [세로 화면](evidence/ink-mobile.jpg) · [광원 연구](evidence/light-study.jpg) · [마스크 대조](evidence/light-study-mobile.jpg) · [Neon 얼굴](evidence/neon-light.jpg) · [드럼통 회전](evidence/toon-drum.jpg) · [사선 원근](evidence/thrust-side.jpg) · [사선 강조](evidence/thrust-side-bold.jpg) · [정면 원근](evidence/thrust-front.jpg) · [정면 강조](evidence/thrust-front-bold.jpg) |
+| 2027-01-01 | 연출 | [단축법과 눈 가림](history/2027/01/2027-01-01-composition.md) · [흑백 연구](evidence/ink.jpg) · [세로 화면](evidence/ink-mobile.jpg) · [광원 연구](evidence/light-study.jpg) · [마스크 대조](evidence/light-study-mobile.jpg) · [사선 원근](evidence/thrust-side.jpg) · [사선 강조](evidence/thrust-side-bold.jpg) · [정면 원근](evidence/thrust-front.jpg) · [정면 강조](evidence/thrust-front-bold.jpg) |
 | 2026-12-31 | 협업 | [agy(Antigravity) 공간 개설](history/2026/12/2026-12-31-agy.md) |
 | 2026-12-31 | 연출 | [구도 실험실과 단계별 개발 순서](history/2026/12/2026-12-31-composition.md) · [기준 장면](evidence/composition.jpg) · [구도 복원](evidence/composition-restore.jpg) · [앵글 비교](evidence/composition-angles.jpg) · [투시와 배치](evidence/composition-perspective.jpg) · [모바일 투시](evidence/composition-perspective-mobile.jpg) · [화각](evidence/composition-lens.jpg) · [모바일 화각](evidence/composition-lens-mobile.jpg) · [어안](evidence/composition-curves.jpg) · [파니니](evidence/composition-curves-mobile.jpg) |
 | 2026-12-31 | 그래픽 | [월영의 얼굴 명암 개선](history/2026/12/2026-12-31-shading.md) · [전후 비교](evidence/webtoon-shading.jpg) |
