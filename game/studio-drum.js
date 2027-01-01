@@ -109,6 +109,8 @@ const drumShader=`
     vec3 N=normalize(n+rotation*slope*(.105+.48*chip+.5*rust));
     float r=clamp(rough+.23*(grain.b-.58)+.36*rust,.035,1.);
     float metal=metallic*max(chip,fitting)*(1.-rust);
+    if(drumPass==5)return vec3(chip);
+    if(drumPass==6)return vec3(rust);
     if(drumPass==4){drumFinish=vec2(r,metal);return pigment;}
     if(drumPass==1)return vec3(metal);
     if(drumPass==2)return vec3(r);
