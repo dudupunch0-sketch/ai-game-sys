@@ -1,5 +1,5 @@
 // Original ink portrait. Every wash is clipped to its own contour.
-window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true, rim=true, printMode}={}) {
+window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true, rim=true, printMode, lightStudy}={}) {
   const solids=printMode==='black'||printMode==='both'
   const engraving=printMode==='hatch'||printMode==='both'
   if(printMode==='paper'||solids||engraving){
@@ -21,6 +21,19 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true
   function dot(x,y,r,f,w=0){
     c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=f;c.fill()
     if(w){c.lineWidth=w;c.strokeStyle=K;c.stroke()}
+  }
+  // Paired plates use the same opaque paths in painter's order.
+  const study=stage===2 && (lightStudy==='cel'||lightStudy==='mask') && [-1,0,1].includes(light)
+  function skinPlate(contour,planes,casts,bounce){
+    const [half,dark,warm]=lightStudy==='mask'
+      ? ['#5361C9','#822D79','#FFD375']
+      : ['#D68B88','#A35366','#FFCB91']
+    c.save();c.clip(contour)
+    path(planes,half)
+    path(casts,dark)
+    path(bounce,warm)
+    c.restore()
+    c.strokeStyle=K;c.lineWidth=4;c.stroke(contour)
   }
   function shade(d,f,x,y,b,h,depth=.75){
     const p=path(d,f,4)
@@ -99,13 +112,26 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true
     [24,3,[75,847,135,772,253,740],[114,970,230,819,321,783]],
     [26,3,[503,997,616,826,776,743],[708,1016,775,873,800,776]])
   // The jaw always casts a shadow, even in frontal light.
-  const neck=path('M292 669Q345 623 328 499L502 370Q485 525 578 599L346 786Z',skin,4)
+  const neck=path('M292 669Q345 623 328 499L502 370Q485 525 578 599L346 786Z',skin,study?0:4)
   print(neck,
     'M308 460L522 360L519 510L439 579L457 550L368 625L381 581L327 607Z',
     'M340 553L367 574L343 567Z',
     [23,2.6,[339,543,352,594,332,641],[492,448,481,525,431,596]],
     [17,1.8,[341,596,384,561,402,540],[358,650,425,565,467,543]])
-  if(stage){
+  if(study){
+    if(light<0) skinPlate(neck,
+      'M310 457H535V684H389Q435 615 448 565L381 613L400 583L314 578Z',
+      'M310 467H526V528Q477 546 406 587L368 579L312 549Z',
+      'M492 539Q472 573 435 610L457 596Z')
+    else if(light===0) skinPlate(neck,
+      'M309 490L510 391L520 534Q469 544 369 604L327 583L318 641Z',
+      'M316 500L503 422L502 485Q466 533 374 581Q358 586 318 556Z',
+      'M454 552L409 577L422 565Z')
+    else skinPlate(neck,
+      'M293 469H506L455 529Q433 580 361 662L378 621L321 696H287Z',
+      'M301 475H495L450 515Q410 556 319 611Z',
+      'M329 564Q344 607 316 650L311 611Z')
+  }else if(stage){
     c.save();c.clip(neck)
     c.globalAlpha=Math.min(1,.78*strength)
     path(`M318 492L509 405L527 512Q${442-light*44} 561 364 637L385 573L327 593Z`,tone('#9a5460','#777'))
@@ -133,7 +159,7 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true
   path('M74 828Q154 716 225 714L155 759L267 737L58 900Z',stage?blue:K)
   strokes(670,654,17,4,3,93)
   // Cheek and jaw
-  const cheek=path('M254 290Q249 342 264 398L269 447Q271 484 354 556Q365 566 378 560Q473 511 492 461L525 364L448 190Z',skin,4)
+  const cheek=path('M254 290Q249 342 264 398L269 447Q271 484 354 556Q365 566 378 560Q473 511 492 461L525 364L448 190Z',skin,study?0:4)
   print(cheek,
     'M241 295L419 197L510 334L463 351L423 291L366 362L381 327Q326 377 258 383ZM514 374Q478 456 433 486L457 475Q435 526 362 566H502ZM338 449L347 436L354 455ZM348 504L372 500L361 508Z',
     'M450 505Q462 487 478 477L457 501Z',
@@ -141,7 +167,33 @@ window.drawSwordswoman = function(c, {stage=4, light=-.7, strength=1, hatch=true
     [16,1.8,[435,445,462,432,480,404],[413,531,457,500,475,459]],
     [7,1.3,[343,428,348,437,359,439],[339,448,344,456,354,455]],
     [8,1.35,[277,452,281,449,288,439],[308,439,311,436,314,432]])
-  if(stage){
+  if(study){
+    // Forelock tips, eye sockets and nose follow the three-quarter turn.
+    if(light<0) skinPlate(cheek,
+      'M397 215L385 327L350 394L370 386L386 404L423 411L399 414L419 442Q427 482 391 520L402 498L351 566H540V212Z '+
+      'M244 293L401 208Q380 306 303 343L331 338L248 375Z M258 360L339 392L323 404Z '+
+      'M342 410L354 439L383 456L349 460L334 449Z M347 504L380 500L364 511Z',
+      'M250 290L401 205Q365 295 250 352Z M383 225H504L510 361L445 290Q431 340 352 399L404 325L381 350Q420 276 383 225Z '+
+      'M370 382Q428 357 467 320L469 349Q424 350 390 387Z M334 449L348 446L365 458L346 460Z '+
+      'M462 412L493 370L491 489L409 542Q471 479 462 412Z',
+      'M473 446Q449 505 369 557Q436 526 479 477Z M417 425L453 407L437 422Z')
+    else if(light===0) skinPlate(cheek,
+      'M236 289L427 190L509 332L476 391L426 296Q404 352 337 402L370 351L298 369L322 355L252 382Z '+
+      'M254 355L334 391L325 403Z M372 379L465 326L453 352L396 381Z '+
+      'M333 441L344 448L362 457L344 464L331 452Z M343 504L375 501L357 511Z '+
+      'M247 369L284 421L281 451Q301 501 365 551Q442 503 461 446L467 393L491 365L516 565H248Z',
+      'M246 282L406 197Q361 312 250 360Z M405 209L485 259L485 357L430 279Q422 337 337 400L397 322L365 346Q409 287 405 209Z '+
+      'M333 450L352 458L343 459Z M461 367Q475 436 455 481L498 437L479 347Z',
+      'M278 447L299 481L282 463Z M445 478L420 513L440 494Z')
+    else skinPlate(cheek,
+      'M227 212H407L364 323L335 362L348 391L342 413L332 450L316 458L323 438L295 426L312 446L311 478Q319 510 378 556L392 567H221Z '+
+      'M315 305H387L345 383H315Z M396 199L506 266L495 351L417 287Q397 347 323 399L360 334L318 361Z '+
+      'M368 376Q419 354 459 327L447 348L385 382Z M329 445L352 459L328 461L311 455Z M333 505L369 502L347 513Z',
+      'M236 208H390Q366 285 293 339L310 337L243 376Z M396 203L480 262L485 343L421 273Q403 336 321 397L380 321L349 344Q398 272 396 203Z '+
+      'M250 357L329 392L321 406L269 387Z M340 417L332 451L345 458L317 454Z '+
+      'M250 374Q268 443 287 481L263 461Z',
+      'M264 401Q278 482 354 549Q305 513 267 469Z M279 430L301 440L287 440Z')
+  }else if(stage){
     c.save();c.clip(cheek)
     const wash=(d,a,color='#ac5764',gray='#737373')=>{
       c.globalAlpha=Math.min(.94,a*strength)

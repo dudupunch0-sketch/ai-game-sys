@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>월영 · 광원 연구</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#141418;color:#f8f1e9;font:15px/1.5 system-ui,sans-serif;word-break:keep-all;accent-color:#ffbf8c}
+main{width:min(1180px,94%);margin:auto}
+header,.tools,nav,footer,.bar,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #3c393f}
+b{color:#f7bf92;font:700 13px monospace;letter-spacing:2px}
+a{color:#d6d1cf;text-decoration:none}
+h1{font:700 34px serif;margin:0}
+.tools{margin:24px 0 16px}
+button{font:inherit;color:inherit;background:#24242b;border:1px solid #44414b;border-radius:7px;padding:10px 16px;cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:#e9a578;color:#ffcca7;background:#432e27}
+.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.views button{padding:0;overflow:hidden;text-align:left}
+canvas{display:block;width:100%;height:auto}
+.views span{display:block;padding:12px 14px;font-weight:650}
+.views span:after{content:'확대 ↗';float:right;color:#c5bec0;font-weight:400;font-size:13px}
+p,footer{color:#c6bec4}
+.legend{justify-content:start;gap:18px;margin:10px 0}
+.legend span:before{content:'';display:inline-block;background:var(--swatch);width:13px;height:13px;border-radius:3px;margin-right:6px;vertical-align:middle}
+footer{margin:18px 0;padding:18px 0;border-top:1px solid #3c393f}
+#export{color:#251b16;background:#fac399;font-weight:650}
+dialog{width:min(94vw,70svh,720px);padding:14px;background:#18181e;color:inherit;border:1px solid #58515a;border-radius:12px}
+dialog::backdrop{background:#09090cdb}
+figure{position:relative;margin:12px 0}
+#old,#split,#seam{position:absolute;inset:0;margin:0}
+#split{width:100%;height:100%;opacity:0;cursor:ew-resize}
+figure:focus-within{outline:2px solid #ffbf8c}
+#seam{border-left:2px solid #ffb579;pointer-events:none}
+#seam:after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);background:#17171b;border-radius:50%;width:30px;text-align:center;line-height:30px}
+[hidden]{display:none}
+@media(max-width:680px){
+ body{font-size:13px}h1{font-size:24px}.tools{margin:14px 0}button{padding:8px 10px}
+ .views{gap:5px}.views span{padding:7px 0;text-align:center}.views span:after{content:''}
+ nav{gap:4px}.legend{gap:10px}footer{margin:10px 0;padding:12px 0}
+}
+</style>
+<main>
+<header><b>WEBTOON LAB</b><a href="webtoon-lab.html#print">흑백 연구 ↗</a></header>
+<div class="tools">
+<h1>월영 · 광원 연구</h1>
+<nav aria-label="명암 표현"><button data-mode="base">기존 명암</button><button data-mode="cel">새 명암</button><button data-mode="mask">영역 확인</button></nav>
+<label><input type="checkbox" id="face" checked> 얼굴 확대</label>
+</div>
+<section class="views" aria-label="화면 기준 광원 방향"></section>
+<p id="note" role="status"></p>
+<div class="legend" hidden><span style="--swatch:#5361c9">기본 그림자</span><span style="--swatch:#822d79">짙은 그림자</span><span style="--swatch:#ffd375">반사광</span></div>
+<footer><span>그림을 눌러 기존 명암과 좌우로 비교하세요.</span><button id="export">전체 비교표 PNG 저장</button></footer>
+</main>
+<dialog aria-labelledby="title">
+<div class="bar"><strong id="title"></strong><button id="close">닫기</button></div>
+<figure><canvas id="selected"></canvas><canvas id="old"></canvas><div id="seam"></div><input type="range" min="0" max="100" value="50" id="split" aria-label="기존 명암 비율"></figure>
+<div class="bar"><span id="pair"></span><button id="save">오른쪽 원본 PNG</button></div>
+</dialog>
+<script src="../game/webtoon.js"></script>
+<script src="../game/swordswoman.js"></script>
+<script src="../game/light-study.js"></script>
+</html>

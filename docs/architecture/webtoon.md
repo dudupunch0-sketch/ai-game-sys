@@ -8,6 +8,14 @@
 
 전체 진행 순서는 [구도·작화·전투 연출 계획](composition.md)을 따른다. 여기서는 웹툰 작화와 자산별 세부 검사를 관리한다.
 
+### 광원 연구
+
+[광원 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-light.html) · [방향별 비교](../evidence/light-study.jpg) · [세로 화면](../evidence/light-study-mobile.jpg)
+
+- 화면 기준 좌측광·정면광·우측광을 한 줄로 본다. **얼굴 확대**를 끄면 검까지 확인할 수 있다.
+- 그림을 누른 뒤 경계를 밀어 왼쪽 기존 명암과 오른쪽 새 명암을 비교한다. **영역 확인**에서는 기본 그림자, 짙은 그림자, 반사광을 서로 다른 색으로 표시한다. 오른쪽 원본 PNG는 전체 그림을 저장한다.
+- [월영 작화](../../game/swordswoman.js)의 채색 단계에서 `lightStudy`를 `cel` 또는 `mask`로 지정한다. 광원 값은 −1, 0, 1이다. [비교 화면](../../game/light-study.js)은 이 세 값만 사용한다. 중간 각도나 다른 자세에 대한 자동 보간은 검증하지 않았다. 기존 광원 슬라이더와 Gemini 선화는 그대로 유지한다.
+
 ### 흑백 연구
 
 [흑백 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html#print) · [가로](../evidence/ink.jpg) · [세로](../evidence/ink-mobile.jpg)

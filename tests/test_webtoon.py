@@ -179,3 +179,68 @@ class Webtoon(unittest.TestCase):
             page.wait_for_selector('#hatch:disabled',state='attached')
             self.assertFalse(errors,errors)
             browser.close()
+
+    def test_light_study(self):
+        lab = Path(__file__).resolve().parents[1]/'examples/webtoon-light.html'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'))
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror', lambda error: errors.append(str(error)))
+            page.goto(lab.as_uri())
+            page.uncheck('#face')
+            for width in (1150,390,320):
+                page.set_viewport_size(dict(width=width,height=820))
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            # Compare original-size pixels, including exact ink anchors and
+            # the three opaque mask classes shared by the two new passes.
+            result = page.evaluate("""() => {
+              const render = mode=>{
+                document.querySelector('[data-mode='+mode+']').click()
+                return Array.from(document.querySelectorAll('.views canvas'),c=>
+                  c.getContext('2d').getImageData(0,0,c.width,c.height).data)
+              }
+              const original=render('base'), cel=render('cel'), mask=render('mask')
+              const rgb=(a,i)=>(a[i]<<16)+(a[i+1]<<8)+a[i+2]
+              const palette=new Map([[0x5361c9,0xd68b88],[0x822d79,0xa35366],[0xffd375,0xffcb91]])
+              return mask.map((pixels,j)=>{
+                const counts=[0,0,0]
+                let errors=0, changed=0
+                for(let i=0;i<pixels.length;i+=4){
+                  const value=rgb(pixels,i)
+                  if(rgb(cel[j],i)!==rgb(original[j],i))changed++
+                  if(!palette.has(value))continue
+                  counts[[...palette.keys()].indexOf(value)]++
+                  if(rgb(cel[j],i)!==palette.get(value))errors++
+                }
+                const point=(x,y)=>4*(800*y+x)
+                const anchors=[[303,399],[420,380],[364,562],[520,678]]
+                const same=anchors.every(([x,y])=>{
+                  const i=point(x,y)
+                  return [pixels,cel[j]].every(a=>rgb(a,i)===rgb(original[j],i))
+                })
+                return {counts,errors,changed,same,cheeks:[293,431].map(x=>cel[j][point(x,439)+1])}
+              })
+            }""")
+            for row in result:
+                self.assertTrue(row['same'],result)
+                self.assertGreater(row['changed'],1000)
+                self.assertGreater(min(row['counts']),50)
+                self.assertEqual(row['errors'],0)
+            self.assertGreater(result[0]['cheeks'][0],result[2]['cheeks'][0])
+            self.assertGreater(result[2]['cheeks'][1],result[0]['cheeks'][1])
+            page.locator('.views button').first.click()
+            page.locator('#split').press('End')
+            self.assertEqual(page.input_value('#split'),'100')
+            with page.expect_download() as single:
+                page.click('#save')
+            expected=page.eval_on_selector('#selected','c=>c.toDataURL().split(",")[1]')
+            self.assertTrue(single.value.path().read_bytes()==base64.b64decode(expected))
+            page.keyboard.press('Escape')
+            self.assertTrue(page.is_hidden('dialog'))
+            with page.expect_download() as board:
+                page.click('#export')
+            import struct
+            self.assertEqual(struct.unpack('>II',board.value.path().read_bytes()[16:24]),(1770,1930))
+            self.assertFalse(errors,errors)
+            browser.close()
