@@ -23,7 +23,7 @@
 
 CI_SETUP 행과 job 단계 시간을 함께 비교한다. 캐시 적중 여부, pip/Chromium 설치 시간 및 FFmpeg 설치·재사용 여부를 기록하며, runner 환경·실행 부하가 다를 수 있어 단일 실행의 차이를 절감 효과로 확정하지 않는다.
 
-[Docker 후보](../../ci/Dockerfile)는 Node(.nvmrc), Python 3.12, 고정 requirements, FFmpeg, Chromium과 OS 의존성을 미리 준비하고 GitHub Actions의 BuildKit 캐시를 사용한다. [독립 워크플로](../../.github/workflows/ci-environment.yml)는 환경 파일 변경 또는 수동 실행에서만 빌드·로드하고 WebGL2와 전체 단위 시험(예외·생략 없음)을 확인한다. 외부 레지스트리에 이미지를 게시하지 않으며 배포 권한도 없다. 기본 이미지 태그와 apt 패키지는 아직 완전 고정되지 않았다. 기존 생산 replay는 유지하며, 후보의 cold/warm 빌드 및 전체 replay 결과를 비교한 뒤에만 운영 전환을 검토한다.
+[Docker 후보](../../ci/Dockerfile)는 Node(.nvmrc), Python 3.12, 고정 requirements, FFmpeg, Chromium과 OS 의존성을 미리 준비하고 GitHub Actions의 BuildKit 캐시를 사용한다. [독립 워크플로](../../.github/workflows/ci-environment.yml)는 환경 파일 변경 또는 수동 실행에서만 같은 SHA와 한 번 읽은 공개 기준 SHA를 사용하여 host와 Docker의 전체 replay를 비교한다. 문서 검사, WebGL2, 여섯 생성 명령, 전체 단위 시험, 미리보기, 등록된 전체 시각 대상, 전투 성능 및 브라우저 상태 검사 결과를 보존한다. [비교 도구](../../tools/ci_benchmark.py)는 시험 수, 결과 상태, 리뷰 목록, 성능 부하 및 브라우저 요약을 비교하며 화면 차이 픽셀 개수 동등 여부도 별도 출력한다. REVIEW가 두 환경에서 같은 것은 배포 PASS가 아니다. 외부 레지스트리에 이미지를 게시하지 않으며 배포 권한도 없다. 기본 이미지 태그와 apt 패키지는 아직 완전 고정되지 않았다. 기존 생산 replay는 유지한다. CI_BENCHMARK_COMPARE는 checkout 이후 도구 준비 시간(캐시 복원·이미지 빌드/로드 포함)과 replay 실행 시간을 각각 비교하며 큐·checkout·아티팩트 업로드 시간은 제외한다. 수동 실행의 cold_docker 옵션으로 Docker layer cache 없는 대조를 추가한다. 결과가 일치하고 반복 측정 및 시각 증거 검토 후에만 운영 전환을 검토한다.
 
 ## 변경 영향과 화면 비교
 

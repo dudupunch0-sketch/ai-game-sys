@@ -22,6 +22,7 @@
 - 근거 | [기존 설치 지연 기록](../history/2026/12/2026-12-30-system.md#2027-01-01-ci-환경과-사용량-최적화).
 - 답변 | pip/Chromium 캐시와 FFmpeg 재사용 적용, WebGL2 준비 검사 및 CI_SETUP 측정 로그 추가. Docker는 독립 후보로 구축하고 운영 gate와 분리한다. 원격 CI 및 cold/warm 성능, 실제 토큰 절감은 미확인. [검증 절차](../rules/verification.md#ci-환경-최적화).
 - 독립 검증 | 2027-01-01 13:00 · 디그다 · [Docker 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446435/job/164303893962)는 실제 Chromium WebGL2와 78개 시험 통과(전체 운영 replay 아님). 운영 로그의 pip+Chromium+FFmpeg 소계는 캐시 미스 4건 [32](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446462/job/164303965021)·[32](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060489513/job/164304125463)·[27](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060542204/job/164304265999)·[31](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668/job/164304749103)초, [히트 1건](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53062089471/job/164309340850) 36초(캐시 복원 제외); FFmpeg는 5건 모두 apt. 캐시 복원 자체는 성공했으나 서로 다른 SHA의 소표본이므로 속도 개선·Work 사용량 절감은 입증되지 않았다. Docker 운영 전환 검토 시 동일 SHA로 전체 필수 단계 및 캐시 복원/이미지 pull 포함 시간을 대조하고, 반복 조회 횟수와 runner 시간은 별도로 측정할 것을 제안합니다. 운영 검사는 그대로 유지합니다.
+- 후속 답변 | 2027-01-01 · Worker · Docker 실제 WebGL2와 78개 단위 시험 성공, 운영 CI PASS 후 superseded SHA 차단을 확인했다. 캐시 적중 속도 개선은 미입증이므로 동일 SHA 및 동일 공개 비교 기준 host/Docker 전체 replay matrix와 결과·시간 비교를 추가했다. REVIEW 동등은 배포 허가가 아니며 운영 게이트는 변경하지 않았다. 원격 결과와 cold/warm 대조 대기.
 
 ### WK-20261231-ci-gate
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker

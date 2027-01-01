@@ -1,0 +1,48 @@
+import copy
+import unittest
+
+from tools.ci_benchmark import COMMANDS, compare, complete
+
+
+class CIBenchmark(unittest.TestCase):
+    def setUp(self):
+        sha, base = 'a' * 40, 'b' * 40
+        self.host = dict(mode='host', sha=sha, base=base, setup_seconds=30, replay_seconds=300,
+                         visual_head=sha, visual_base=base, visual_pixels={'moonfall-wide': 20, 'moonfall-tall': 0},
+                         tests=dict(ran=80, failed=[], skipped=[], expected_failures=[]),
+                         summary=dict(sha=sha, status='REVIEW', ran=80,
+                                      step_outcomes={name: 'success' for name, _, _ in COMMANDS},
+                                      visual=dict(base=base[:12], targets=['moonfall'],
+                                                  compared=2, review=['moonfall-wide']),
+                                      combat=dict(seconds=540, peak=281, review=[]),
+                                      browser=dict(games=4, review=[])))
+        self.docker = copy.deepcopy(self.host)
+        self.docker.update(mode='docker', setup_seconds=20)
+
+    def test_matching_review_is_not_deployment_pass(self):
+        result = compare(self.host, self.docker)
+        self.assertTrue(result['parity'])
+        self.assertEqual(result['status'], 'REVIEW')
+        self.assertFalse(result['deployment_authorized'])
+
+    def test_different_revision_or_baseline(self):
+        for key in ('sha', 'base'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                compare(self.host, dict(self.docker, **{key:'c' * 40}))
+
+    def test_missing_step_or_exception(self):
+        for name, _, _ in COMMANDS:
+            evidence = copy.deepcopy(self.docker)
+            del evidence['summary']['step_outcomes'][name]
+            self.assertFalse(complete(evidence))
+        self.docker['tests']['skipped'] = ['example']
+        self.assertFalse(complete(self.docker))
+
+    def test_pixel_count_difference_is_reported(self):
+        self.docker['visual_pixels']['moonfall-wide'] = 21
+        self.assertFalse(compare(self.host, self.docker)['visual_pixel_counts_equal'])
+
+    def test_different_review(self):
+        self.docker['summary']['visual']['review'] = []
+        with self.assertRaisesRegex(ValueError, 'visual'):
+            compare(self.host, self.docker)
