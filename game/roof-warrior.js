@@ -1,5 +1,5 @@
 // Static pose in metres. Local head coordinates follow the swordswoman's gaze.
-function roofWarrior({tri,quad,box,rod,ball}){
+function roofWarrior({tri,quad,box,rod,ball},thrust=false,recordBlade){
   const ink='#161526', slate='#302e42', hair='#151323', silk='#faebcf',
     gold='#f5ba55', red='#dc3025', ruby='#94172a', skin='#ffcb9f'
   const world=(x,y,z)=>[x,y,z]
@@ -66,6 +66,7 @@ function roofWarrior({tri,quad,box,rod,ball}){
   const grip=[.73,1.245,-.19]
   // Sleeves flare below the elbow, with tight vambraces at each wrist.
   for(const s of [-1,1]){
+    if(thrust && s>0)continue
     const arm=(u,h,z)=>[.029+s*h,u,z]
     const y=s>0?1.19:1.086
     loft([[1.308,.101,0,.082,.094],[1.292,.19,0,.102,.112],
@@ -118,6 +119,56 @@ function roofWarrior({tri,quad,box,rod,ball}){
     [[-1.035,1.52,.1],[-1.026,1.437,.068]],[[-1.35,1.387,.14],[-1.216,1.37,.137]]],'#ff3921',ruby)
   ribbon([[[-.143,1.44,.081],[-.143,1.379,.089]],[[-.494,1.37,.115],[-.476,1.286,.112]],
     [[-.738,1.328,.063],[-.75,1.258,.038]],[[-1.081,1.404,.038],[-.996,1.347,.052]]],ruby,red)
+  if(thrust){
+    const shoulder=[.21,1.29,0], elbow=[.31,1.30,-.29], grip=[.29,1.34,-.60]
+    const tip=[.12,1.25,-1.76], k=thrust==='bold'?1.55:1
+    const forward=(x,d,y)=>[x,y,-d]
+    loft([[.152,-.065,1.29,.073,.068],[.21,0,1.29,.113,.104],
+      [.276,.158,1.284,.098,.106],[.31,.29,1.258,.122,.151]],red,forward)
+    loft([[.31,.289,1.258,.123,.152],[.31,.307,1.258,.126,.155]],gold,forward)
+    loft([[.31,.308,1.258,.118,.147],[.31,.312,1.258,.117,.146]],ruby,forward)
+    loft([[.31,.31,1.30,.082,.086],[.308,.357,1.306,.069,.072]],silk,forward)
+    loft([[.308,.354,1.306,.067,.07],[.295,.528,1.33,.045,.047],
+      [.29,.59,1.34,.043,.043]],ink,forward)
+    for(const d of [.36,.483,.509]){
+      const t=(d-.36)/.17, r=.07-.02*t
+      loft([d,d+.011].map(z=>[.308-.013*t,z,1.306+.024*t,r,r]),gold,forward)
+    }
+    // Blade sections are perpendicular to the line through palm and point.
+    const dx=tip[0]-grip[0], dy=tip[1]-grip[1], dz=tip[2]-grip[2]
+    const h=Math.hypot(dx,dz), length=Math.hypot(h,dy)
+    const right=[-dz/h,0,dx/h], up=[-dx*dy/(h*length),h/length,-dz*dy/(h*length)]
+    const at=(d,x=0,y=0)=>grip.map((v,i)=>v+d*(tip[i]-v)/length+k*(x*right[i]+y*up[i]))
+    rod(at(-.144),at(.145),.022*k,slate)
+    ball(at(-.144),[.03*k,.03*k,.03],gold)
+    ball(grip,[.065*k,.054*k,.066],skin)
+    for(const d of [-.045,-.015,.015,.045]){
+      ball(at(d,.033,-.012),[.032*k,.046*k,.018],'#eea47c')
+      ball(at(d,.036,.005),[.029*k,.036*k,.017],skin)
+    }
+    rod(at(.045,-.036,.026),at(.023,.024,.045),.021*k,skin)
+    const guard=at(.117), guardL=at(.117,-.155), guardR=at(.117,.155)
+    rod(guardL,guardR,.017*k,gold)
+    for(const end of [guardL,guardR])ball(end,[.021*k,.03*k,.021],gold)
+    ball(guard,[.054*k,.044*k,.031],gold)
+    ball(at(.145),[.027*k,.024*k,.012],'#238978')
+    for(const side of [-1,1])for(const edge of [-1,1]){
+      const section=(d,w,r)=>[at(d,0,w*edge),at(d,.42*r*side,.8*w*edge),at(d,r*side)]
+      const a=section(.147,.034,.014), b=section(length-.125,.019,.008)
+      for(const i of [0,1]){
+        const color=i===0?'#ffffff':edge>0?'#c2eafa':'#6595af'
+        quad(a[i],b[i],b[i+1],a[i+1],color)
+        tri(b[i],tip,b[i+1],color)
+        if(recordBlade){
+          recordBlade(a[i],b[i],b[i+1])
+          recordBlade(b[i+1],a[i+1],a[i])
+          recordBlade(b[i],tip,b[i+1])
+        }
+      }
+    }
+    return {eye:head(-.048,1.597,-.121),otherEye:head(.048,1.597,-.121),...features(),shoulder,elbow,grip,guard,tip,guardL,guardR,
+      gripL:at(0,-.065),gripR:at(0,.065)}
+  }
   const blade=(x,h=0,d=0)=>[.73+x-.21*h,1.245+.21*x+h,-.19+d]
   rod(blade(-.18),blade(.135),.021,ink)
   ball(blade(-.18),[.032,.031,.031],gold)
@@ -131,6 +182,9 @@ function roofWarrior({tri,quad,box,rod,ball}){
   }
   return {eye:head(-.048,1.597,-.121),tip,
     gripL:[grip[0]-.061,grip[1],grip[2]],gripR:[grip[0]+.061,grip[1],grip[2]],
-    brow:head(0,1.69,-.104),chin:head(0,1.486,-.103),
-    cheekL:head(-.108,1.613,0),cheekR:head(.108,1.613,0)}
+    ...features()}
+  function features(){
+    return {brow:head(0,1.69,-.104),chin:head(0,1.486,-.103),
+      cheekL:head(-.108,1.613,0),cheekR:head(.108,1.613,0)}
+  }
 }

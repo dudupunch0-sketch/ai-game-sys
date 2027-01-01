@@ -110,20 +110,51 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
  #curve-buttons{gap:4px}
  .studying canvas{height:50svh}
 }
+header a{margin-left:auto}
+#thrust{color:#fac796;font-size:14px;padding:7px 12px}
+#joints{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.thrust-row,.thrust-row fieldset{display:flex;align-items:center;gap:16px}
+.thrust-row{flex-wrap:wrap;padding:15px 0}
+.thrust-row fieldset{margin:0;padding:0;border:none;gap:5px}
+.thrust-row legend{float:left;padding:8px;color:#bbb}
+.thrust-row fieldset label{padding:8px 13px;border:1px solid #474b53;border-radius:7px;cursor:pointer}
+.thrust-row label:has(:checked){background:#49342d;border-color:#ecad80;color:#ffdbb4}
+.thrust-row fieldset input{position:absolute;opacity:0;width:1px}
+.thrust-row label:focus-within{outline:2px solid #fac796}
+#thrust-note{color:#ffd09c;font-variant-numeric:tabular-nums}
+#thrust-study p{font-size:13px;color:#c7c5c1}
+@media(max-width:700px){
+ header{gap:5px;flex-wrap:wrap}
+ header button{flex:0 0 auto}
+ #thrust{font-size:12px;padding:5px}
+ .thrust-row{gap:9px}
+ .thrust-row fieldset label{padding:8px}
+ .thrust-row legend{display:none}
+}
 </style>
 <main>
-<header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a><button id="curves" aria-pressed="false" aria-controls="study">곡선 투영</button></header>
+<header><div class="brand">COMPOSITION LAB</div><a href="webtoon-lab.html#gemini">웹툰 실험실 ↗</a><button id="curves" aria-pressed="false" aria-controls="study">곡선 투영</button><button id="thrust" aria-controls="thrust-study" aria-pressed="false">단축법</button></header>
 <nav aria-label="구도 선택"><button id="compare" aria-pressed="false" aria-controls="sheet">모아보기</button><button id="lenses" aria-pressed="false" aria-controls="sheet">화각 비교</button></nav>
 <figure>
 <canvas tabindex="0" aria-label="기와마을 구도. 드래그나 화살표로 회전하고 휠이나 거리 조절로 확대하세요."></canvas>
 <svg id="guides-layer" hidden aria-hidden="true"></svg>
 <svg id="ridge" hidden aria-hidden="true"><polyline stroke="#59edeb"/><polyline stroke="#fff" stroke-dasharray="5 5"/></svg>
+<svg id="joints" hidden aria-hidden="true"></svg>
 <figcaption>해질녘의 검객</figcaption>
 <div id="markers" hidden><span data-name="눈"></span><span data-name="검 끝"></span><span data-name="용마루"></span></div>
 <div id="vp-panel" hidden aria-hidden="true"></div>
 <div class="readout" id="info"></div>
 <div id="sheet" hidden role="group" aria-label="선택한 앵글로 이동"></div>
 </figure>
+<section id="thrust-study" hidden>
+<div class="thrust-row">
+<fieldset><legend>시점</legend><label><input type="radio" name="direction" value="side" checked>사선</label><label><input type="radio" name="direction" value="front">정면</label></fieldset>
+<fieldset><legend>표현</legend><label><input type="radio" name="size" value="natural" checked>실제 원근</label><label><input type="radio" name="size" value="bold">손·검 강조</label></fieldset>
+<label><input type="checkbox" id="bones">관절·검 중심선</label>
+</div>
+<div id="thrust-note" role="status"></div>
+<p>손 너비와 간격은 얼굴 폭 기준입니다. 간격은 화면 왼쪽 눈에서 검 중심선까지 잽니다. 가림은 칼날이 각 눈의 기준점을 덮는지로 판정합니다.</p>
+</section>
 <section id="study" hidden>
 <div id="curve-buttons"><button data-curve="flat"><strong>일반 광각</strong><small></small></button><button data-curve="fish"><strong>어안</strong><small></small></button><button data-curve="panini"><strong>파니니</strong><small></small></button></div>
 <div id="curve-note" role="status"></div>
@@ -162,5 +193,6 @@ nav button[aria-pressed=true]{background:#49342d;border-color:#ecad80;color:#ffd
 <script src="../game/shot-angles.js"></script>
 <script src="../game/curve-pass.js"></script>
 <script src="../game/curve-study.js"></script>
+<script src="../game/thrust-study.js"></script>
 <script src="../game/composition.js"></script>
 </html>

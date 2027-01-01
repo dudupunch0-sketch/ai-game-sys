@@ -42,11 +42,19 @@ function roofStage(canvas){
       quad(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),color)
   }
   const mesh={tri,quad,box,rod,ball}
-  const marks={...roofVillage(mesh),...roofWarrior(mesh)}
+  const village=roofVillage(mesh)
+  const scenery=data.length/9
+  function actor(pose){
+    const start=data.length/9,blade=[]
+    const points=roofWarrior(mesh,pose,(...triangle)=>blade.push(triangle))
+    return {start,blade,count:data.length/9-start,marks:{...village,...points}}
+  }
+  const idle=actor(false),thrust=actor(true),bold=actor('bold')
+  // Collision and joint references always come from the unscaled pose.
+  const anchors=thrust.marks
   const buffer=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
-  const count=data.length/9
   data.length=0
   function program(vs,fs){
     const program=gl.createProgram()
@@ -118,7 +126,8 @@ function roofStage(canvas){
     gl.enableVertexAttribArray(i)
     gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,12*i)
   }
-  function draw(pose){
+  function draw(pose,variant){
+    const {start,count,marks,blade}=variant==='bold'?bold:variant==='thrust'?thrust:idle
     const {pos,shift=0}=pose
     const {front,right,up}=math.basis(pose)
     const w=canvas.width,h=canvas.height
@@ -137,7 +146,8 @@ function roofStage(canvas){
       }else{
         gl.enable(gl.DEPTH_TEST)
         gl.uniform3fv(gl.getUniformLocation(shader,'eye'),pos)
-        gl.drawArrays(gl.TRIANGLES,0,count)
+        gl.drawArrays(gl.TRIANGLES,0,scenery)
+        gl.drawArrays(gl.TRIANGLES,start,count)
       }
     }
     const projected={}
@@ -145,6 +155,8 @@ function roofStage(canvas){
       const [sx,sy]=math.project(point,pos,{front,right,up},cam)
       projected[name]=[sx,sy]
     }
+    if(blade.length)projected.blade=blade.map(triangle=>triangle.map(p=>
+      math.project(p,pos,{front,right,up},cam)))
     return projected
   }
   let warp
@@ -152,5 +164,5 @@ function roofStage(canvas){
     warp??=curvePass(gl)
     warp(mode,focal,overscan)
   }
-  return {draw,marks,curve,guides:(pose,w,h)=>math.guides(pose,w,h)}
+  return {draw,marks:idle.marks,anchors,curve,guides:(pose,w,h)=>math.guides(pose,w,h)}
 }

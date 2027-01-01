@@ -1,10 +1,10 @@
-# 현재 상태 · 2026-12-31
+# 현재 상태 · 2027-01-01
 
 [문서 색인](INDEX.md) · [구현과 검수](rules/development.md#구현과-검수) · [Gemini Neon](rules/development.md#gemini-neon-활용) · [세션 교체와 인계](rules/development.md#세션-교체와-인계) · [실행 방법](../README.md#바로-플레이) · [최신 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/workflows/browser.yml)
 
 ## 진행 중인 인계
 
-[구도·작화·전투 연출 계획](architecture/composition.md) · [해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) 기준 장면·[앵글 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles)·투시선과 소실점·기울기·화면 배치를 구현하고 검증했다. [화각 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#lens)에서 위치 고정과 거리 보정을 비교할 수 있다. [곡선 투영](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#curves)에서 일반 광각·어안·파니니의 용마루와 얼굴 비율을 비교한다. 다음은 검을 카메라 쪽으로 찌르는 단축법 실험이다. [결정 기록](history/2026/12/2026-12-31-composition.md)
+[구도·작화·전투 연출 계획](architecture/composition.md) · [해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) 기준 장면·[앵글 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles)·투시선과 소실점·기울기·화면 배치를 구현하고 검증했다. [화각 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#lens)에서 위치 고정과 거리 보정을 비교할 수 있다. [곡선 투영](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#curves)에서 일반 광각·어안·파니니의 용마루와 얼굴 비율을 비교한다. [단축법 실험](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#thrust)에서 사선·정면의 손과 칼날 강조, 눈 가림을 비교한다. [검증 기록](history/2027/01/2027-01-01-composition.md) · 다음은 Webtoon Lab의 흑백 표현 비교다. [결정 기록](history/2026/12/2026-12-31-composition.md)
 
 [공통 시스템 개선](history/2026/12/2026-12-30-system.md) · 기준 1679c44. 환경 고정과 조립기 분리 검증 완료. [Actions 요약](rules/verification.md#actions-결과-읽기)에서 실패와 생략 항목을 먼저 확인한다. 동일 SHA 배포 게이트 코드 및 회귀 시험을 추가했다. Pages Source를 GitHub Actions로 전환하고 활성화 변수와 main 환경 제한을 확인했다. [최초 활성화 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001)는 설치 지연으로 취소되어 후보·배포가 차단됐고 기존 공개 사이트는 유지됐다. 후속 CI는 성공 배포했고 디그다가 공개 SHA 및 HTML 일치를 독립 확인했다. 초기 기준 변수 제거와 별도 실패·누락·REVIEW 실제 대조는 남았다. CI 캐시와 Docker 후보를 추가해 설치 지연을 측정하며 운영 replay와 게이트는 유지한다. [환경 최적화](rules/verification.md#ci-환경-최적화) (원격 검증 대기). [전환 절차](rules/verification.md#pages-배포-게이트) [교대 기준](rules/development.md#세션-교체와-인계)
 

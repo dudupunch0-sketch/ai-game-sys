@@ -3,25 +3,34 @@ function compositionLab(){
   const canvas=document.querySelector('canvas')
   const scene=roofStage(canvas)
   const study=curveStudy(canvas,scene,el('study'))
-  let studying=false
-  function toggleStudy(open){
+  const thrust=thrustStudy(scene,el('thrust-study'),el('joints'))
+  let studying=false,stabbing=false
+  function toggleStudy(open,stab=false){
     toggleSheet(false)
     studying=open
-    if(!open&&location.hash==='#curves')location.hash=''
+    stabbing=open&&stab
+    if(['#curves','#thrust'].includes(location.hash)&&(!open||location.hash!==(stab?'#thrust':'#curves')))location.hash=''
     document.querySelector('main').classList.toggle('studying',open)
-    el('study').hidden=!open
-    el('curves').textContent=open?'구도 복귀':'곡선 투영'
-    el('curves').setAttribute('aria-pressed',open)
-    el('ridge').toggleAttribute('hidden',!open||!el('trace').checked)
+    el('thrust-study').hidden=!stabbing
+    el('study').hidden=!open||stabbing
+    el('thrust').textContent=stabbing?'구도 복귀':'단축법'
+    el('thrust').setAttribute('aria-pressed',stabbing)
+    el('curves').textContent=open&&!stabbing?'구도 복귀':'곡선 투영'
+    el('curves').setAttribute('aria-pressed',open&&!stabbing)
+    el('ridge').toggleAttribute('hidden',!open||stabbing||!el('trace').checked)
+    el('joints').toggleAttribute('hidden',true)
     canvas.inert=open
     if(open){
-      study.select('flat')
+      if(stabbing)thrust.reset()
+      else study.select('flat')
       el('guides-layer').toggleAttribute('hidden',true)
       el('vp-panel').hidden=true
     }
   }
   el('trace').onchange=e=>el('ridge').toggleAttribute('hidden',!e.target.checked)
-  el('curves').onclick=()=>toggleStudy(!studying)
+  el('curves').onclick=()=>toggleStudy(!studying||stabbing)
+  el('thrust').onclick=()=>toggleStudy(!stabbing,true)
+  el('thrust-study').onchange=()=>{if(!frame)frame=requestAnimationFrame(draw)}
   for(const b of document.querySelectorAll('[data-curve]'))b.onclick=()=>{
     study.select(b.dataset.curve)
     if(!frame)frame=requestAnimationFrame(draw)
@@ -208,7 +217,7 @@ function compositionLab(){
   el('compare').onclick=()=>toggleSheet(!comparing||lensMode)
   el('lenses').onclick=()=>toggleSheet(!lensMode,true)
   document.addEventListener('keydown',e=>{
-    if(studying&&e.key==='Escape'){toggleStudy(false);el('curves').focus()}
+    if(studying&&e.key==='Escape'){el(stabbing?'thrust':'curves').focus();toggleStudy(false)}
     if(comparing&&e.key==='Escape'){toggleSheet(false);el('compare').focus()}
   })
   function renderSheet(w,h){
@@ -249,7 +258,7 @@ function compositionLab(){
     if(!w||!h)return
     if(comparing){renderSheet(w,h);return}
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-    if(studying){study.render(w,h);return}
+    if(studying){(stabbing?thrust:study).render(w,h);return}
     const pose={...camera.pose(0),roll,shift,zoom},marks=scene.draw(pose)
     lastPose=pose;lastW=w;lastH=h
     for(const [i,k] of ['eye','tip','corner'].entries()){
@@ -336,6 +345,7 @@ function compositionLab(){
   update(saved||initial,saved?'저장한 구도로 시작합니다.':'')
   if(location.hash==="#angles")toggleSheet(true)
   if(location.hash==="#lens")toggleSheet(true,true)
+  if(location.hash==="#thrust")toggleStudy(true,true)
   if(location.hash==="#curves")toggleStudy(true)
   new ResizeObserver(()=>{if(!frame)frame=requestAnimationFrame(draw)}).observe(canvas)
 }

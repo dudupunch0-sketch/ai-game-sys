@@ -321,6 +321,79 @@ class Composition(unittest.TestCase):
             browser.close()
 
 
+    def test_thrust_study(self):
+        url = (Path(__file__).resolve().parents[1]/'examples/composition-lab.html').as_uri()
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('COMPOSITION_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+
+            def capture():
+                page.evaluate('new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok(true))))')
+                return page.evaluate("document.querySelector('canvas').toDataURL()")
+
+            for w,h in [(1120,760),(390,844)]:
+                page.set_viewport_size(dict(width=w,height=h))
+                page.goto(url+f'?width={w}#thrust')
+                page.wait_for_selector('#thrust-note:not(:empty)')
+                page.keyboard.press('Escape')
+                page.click('#shot-dutch')
+                page.check('#guides')
+                page.click('#save')
+                saved = page.evaluate("localStorage.getItem('composition.rooftop.v1')")
+                before = capture()
+                page.click('#thrust')
+                page.check('#bones')
+                for direction,expected in [('side',('두 눈 보임','두 눈 보임')),
+                                            ('front',('한쪽 눈 가림','두 눈 가림'))]:
+                    page.click(f'label:has(input[value="{direction}"])')
+                    shots = []
+                    for mode,label in zip(('natural','bold'),expected):
+                        page.click(f'label:has(input[value="{mode}"])')
+                        pixels = capture()
+                        note = page.inner_text('#thrust-note')
+                        self.assertTrue(note.startswith(label),note)
+                        width = int(note.split('손 너비 ')[1].split('%')[0])
+                        joints = page.locator('#joints polyline').first.get_attribute('points')
+                        self.assertEqual(len(joints.split()),5)
+                        shots.append((width,joints,pixels))
+                    self.assertGreater(shots[1][0],shots[0][0])
+                    self.assertEqual(shots[0][1],shots[1][1])
+                    self.assertTrue(shots[0][2]!=shots[1][2])
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+                page.click('#curves')
+                page.wait_for_selector('#curve-buttons img')
+                self.assertTrue(page.is_hidden('#joints'))
+                page.click('#curves')
+                self.assertTrue(before==capture())
+                self.assertTrue(page.is_visible('#vp-panel'))
+                self.assertEqual(page.evaluate("localStorage.getItem('composition.rooftop.v1')"),saved)
+            self.assertFalse(errors,errors)
+            browser.close()
+
+
+class ThrustGeometry(unittest.TestCase):
+    def test_anchor_invariance(self):
+        import subprocess
+        script = """
+        const assert=require('node:assert/strict')
+        const noop=()=>{}
+        const mesh={tri:noop,quad:noop,rod:noop,ball:noop,box:noop}
+        const base=roofWarrior(mesh,true),bold=roofWarrior(mesh,'bold')
+        for(const k of ['shoulder','elbow','grip','guard','tip','eye','otherEye']){
+          assert.equal(base[k].length,3)
+          assert.deepEqual(base[k],bold[k])
+        }
+        assert.notDeepEqual(base.guardL,bold.guardL)
+        assert.notDeepEqual(base.gripL,bold.gripL)
+        """
+        root=Path(__file__).resolve().parents[1]
+        subprocess.run(['node'],input=(root/'game/roof-warrior.js').read_text()+script,
+                       cwd=root,text=True,check=True)
+
+
 class PerspectiveMath(unittest.TestCase):
     def test_perspective_modes_and_shift(self):
         import json
