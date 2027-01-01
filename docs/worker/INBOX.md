@@ -15,6 +15,13 @@
 
 ## 접수 및 검토
 
+### WK-20270101-ci-environment
+- 날짜 · 작성자 · 수신자 | 2027-01-01 · 사용자 → Worker
+- 상태 | 검토 중
+- 요청 | GitHub Actions의 Chromium·FFmpeg 설치 환경 최적화와 Worker 반복 조회 절감, 전체 검증 보존.
+- 근거 | [기존 설치 지연 기록](../history/2026/12/2026-12-30-system.md#2027-01-01-ci-환경과-사용량-최적화).
+- 답변 | pip/Chromium 캐시와 FFmpeg 재사용 적용, WebGL2 준비 검사 및 CI_SETUP 측정 로그 추가. Docker는 독립 후보로 구축하고 운영 gate와 분리한다. 원격 CI 및 cold/warm 성능, 실제 토큰 절감은 미확인. [검증 절차](../rules/verification.md#ci-환경-최적화).
+
 ### WK-20261231-ci-gate
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
 - 상태 | 검토 중

@@ -38,17 +38,45 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - id: browser_cache
+        name: Restore versioned Chromium cache (trial)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('requirements.txt') }}
       - id: install
+        name: Install and verify Python and Chromium
+        env:
+          BROWSER_CACHE_HIT: ${{ steps.browser_cache.outputs.cache-hit }}
+          PIP_CACHE_HIT: ${{ steps.python.outputs.cache-hit }}
         run: |
-          pip install -r requirements.txt
+          set -euo pipefail
+          start=$SECONDS
+          python -m pip install -r requirements.txt
+          pip_seconds=$((SECONDS - start))
+          start=$SECONDS
+          # Keep all Playwright OS dependencies (including fonts) installed on every fresh runner.
           python -m playwright install --with-deps chromium
+          chromium_seconds=$((SECONDS - start))
+          python -m tools.ci_environment browser
+          printf 'CI_SETUP pip_cache=%s browser_cache=%s pip_seconds=%s chromium_seconds=%s\n' "${PIP_CACHE_HIT:-unknown}" "${BROWSER_CACHE_HIT:-false}" "$pip_seconds" "$chromium_seconds" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: ffmpeg
-        name: Install and verify FFmpeg
+        name: Install or reuse and verify FFmpeg
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg
+          set -euo pipefail
+          start=$SECONDS
+          if ffmpeg -version >/dev/null 2>&1 && ffprobe -version >/dev/null 2>&1; then
+            source=preinstalled
+          else
+            source=apt
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           ffmpeg -version
           ffprobe -version
+          printf 'CI_SETUP ffmpeg_source=%s ffmpeg_seconds=%s\n' "$source" "$((SECONDS - start))" | tee -a "$GITHUB_STEP_SUMMARY"
       - id: crow_spec
         run: python -m builder run --spec examples/crowflight/spec.json
       - id: crow_intent

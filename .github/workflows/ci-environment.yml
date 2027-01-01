@@ -1,0 +1,63 @@
+name: CI environment candidate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ci/Dockerfile'
+      - 'ci/Dockerfile.dockerignore'
+      - '.github/workflows/ci-environment.yml'
+      - 'requirements.txt'
+      - '.nvmrc'
+      - 'tools/ci_environment.py'
+      - 'tests/test_ci_environment.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: versions
+        name: Read Node pin
+        run: |
+          version=$(cat .nvmrc)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "node=$version" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - name: Build and load candidate (no registry push)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ci/Dockerfile
+          build-args: NODE_VERSION=${{ steps.versions.outputs.node }}
+          tags: ai-game-ci:candidate
+          load: true
+          push: false
+          cache-from: type=gha,scope=ai-game-ci-env
+          cache-to: type=gha,mode=max,scope=ai-game-ci-env,ignore-error=true
+      - name: Verify container runtime and full unit tests
+        run: |
+          set -euo pipefail
+          docker run --rm --ipc=host --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp -v "$GITHUB_WORKSPACE:/workspace" ai-game-ci:candidate bash -euc '
+              test "$(node -v)" = "v$(cat .nvmrc)"
+              python --version
+              ffmpeg -version
+              ffprobe -version
+              python -m tools.ci_environment browser
+              set -o pipefail
+              mkdir -p runs
+              python -m tools.ci_report test 2>&1 | tee runs/tests.log
+              python -c "import json; r=json.load(open(\"runs/tests.json\")); assert r[\"ran\"] > 0 and not any(r[k] for k in (\"failed\", \"skipped\", \"expected_failures\")), r"
+            '
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-environment-candidate
+          path: |
+            runs/tests.json
+            runs/tests.log

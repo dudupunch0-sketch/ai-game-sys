@@ -17,6 +17,14 @@
 - FAIL이면 steps_incomplete와 failed에서 시작한다. 같은 테스트의 하위 실패는 묶고 목록별로 앞의 다섯 항목까지 표시한다. failed_total은 중복을 포함한 실패 기록 수다.
 - [요약 도구](../../tools/ci_report.py)는 replay 아티팩트에 summary.json, tests.json, tests.log를 남긴다. 실패한 게임의 state.json 경로는 replay_issues에 있다. 문제가 있는 구간만 열고 시각적 변경은 관련 화면과 previews의 영상을 함께 검수한다.
 
+## CI 환경 최적화
+
+[Browser replay](../../.github/workflows/browser.yml)는 Python 다운로드 캐시와 requirements.txt 해시·OS·아키텍처에 맞춘 Chromium 바이너리 캐시를 사용한다. 캐시 적중도 합격 증거가 아니다. 매 실행마다 pip 설치, Playwright OS 의존성 설치, [Chromium WebGL2 픽셀 읽기](../../tools/ci_environment.py), ffmpeg·ffprobe 실행 및 기존 전체 replay를 유지한다. FFmpeg 두 명령이 이미 동작하면 설치를 생략하고, 없거나 실패하면 apt로 설치 후 재검사한다. 캐시 복구 비용과 다운로드 비용은 별개이므로 Chromium 캐시는 실측 후 유지 여부를 판단한다.
+
+CI_SETUP 행과 job 단계 시간을 함께 비교한다. 캐시 적중 여부, pip/Chromium 설치 시간 및 FFmpeg 설치·재사용 여부를 기록하며, runner 환경·실행 부하가 다를 수 있어 단일 실행의 차이를 절감 효과로 확정하지 않는다.
+
+[Docker 후보](../../ci/Dockerfile)는 Node(.nvmrc), Python 3.12, 고정 requirements, FFmpeg, Chromium과 OS 의존성을 미리 준비하고 GitHub Actions의 BuildKit 캐시를 사용한다. [독립 워크플로](../../.github/workflows/ci-environment.yml)는 환경 파일 변경 또는 수동 실행에서만 빌드·로드하고 WebGL2와 전체 단위 시험(예외·생략 없음)을 확인한다. 외부 레지스트리에 이미지를 게시하지 않으며 배포 권한도 없다. 기본 이미지 태그와 apt 패키지는 아직 완전 고정되지 않았다. 기존 생산 replay는 유지하며, 후보의 cold/warm 빌드 및 전체 replay 결과를 비교한 뒤에만 운영 전환을 검토한다.
+
 ## 변경 영향과 화면 비교
 
 [비교 도구](../../builder/visual.py)는 push 직전 커밋과 현재 커밋의 배포 HTML을 같은 Chromium에서 가로·세로로 촬영한다. 수동 실행은 직전 부모와 전체 대상을 비교한다. 변경된 파일과 게임별 adapter.json의 scripts, controls를 대조하고 촬영실과 타격 실험실은 별도 의존성을 따른다. 알 수 없는 게임 파일과 빌더 변경은 전체 비교한다. 문서만 바뀌면 화면 비교 대상은 비워 둔다. 기존 재생·단위 검사·미리보기는 계속 실행한다.
@@ -53,7 +61,8 @@
 
 - [x] 후보 CI 성공과 아티팩트 내용을 확인한다. 기존 Pages 배포의 성공 SHA를 확인하고 Actions 저장소 변수 PAGES_INITIAL_BASE_SHA에 정확한 전체 SHA를 지정한다.
 - [x] Settings → Pages에서 Source를 GitHub Actions로 변경하고 github-pages 환경은 main만 허용한다. Actions 변수 PAGES_GATE_ENABLED를 true로 설정한다. 기존 브랜치 배포가 남으면 우회가 가능하므로 전환을 확인한다.
-- [ ] Browser replay를 main에서 수동 실행한다 ([최초 활성화 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001) 취소로 후보·배포 차단, 기존 공개 페이지 유지 확인). 문서 검사, replay, 후보, deploy 성공 및 공개 deployed-sha.txt와 실행 SHA 일치를 확인한다. 이후 초기 기준 변수는 제거한다.
+- [x] 최초 활성화 실행은 취소로 후보·배포가 차단됐고 기존 공개 페이지가 유지됐다. [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394)의 모든 job 성공과 공개 SHA·HTML 일치는 [디그다 독립 검증](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인)에서 확인했다.
+- [ ] 초기 기준 변수 제거 여부를 설정에서 확인하고 아직 남아 있다면 제거한다.
 - [ ] 별도 시험 환경에서 실패·취소·누락·REVIEW의 경우 기존 공개 SHA 유지, 통과 시 새 SHA 반영을 확인한다. 운영 main에 일부러 결함을 넣지 않는다. 테스트 환경과 별개로 실제 브라우저 및 페이지 검증을 기록한다.
 
 PAGES_GATE_ENABLED가 없으면 배포 작업은 실행되지 않는다. 설정 미전환 기간에는 기존 브랜치 배포가 여전히 작동한다. 활성화 후 REVIEW가 발생하면 기존 버전을 유지하고 별도 승인 절차를 설계한다. 브라우저 접근 불가 시 사용자 로그인과 설정 전환이 필요하다.
