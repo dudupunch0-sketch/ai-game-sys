@@ -53,7 +53,7 @@ CI_SETUP 행과 job 단계 시간을 함께 비교한다. 캐시 적중 여부, 
 
 ## Pages 배포 게이트
 
-[워크플로](../../.github/workflows/browser.yml)는 기존 docs_preflight와 replay가 성공한 경우에만 pages_candidate를 실행한다. 동일 실행의 replay 아티팩트를 다시 받아 [게이트](../../tools/deploy_gate.py)에서 SHA, 필수 단계 결과, 검사 건수, 예외 및 시각·성능·브라우저 REVIEW를 확인한다. 누락과 취소, PASS_WITH_EXCEPTIONS, REVIEW는 자동 배포에서 차단한다. REVIEW 승인 기능은 아직 없으며 검토 없이 상태를 강제 변경하지 않는다. [합성 회귀](../../tests/test_deploy_gate.py)는 판정 조건을 검증하며 실제 배포 시험과 구분한다.
+[워크플로](../../.github/workflows/browser.yml)는 기존 docs_preflight와 replay가 성공한 경우에만 pages_candidate를 실행한다. 동일 실행의 replay 아티팩트를 다시 받아 [게이트](../../tools/deploy_gate.py)에서 SHA, 필수 단계 결과, 검사 건수, 예외 및 시각·성능·브라우저 REVIEW를 확인한다. 누락과 취소, PASS_WITH_EXCEPTIONS, 미승인 REVIEW는 자동 배포에서 차단한다. 상태 자체를 PASS로 바꾸지 않는다. 기능·성능·브라우저 REVIEW는 승인 불가이며, 안정적으로 반복 재현되는 기존 시각 화면의 픽셀 변경만 다음 승인 절차의 대상이다. [합성 회귀](../../tests/test_deploy_gate.py)는 판정 조건을 검증하며 실제 배포 시험과 구분한다.
 
 후보는 정확한 커밋의 추적 파일만 내보내 기존 Jekyll 경로로 빌드한다. 게임 HTML 일치 여부와 공개 deployed-sha.txt를 기록한다. deploy는 같은 실행의 Pages 아티팩트만 사용하고 최신 main SHA를 다시 확인한다. 배포 권한은 deploy 작업으로 제한한다. 활성화 후에는 직전 push가 아니라 공개 deployed-sha.txt에 기록된 배포 기준과 비교한다. 초기 마커가 없을 때만 확인된 기존 배포 SHA를 사용한다. 이로써 REVIEW 직후 문서만 변경해 비교를 우회하는 경우를 줄인다.
 
@@ -65,4 +65,13 @@ CI_SETUP 행과 job 단계 시간을 함께 비교한다. 캐시 적중 여부, 
 - [ ] 초기 기준 변수 제거 여부를 설정에서 확인하고 아직 남아 있다면 제거한다.
 - [ ] 별도 시험 환경에서 실패·취소·누락·REVIEW의 경우 기존 공개 SHA 유지, 통과 시 새 SHA 반영을 확인한다. 운영 main에 일부러 결함을 넣지 않는다. 테스트 환경과 별개로 실제 브라우저 및 페이지 검증을 기록한다.
 
-PAGES_GATE_ENABLED가 없으면 배포 작업은 실행되지 않는다. 설정 미전환 기간에는 기존 브랜치 배포가 여전히 작동한다. 활성화 후 REVIEW가 발생하면 기존 버전을 유지하고 별도 승인 절차를 설계한다. 브라우저 접근 불가 시 사용자 로그인과 설정 전환이 필요하다.
+PAGES_GATE_ENABLED가 없으면 배포 작업은 실행되지 않는다. 설정 미전환 기간에는 기존 브랜치 배포가 여전히 작동한다. 활성화 후 미승인 REVIEW가 발생하면 기존 버전을 유지한다. 브라우저 접근 불가 시 사용자 로그인과 설정 전환이 필요하다.
+
+
+### 에이전트 시각 변경 검수 승인
+
+Worker는 운영 replay가 성공한 뒤 후보의 `VISUAL_REVIEW_PACKET`과 replay PNG·관련 변경 목적을 확인한다. 정형화된 검사 PASS는 자동 배포, 화면 변경은 Worker가 실제 전후 증거와 기능 검증을 확인해 승인한다. 모호한 변경은 Neon 또는 디그다 독립 검수를 받은 후 판단하고 중요한 제품 방향 결정만 사용자에게 묻는다. 새 화면·삭제·불안정·증거 누락·성능/브라우저 REVIEW는 초기 승인 범위 밖이며 임의 예외 처리하지 않는다.
+
+승인 기록은 [GitHub issue #2](https://github.com/dudupunch0-sketch/ai-game-sys/issues/2)에서 저장소 소유자 계정의 수정되지 않은 JSON 댓글로 남긴다. 형식은 type=DG-001 visual approval, decision=approve 또는 deny, packet=실제 로그의 JSON 객체(전체), method=worker/worker+neon/worker+digda, reason=검수 근거다. 후보 SHA, 공개 기준 SHA, run ID, summary/tests/visual index 및 각 화면의 RGB·PNG 해시를 모두 일치시킨다. 같은 패킷에 후속 deny가 있으면 차단한다. 일반 댓글·다른 계정·수정된 댓글·다른 실행의 승인은 무효다.
+
+승인 후 같은 실행의 실패한 job만 재실행한다. 새 SHA로 우회하거나 전체 replay를 불필요하게 다시 실행하지 않는다. 게이트는 실행 시 승인 정보를 읽고 기존 필수 검증과 모든 대상의 가로·세로 증거를 다시 확인하며 배포 잠금 이후 공개 기준 SHA도 재확인한다. 기존 main 최신 SHA 검사와 Pages 권한 분리는 유지한다. CI가 외부 AI를 호출하지 않으므로 검수를 수행할 Worker/에이전트가 실행 중이어야 하며, 에이전트 미실행 상태에서는 안전하게 보류한다. 별도 환경 음성 배포 시험 및 실제 승인 배포는 원격 검증한다.

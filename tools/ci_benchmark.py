@@ -58,7 +58,7 @@ def execute(mode, setup_seconds):
                     replay_seconds=round(time.monotonic() - start, 2), summary=summary, tests=tests,
                     visual_head=visual.get('head'), visual_base=visual.get('base'), visual_pixels=visual.get('pixels'),
                     impact_repro={key: {k: item[k] for k in ('first_sha256','repeat_sha256','repeat_pixels')}
-                                  for key, item in visual.get('repro', {}).items()})
+                                  for key, item in visual.get('repro', {}).items() if key.startswith('impact-lab-')})
     (RUNS / 'benchmark.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n')
     print('CI_BENCHMARK ' + json.dumps(evidence, ensure_ascii=False, separators=(',', ':')))
     return int(result.returncode != 0 or not complete(evidence))

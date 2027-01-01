@@ -186,6 +186,16 @@ def main():
                     result['pixels'][key] = compare(before, after, output)
                     if result['pixels'][key]:
                         result['review'].append(key)
+                        # Only changed non-Impact scenes need the additional repeat.
+                        if name != 'impact-lab':
+                            for side, frame, html, rev in [('head', after, new, None), ('base', before, old, base)]:
+                                repeat_meta = {}
+                                repeated = capture(browser, name, html, size, rev, repeat_meta)
+                                tag = f'{key}-{side}'
+                                evidence = repeat_evidence(frame, repeated, OUT/(tag+'-repeat.png'), {}, repeat_meta)
+                                result['repro'][tag] = evidence
+                                if evidence['repeat_pixels']:
+                                    result['review'].append('unstable:'+tag)
             browser.close()
     (OUT/'index.json').write_text(json.dumps(result, indent=2)+'\n')
 

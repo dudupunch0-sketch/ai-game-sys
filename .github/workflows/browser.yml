@@ -149,6 +149,11 @@ jobs:
     if: ${{ success() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      review_base: ${{ steps.gate.outputs.review_base }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -161,8 +166,29 @@ jobs:
         with:
           name: replay
           path: verification
-      - name: Require same-SHA unconditional pass
-        run: python -m tools.deploy_gate --sha "$GITHUB_SHA" --reports verification
+      - id: gate
+        name: Require same-SHA pass or exact visual approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_ENABLED: ${{ vars.PAGES_GATE_ENABLED }}
+          INITIAL_BASE: ${{ vars.PAGES_INITIAL_BASE_SHA }}
+        run: |
+          set -euo pipefail
+          args=(--sha "$GITHUB_SHA" --reports verification)
+          if [[ "$(python -c 'import json; print(json.load(open("verification/summary.json"))["status"])')" == REVIEW ]]; then
+            [[ "$GATE_ENABLED" == 'true' ]]
+            url="https://dudupunch0-sketch.github.io/ai-game-sys/deployed-sha.txt?review=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            code=$(curl --silent --show-error --max-time 30 --output "$RUNNER_TEMP/review-base" --write-out '%{http_code}' "$url")
+            case "$code" in
+              200) base=$(cat "$RUNNER_TEMP/review-base");;
+              404) base="$INITIAL_BASE";;
+              *) exit 1;;
+            esac
+            [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+            args+=(--run-id "$GITHUB_RUN_ID" --live-base "$base")
+          fi
+          python -m tools.deploy_gate "${args[@]}"
+          echo "review_base=${base:-}" >> "$GITHUB_OUTPUT"
       - name: Export tracked source only
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -202,6 +228,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Recheck approved visual baseline after deployment lock
+        if: needs.pages_candidate.outputs.review_base != ''
+        env:
+          REVIEW_BASE: ${{ needs.pages_candidate.outputs.review_base }}
+          INITIAL_BASE: ${{ vars.PAGES_INITIAL_BASE_SHA }}
+        run: |
+          set -euo pipefail
+          url="https://dudupunch0-sketch.github.io/ai-game-sys/deployed-sha.txt?deploy=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          code=$(curl --silent --show-error --max-time 30 --output "$RUNNER_TEMP/deploy-base" --write-out '%{http_code}' "$url")
+          case "$code" in
+            200) base=$(cat "$RUNNER_TEMP/deploy-base");;
+            404) base="$INITIAL_BASE";;
+            *) exit 1;;
+          esac
+          test "$base" = "$REVIEW_BASE"
       - name: Deploy verified artifact
         id: deployment
         uses: actions/deploy-pages@v4
+
