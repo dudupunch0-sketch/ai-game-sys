@@ -40,6 +40,10 @@ output{min-width:50px;text-align:right}
 <label><input type="checkbox" id="rim" checked>테두리 빛</label>
 <label><input type="checkbox" id="hatch" checked>빗금</label>
 </section>
+<div id="drumPresets"></div>
+<script src="../game/asset-presets.js"></script>
+<script src="../game/preset-panel.js"></script>
+<script src="../game/materials.js"></script>
 <footer role="status">그림을 좌우로 끌어 같은 드럼통의 두 재질을 비교하세요.</footer>
 <script src="../game/studio-drum.js"></script>
 <script src="../game/toon-drum.js"></script>
@@ -51,8 +55,9 @@ function start(){
   const [base,toon]=canvases.map(toonDrum)
   const effects=['outline','rim','hatch']
   let frame=0,previous=0,value=0
+  let finish=null
   function paint(){
-    const params={angle:+angle.value,light:+light.value,cel:false}
+    const params={finish,angle:+angle.value,light:+light.value,cel:false}
     base(params)
     params.cel=get('cel').checked
     for(const id of effects){
@@ -111,7 +116,10 @@ function start(){
     }
   }
   window.onresize=paint
-  paint()
+  presetPanel(get('drumPresets'),{consumer:'toon-lab',apply:v=>{
+    finish=v
+    paint()
+  }}).bind({id:'drum',version:1})
 }
 try{start()}catch(error){
   document.querySelector('footer').textContent=error.message

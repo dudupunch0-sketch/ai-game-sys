@@ -17,6 +17,8 @@
     "company.js",
     "studio-chest.js",
     "chest-view.js",
+    "asset-presets.js",
+    "preset-panel.js",
     "camp.js",
     "itinerary.js",
     "feedback.js",

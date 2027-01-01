@@ -15,6 +15,8 @@ class Visual(unittest.TestCase):
             ('game/asset-registry.js', ['asset-studio']),
             ('game/brick-wall.js', ['asset-studio']),
             ('game/studio-drum.js', ['asset-studio']),
+            ('game/asset-presets.js', ['asset-studio', 'moonfall']),
+            ('game/preset-panel.js', ['asset-studio', 'moonfall']),
             ('game/studio-chest.js', ['asset-studio', 'moonfall']),
             ('game/chest-view.js', ['asset-studio', 'moonfall']),
             ('game/studio-surfaces.js', ['asset-studio']),

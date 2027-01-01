@@ -45,14 +45,19 @@ function mountCamp(game){
   vault.id='vaultView'
   vault.width=vault.height=520
   vault.setAttribute('aria-label','병영 금고')
-  let renderVault,vaultMotion
+  let renderVault,vaultMotion,vaultFinish={}
+  const panel=document.createElement('div')
+  const vaultPresets=presetPanel(panel,{consumer:'moonfall',apply:v=>{
+    vaultFinish=v?{rough:v.rough/100,wear:v.wear/100}:{}
+    renderVault({open:Number(vault.dataset.open||0),pitch:.73,...vaultFinish})
+  }})
   function inspectVault(){
     if(tab===4)return
     try{
       if(!renderVault){
         renderVault=chestView(vault)
         vaultMotion=chestMotion(open=>{
-          renderVault({open,pitch:.73})
+          renderVault({open,pitch:.73,...vaultFinish})
           vault.dataset.open=String(open)
         })
       }
@@ -113,8 +118,10 @@ function mountCamp(game){
     }
     if(tab===4){
       body.innerHTML='<div class="line"><strong>보유 금화 '+a.gold+' G</strong>'+btn('열기 / 닫기','lid')+'</div>'
-      body.append(vault)
+      body.append(vault,panel)
+      vaultPresets.bind({id:'chest',version:1})
     }else{
+      vaultPresets.leave()
       vaultMotion?.stop()
       body.innerHTML=html
     }
@@ -145,6 +152,6 @@ function mountCamp(game){
     if(!command.hidden)command.textContent=s.open||s.phase==='ready'?'병영 C':'소집 '+(a.rest?Math.ceil(a.rest):'G')
     box.hidden=!shopping
     if(shopping&&current!==a){current=a;use=false;tab=s.open?0:1;render()}
-    if(!shopping&&current){vaultMotion?.stop();current=null}
+    if(!shopping&&current){vaultPresets.leave();vaultMotion?.stop();current=null}
   }
 }

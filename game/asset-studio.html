@@ -113,6 +113,9 @@ figcaption small{display:none}
 </section>
 <button id="assembled" hidden>조립품 보기 · 보물상자</button>
 <p id="finishHint"></p>
+<details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
+<div id="studioPresets"></div>
+<small>보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
 </div>
 <div id="wallTools" hidden>
 <div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
@@ -385,6 +388,18 @@ function start(){
     b.onclick=()=>{stage=key;draw()}
     el('stages').append(b)
   }
+  const presets=presetPanel(el('studioPresets'),{
+    read:()=>({rough:+rough.value,wear:+wear.value,...(kind===3?{metal:+metal.value}:{})}),
+    apply:v=>{
+      rough.value=v?.rough??35
+      wear.value=v?.wear??75
+      metal.value=v?.metal??100
+      seam.checked=false
+      pass.value=chestPass.value=0
+      draw()
+    }
+  })
+  for(const input of [rough,wear,metal])input.addEventListener('input',presets.changed)
   function selectAsset(id){
     const selected=catalog.select(id)
     current=selected
@@ -410,6 +425,8 @@ function start(){
     seam.checked=false
     rough.value=35
     wear.value=75
+    if(kind)presets.bind(selected)
+    else presets.leave()
     wall=id==='brick'
     if(wall&&!renderers.length)renderers=panels.map(canvas=>selected.create(canvas))
     if(!wall){

@@ -67,6 +67,7 @@ const drumShader=`
                 (1.-.96*r)/(1.+3.*blur);
   }
 
+  vec2 drumFinish;
   vec3 shadeDrum(vec3 local,vec3 n,vec3 l,mat3 rotation,vec2 uv,float rough,float wear,float metallic,bool seamless){
     vec3 face=transpose(rotation)*n;
     float radius=length(local.xz);
@@ -108,7 +109,7 @@ const drumShader=`
     vec3 N=normalize(n+rotation*slope*(.105+.48*chip+.5*rust));
     float r=clamp(rough+.23*(grain.b-.58)+.36*rust,.035,1.);
     float metal=metallic*max(chip,fitting)*(1.-rust);
-    if(drumPass==4)return pigment;
+    if(drumPass==4){drumFinish=vec2(r,metal);return pigment;}
     if(drumPass==1)return vec3(metal);
     if(drumPass==2)return vec3(r);
     if(drumPass==3){

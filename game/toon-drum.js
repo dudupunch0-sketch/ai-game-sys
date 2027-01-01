@@ -35,8 +35,8 @@ function toonDrum(canvas){
     uniform mat3 rotation;
     uniform sampler2D reliefMap;
     uniform int drumPass;
-    uniform vec3 light;
-    uniform bool contour,rim,hatch;
+    uniform vec3 light,finish;
+    uniform bool contour,rim,hatch,customFinish;
     ${drumShader}
 
     float band(float value,float edge){
@@ -57,7 +57,7 @@ function toonDrum(canvas){
       vec3 ink=vec3(.065,.066,.135);
       if(contour){color=vec4(ink,1.);return;}
       vec3 n=normalize(N);
-      vec3 paint=shadeDrum(local,n,light,rotation,uv,.32,.34,.9,true);
+      vec3 paint=shadeDrum(local,n,light,rotation,uv,finish.x,finish.y,finish.z,true);
       if(drumPass==0){color=vec4(paint,1.);return;}
 
       float key=dot(n,light);
@@ -72,7 +72,9 @@ function toonDrum(canvas){
 
       // Narrow lacquer glint and a warm grazing light on the far side.
       float gloss=dot(n,normalize(light+vec3(0.,0.,1.)));
-      body=mix(body,vec3(.81,1.,.91),.68*band(gloss,.998));
+      float cutoff=customFinish?.9995-.026*drumFinish.x*drumFinish.x:.998;
+      float strength=customFinish?mix(.83,.19,drumFinish.x)+.16*drumFinish.y:.68;
+      body=mix(body,vec3(.81,1.,.91),strength*band(gloss,cutoff));
       float edge=1.-band(n.z,.205+.105*max(0.,-n.x*light.x));
       if(rim)body=mix(body,vec3(1.,.77,.42),edge*.96);
       color=vec4(body,1.);
@@ -97,7 +99,9 @@ function toonDrum(canvas){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     return seed>>>24
   })
-  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  const original=gl.createTexture()
+  let shared
+  gl.bindTexture(gl.TEXTURE_2D,original)
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,grain)
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
@@ -105,7 +109,7 @@ function toonDrum(canvas){
   gl.enable(gl.DEPTH_TEST)
   gl.clearColor(.985,.965,.912,1)
   const count=faces.length*3
-  return function draw({angle=0,light=0,cel=true,outline=true,rim=true,hatch=true}={}){
+  return function draw({finish=null,angle=0,light=0,cel=true,outline=true,rim=true,hatch=true}={}){
     const {width:w,height:h}=canvas
     if(!w||!h)return
     const scale=Math.min(w/1.62,h/2.59)*2
@@ -116,6 +120,16 @@ function toonDrum(canvas){
     gl.uniformMatrix3fv(uniform('rotation'),false,[c,b*s,-a*s,0,a,b,s,-b*c,a*c])
     gl.uniform2f(uniform('scale'),scale/w,scale/h)
     gl.uniform3f(uniform('light'),a*Math.sin(l),b,a*Math.cos(l))
+    if(finish&&!shared){
+      shared=gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D,shared)
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    }
+    gl.bindTexture(gl.TEXTURE_2D,finish?shared:original)
+    gl.uniform1i(uniform('customFinish'),!!finish)
+    gl.uniform3f(uniform('finish'),(finish?.rough??32)/100,(finish?.wear??34)/100,(finish?.metal??90)/100)
     gl.uniform1i(uniform('drumPass'),cel?4:0)
     gl.uniform1i(uniform('rim'),rim)
     gl.uniform1i(uniform('hatch'),hatch)

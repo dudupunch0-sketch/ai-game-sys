@@ -113,6 +113,9 @@ figcaption small{display:none}
 </section>
 <button id="assembled" hidden>조립품 보기 · 보물상자</button>
 <p id="finishHint"></p>
+<details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
+<div id="studioPresets"></div>
+<small>보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
 </div>
 <div id="wallTools" hidden>
 <div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
@@ -140,6 +143,267 @@ figcaption small{display:none}
 </article>
 </main>
 <script>
+// One immutable record per key so tabs never rewrite a shared index.
+const assetPresets=(()=>{
+  function prefix(asset){
+    if(!['wood','rock','drum','chest'].includes(asset?.id)||asset.version!==1)
+      throw Error('지원하지 않는 자산 또는 버전입니다.')
+    return 'asset-presets:1:'+asset.id+':'+asset.version+':'
+  }
+
+  function checkKeys(record,keys){
+    if(!record||typeof record!=='object'||Array.isArray(record)||
+       Object.keys(record).length!==keys.length||!keys.every(k=>Object.hasOwn(record,k)))
+      throw Error('프리셋 항목이 올바르지 않습니다.')
+  }
+
+  const idPattern=/^\d{13}-[a-f0-9]{32}$/
+  function checkId(id){
+    if(typeof id!=='string'||!idPattern.test(id))
+      throw Error('프리셋 ID가 올바르지 않습니다.')
+    return id
+  }
+
+  function material(asset,name,values){
+    if(typeof name!=='string'||/[\u0000-\u001f\u007f-\u009f]/.test(name)||
+       !name.trim()||[...name.trim()].length>40)
+      throw Error('프리셋 이름을 1~40자로 입력하세요.')
+    const keys=asset.id==='drum'?['rough','wear','metal']:['rough','wear']
+    checkKeys(values,keys)
+    const copy={}
+    for(const key of keys){
+      const n=values[key]
+      if(!Number.isInteger(n)||n<0||n>100)throw Error('재질 값은 0~100 사이 정수여야 합니다.')
+      copy[key]=n
+    }
+    return {name:name.trim(),assetId:asset.id,assetVersion:asset.version,schema:1,values:copy}
+  }
+
+  function parse(asset,json){
+    if(typeof json!=='string'||json.length>4096||new TextEncoder().encode(json).length>4096)
+      throw Error('프리셋은 4096바이트 이하의 JSON 문자열이어야 합니다.')
+    let data
+    try{data=JSON.parse(json)}catch{throw Error('프리셋 JSON을 읽을 수 없습니다.')}
+    checkKeys(data,['id','name','assetId','assetVersion','schema','values'])
+    if(data.schema!==1||data.assetId!==asset.id||data.assetVersion!==asset.version)
+      throw Error('프리셋 형식 또는 자산 버전이 일치하지 않습니다.')
+    return {id:checkId(data.id),...material(asset,data.name,data.values)}
+  }
+
+  function open(storage){
+    function access(operation){
+      try{return operation(storage===undefined?globalThis.localStorage:storage)}
+      catch{throw Error('프리셋 저장소 권한과 남은 용량을 확인하세요.')}
+    }
+
+    function ids(base){
+      return access(store=>{
+        const found=new Set()
+        const length=store.length
+        for(let i=0;i<length;i++){
+          const key=store.key(i)
+          if(key?.startsWith(base))found.add(key.slice(base.length))
+        }
+        return [...found].sort().reverse()
+      })
+    }
+
+    function read(asset,base,id,onInvalid){
+      const key=base+id
+      const json=access(store=>store.getItem(key))
+      if(json===null)return null
+      try{
+        const item=parse(asset,json)
+        if(item.id!==id)throw Error('저장된 프리셋 ID가 일치하지 않습니다.')
+        return item
+      }catch(error){
+        if(!onInvalid)throw error
+        onInvalid(error,id)
+        return null
+      }
+    }
+
+    function list(asset,onInvalid){
+      const base=prefix(asset)
+      // A different tab may have removed an item since enumeration.
+      return ids(base).map(id=>read(asset,base,id,onInvalid)).filter(Boolean)
+    }
+
+    function save(asset,name,values){
+      const base=prefix(asset),data=material(asset,name,values)
+      const latest=ids(base).find(id=>idPattern.test(id)&&!id.startsWith('9999999999999-'))
+      // Keep sequential saves ordered even within one clock tick.
+      const time=Math.max(Date.now(),latest?Number(latest.slice(0,13))+1:0)
+      const bytes=crypto.getRandomValues(new Uint8Array(16))
+      const id=checkId(time+'-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''))
+      const item={id,...data}
+      if(access(store=>store.getItem(base+id))!==null)throw Error('중복된 프리셋 ID입니다.')
+      access(store=>store.setItem(base+id,JSON.stringify(item)))
+      return item
+    }
+
+    function load(asset,id){
+      const item=read(asset,prefix(asset),checkId(id))
+      if(!item)throw Error('프리셋을 찾을 수 없습니다.')
+      return item
+    }
+
+    function remove(asset,id){
+      const item=load(asset,id)
+      access(store=>store.removeItem(prefix(asset)+id))
+      return item
+    }
+
+    function exportJSON(asset,id){return JSON.stringify(load(asset,id),null,2)}
+    function importJSON(asset,json){
+      prefix(asset)
+      const {name,values}=parse(asset,json)
+      return save(asset,name,values)
+    }
+    return {list,save,load,remove,exportJSON,importJSON}
+  }
+  return {open}
+})()
+if(typeof module!=='undefined')module.exports=assetPresets
+
+// Both consumers pin a specific saved record. Merely saving never changes a game.
+function presetPanel(root,{read,apply,consumer}){
+  const store=assetPresets.open()
+  const studio=!!read
+  const field=name=>root.querySelector('[data-preset="'+name+'"]')
+  root.innerHTML=`
+    <style>
+      .presets{font:14px/1.5 system-ui;min-width:0;margin:8px 0;max-width:100%}
+      .presets .preset-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+      .presets :is(input,select,button){font:inherit;min-width:0;max-width:100%;border:1px solid #617079;border-radius:7px;color:#edf3f2;background:#182531;padding:7px 10px}
+      .presets :is(input,select){width:135px;flex:1 1 135px}
+      .presets button:disabled{opacity:.48}
+      .presets [role=status]{display:block;margin:4px 0;font:12px/1.5 system-ui;color:#abc6c8;overflow-wrap:anywhere;text-align:left}
+      .presets button[data-preset=save]{background:#a4ead4;color:#0b2624;font-weight:700}
+      .presets [hidden]{display:none!important}
+    </style>
+    <div class="preset-row">
+      ${studio?'<input data-preset="name" aria-label="프리셋 이름" placeholder="프리셋 이름"><button data-preset="save">새로 저장</button>':''}
+      <select data-preset="pick" aria-label="저장한 재질"></select>
+      <button data-preset="load">적용</button>
+      <button data-preset="import">JSON 가져오기</button>
+      <input data-preset="file" type="file" accept=".json,application/json" hidden>
+      ${studio?'<button data-preset="export">내보내기</button><button data-preset="remove">삭제</button>':''}
+    </div>
+    <output data-preset="status" role="status"></output>`
+  root.classList.add('presets')
+  const pick=field('pick'),file=field('file'),name=field('name')
+  let asset,epoch=0,active='',hint=''
+  const message=s=>field('status').textContent=s
+  const key=()=>['material-choice',consumer,asset.id,asset.version].join(':')
+  function guard(action){
+    try{return action()}catch(e){message(e.message)}
+  }
+  function controls(){
+    if(studio)field('export').disabled=field('remove').disabled=!pick.value
+  }
+  function update(id){
+    hint=''
+    const items=store.list(asset,()=>{hint='읽을 수 없는 저장 항목을 제외했습니다.'})
+    pick.replaceChildren(new Option('기본 재질',''))
+    for(const item of items){
+      pick.add(new Option(item.id.slice(-6)+' · '+item.name,item.id))
+    }
+    pick.value=items.some(item=>item.id===id)?id:''
+    controls()
+    return items.find(item=>item.id===id)
+  }
+  function use(item,persist=true){
+    const id=item?.id||''
+    let notice=hint
+    if(!studio&&persist){
+      try{
+        if(id)localStorage.setItem(key(),id)
+        else localStorage.removeItem(key())
+      }catch{notice='선택을 기억하지 못했습니다. 이번 화면에만 적용합니다.'}
+    }
+    active=id
+    if(name)name.value=item?.name||''
+    apply(item?.values||null)
+    message((item?item.name+' · '+item.id.slice(-6):'기본 재질')+' 적용됨. '+notice)
+  }
+  function bind(next){
+    epoch++
+    asset=next
+    active=''
+    hint=''
+    if(name)name.value=''
+    pick.replaceChildren(new Option('기본 재질',''))
+    controls()
+    if(!studio)apply(null)
+    guard(()=>{
+      let id=''
+      if(!studio){
+        try{id=localStorage.getItem(key())||''}catch{}
+      }
+      const item=update(id)
+      if(item)use(item,false)
+      else if(id)message('저장한 버전을 찾을 수 없어 기본 재질을 사용합니다.')
+      else message(hint||(studio?'이 브라우저에 저장합니다. 같은 이름도 새 버전이 됩니다.':'저장한 재질을 선택하거나 JSON을 가져오세요.'))
+    })
+  }
+  pick.onchange=()=>{
+    controls()
+    message('선택한 재질은 적용을 눌러야 반영됩니다.')
+  }
+  field('load').onclick=()=>guard(()=>use(pick.value?store.load(asset,pick.value):null))
+  field('import').onclick=()=>file.click()
+  file.onchange=async()=>{
+    const f=file.files[0],ticket=epoch
+    file.value=''
+    if(!f)return
+    if(f.size>4096)return message('4 KB 이하의 재질 JSON을 선택하세요.')
+    try{
+      const json=await f.text()
+      if(ticket!==epoch)return
+      const item=store.importJSON(asset,json)
+      update(item.id)
+      use(item)
+    }catch(e){if(ticket===epoch)message(e.message)}
+  }
+  if(studio){
+    field('save').onclick=()=>guard(()=>{
+      const item=store.save(asset,name.value,read())
+      active=item.id
+      update(item.id)
+      message(item.name+' · '+item.id.slice(-6)+' 저장됨. 내보내기로 선택한 버전을 이동할 수 있습니다.')
+    })
+    field('export').onclick=()=>guard(()=>{
+      const json=store.exportJSON(asset,pick.value)
+      const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+      const link=document.createElement('a')
+      link.href=url
+      link.download=asset.id+'-v'+asset.version+'-'+pick.value.slice(-6)+'.json'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+      message('선택한 저장 버전을 내보냈습니다.')
+    })
+    field('remove').onclick=()=>guard(()=>{
+      const item=store.load(asset,pick.value)
+      if(!confirm(item.name+' · '+item.id.slice(-6)+' 버전을 삭제할까요?'))return
+      store.remove(asset,item.id)
+      if(active===item.id)active=''
+      update(active)
+      message('선택한 버전만 삭제했습니다. 화면의 재질 값은 유지됩니다.')
+    })
+  }
+  window.addEventListener('storage',e=>{
+    if(asset&&(!e.key||e.key.startsWith('asset-presets:')))guard(()=>{
+      const id=pick.value
+      update(id)
+      if(id&&!pick.value)message('다른 탭에서 삭제된 버전입니다. 현재 화면의 값은 유지됩니다.')
+    })
+  })
+  return {bind,leave(){epoch++;asset=null},changed(){
+    if(studio&&asset)message('변경한 값은 새로 저장해야 유지됩니다.')
+  }}
+}
+
 const basalt=[[[-0.18,-0.8752,0.0],[0.5625,-0.3178,-0.4672],[-0.334,-0.4405,0.7801],[-0.5936,0.337,-0.4898],[-0.6793,0.39,0.552],[0.3204,0.4186,0.7383],[0.18,0.69,0.0],[0.1654,-0.4912,-0.8004],[0.2091,-0.6776,0.2631],[-0.7192,-0.5529,-0.4538],[-0.2974,-0.7733,0.4441],[0.1302,-0.4207,0.6919],[0.7978,0.1046,-0.2592],[-0.547,-0.0647,-0.7528],[-0.6068,-0.0647,0.8352],[-0.1395,0.4393,-0.7204],[-0.7684,0.4398,0.0],[0.3028,0.7079,-0.4607],[-0.2137,0.6432,-0.2665],[-0.3306,0.6432,0.3514],[-0.4101,-0.4922,-0.891],[-0.3268,-0.5152,-0.9146],[-0.9527,-0.5507,0.0534],[-0.944,-0.5455,-0.0515],[-0.9783,-0.501,-0.0331],[-0.9828,-0.5022,0.0337],[0.6246,-0.2913,0.469],[0.5406,-0.3601,0.4968],[0.3204,0.4908,-0.8134],[0.3864,0.4277,-0.8477],[0.8876,0.565,0.0],[0.9083,0.4691,-0.0318],[0.918,0.4748,0.0308],[0.9097,0.5289,0.0524],[-0.3706,-0.8809,-0.5231],[-0.3081,-0.9171,-0.4668],[-0.2771,-0.88,-0.5587],[0.2959,-0.8415,-0.3823],[0.2769,-0.8708,-0.291],[0.8194,-0.4077,0.0884],[0.8327,-0.4429,-0.0348],[0.7838,-0.5069,0.026],[-0.7454,-0.8519,0.0534],[-0.652,-0.929,0.025],[-0.7016,-0.8975,-0.0515],[-0.7281,-0.6225,0.4946],[-0.81,-0.5949,0.4335],[-0.8115,-0.5569,0.4873],[-0.7697,-0.5577,0.5292],[-0.7398,-0.5866,0.5289],[0.8634,0.1046,0.2228],[0.8387,0.0519,0.308],[0.8542,0.1013,0.3353],[0.8634,0.1544,0.3051],[0.8772,0.1498,0.2524],[0.0511,-0.0081,-0.9951],[-0.0395,0.0213,-0.9828],[0.6303,0.0696,-0.7649],[0.5728,0.1209,-0.8373],[0.5545,0.0591,-0.8509],[0.5728,0.0216,-0.8327],[0.6024,0.0252,-0.7974],[-1.0056,-0.0558,-0.3044],[-1.022,-0.1587,-0.2932],[-0.9984,-0.1488,-0.3461],[-0.9875,-0.1012,-0.3703],[-0.9915,-0.0666,-0.3477],[-1.0642,-0.1587,0.3069],[-1.0494,-0.0558,0.3186],[-1.0442,-0.0638,0.3666],[-1.0388,-0.1014,0.3894],[-1.0501,-0.1505,0.3639],[0.6028,0.0108,0.8866],[0.6122,0.1161,0.8858],[0.684,0.0689,0.8443],[0.0464,0.0606,0.8716],[0.0145,-0.0468,0.8716],[-0.0325,-0.0429,0.883],[-0.0544,-0.0058,0.8888],[-0.0171,0.0511,0.8833],[0.6717,0.4959,-0.5645],[0.747,0.5118,-0.4431],[0.7248,0.5962,-0.4089],[-0.1817,0.5035,0.742],[-0.0897,0.4755,0.7838],[-0.1455,0.4345,0.8026],[-0.1971,0.443,0.7952],[-0.2119,0.4766,0.769],[0.7302,0.6328,0.4562],[0.8029,0.5776,0.4556],[0.72,0.5785,0.5387],[0.7765,0.7033,0.0],[0.6928,0.7432,0.0636],[0.6861,0.7422,0.0],[0.703,0.7444,-0.0398],[0.7407,0.7282,-0.0514],[0.3285,0.6646,0.5732],[0.3122,0.7259,0.4931]],[[37,1,7],[41,38,8],[44,34,9],[10,43,45],[0,10,8],[12,40,50],[20,56,13],[25,24,63],[25,63,67],[70,14,48],[48,47,71],[48,71,70],[26,74,52],[26,52,51],[57,12,81],[44,9,23],[41,8,27],[17,82,95],[17,95,94],[55,59,58],[55,58,29],[15,28,17],[3,15,18],[4,16,19],[97,83,19],[0,35,43],[97,19,6],[17,94,93],[17,93,6],[92,88,97],[14,4,87],[14,87,86],[90,5,96],[19,18,6],[19,16,18],[16,3,18],[18,17,6],[18,15,17],[31,12,50],[50,54,32],[50,32,31],[93,92,97],[93,97,6],[5,84,96],[32,54,53],[53,89,33],[53,33,32],[30,33,89],[30,89,91],[13,56,15],[5,75,79],[79,85,84],[79,84,5],[85,79,78],[78,14,86],[78,86,85],[11,2,77],[11,77,76],[83,87,4],[83,4,19],[73,75,5],[14,70,69],[14,69,4],[68,62,16],[13,15,3],[55,7,60],[55,60,59],[58,80,29],[28,82,17],[66,65,13],[66,13,3],[82,30,91],[82,91,95],[72,11,76],[73,5,90],[2,14,78],[2,78,77],[69,68,16],[69,16,4],[53,52,74],[53,74,89],[63,24,23],[23,9,64],[23,64,63],[65,64,9],[65,9,13],[62,66,3],[62,3,16],[21,7,55],[56,28,15],[7,1,61],[7,61,60],[1,12,57],[1,57,61],[12,31,81],[0,43,10],[8,11,27],[27,11,72],[8,10,11],[10,2,11],[2,49,48],[2,48,14],[10,45,49],[10,49,2],[71,47,46],[46,22,25],[25,67,71],[46,25,71],[42,22,46],[36,37,7],[9,20,13],[39,26,51],[1,40,12],[1,37,40],[34,20,9],[0,38,35],[38,0,8],[22,23,24],[22,24,25],[30,31,32],[30,32,33],[34,35,36],[39,40,41],[42,43,44],[49,45,46],[46,47,48],[46,48,49],[54,50,51],[51,52,53],[51,53,54],[61,57,58],[58,59,60],[58,60,61],[66,62,63],[63,64,65],[63,65,66],[71,67,68],[68,69,70],[68,70,71],[72,73,74],[79,75,76],[76,77,78],[76,78,79],[80,81,82],[87,83,84],[84,85,86],[84,86,87],[88,89,90],[95,91,92],[92,93,94],[92,94,95],[56,20,21],[56,21,55],[74,26,27],[74,27,72],[82,28,29],[82,29,80],[20,34,36],[20,36,21],[26,39,41],[26,41,27],[22,42,44],[22,44,23],[28,56,55],[28,55,29],[30,82,81],[30,81,31],[91,89,88],[91,88,92],[97,88,90],[97,90,96],[96,84,83],[96,83,97],[89,74,73],[89,73,90],[67,63,62],[67,62,68],[57,81,80],[57,80,58],[72,76,75],[72,75,73],[50,40,39],[50,39,51],[45,43,42],[45,42,46],[43,35,34],[43,34,44],[40,37,38],[40,38,41],[35,38,37],[35,37,36],[36,7,21]]]
 // Studio drafts only. Mesh references point to generated [vertices, faces] pairs.
 const drafts=[{
@@ -522,6 +786,7 @@ const drumShader=`
                 (1.-.96*r)/(1.+3.*blur);
   }
 
+  vec2 drumFinish;
   vec3 shadeDrum(vec3 local,vec3 n,vec3 l,mat3 rotation,vec2 uv,float rough,float wear,float metallic,bool seamless){
     vec3 face=transpose(rotation)*n;
     float radius=length(local.xz);
@@ -563,7 +828,7 @@ const drumShader=`
     vec3 N=normalize(n+rotation*slope*(.105+.48*chip+.5*rust));
     float r=clamp(rough+.23*(grain.b-.58)+.36*rust,.035,1.);
     float metal=metallic*max(chip,fitting)*(1.-rust);
-    if(drumPass==4)return pigment;
+    if(drumPass==4){drumFinish=vec2(r,metal);return pigment;}
     if(drumPass==1)return vec3(metal);
     if(drumPass==2)return vec3(r);
     if(drumPass==3){
@@ -1314,6 +1579,18 @@ function start(){
     b.onclick=()=>{stage=key;draw()}
     el('stages').append(b)
   }
+  const presets=presetPanel(el('studioPresets'),{
+    read:()=>({rough:+rough.value,wear:+wear.value,...(kind===3?{metal:+metal.value}:{})}),
+    apply:v=>{
+      rough.value=v?.rough??35
+      wear.value=v?.wear??75
+      metal.value=v?.metal??100
+      seam.checked=false
+      pass.value=chestPass.value=0
+      draw()
+    }
+  })
+  for(const input of [rough,wear,metal])input.addEventListener('input',presets.changed)
   function selectAsset(id){
     const selected=catalog.select(id)
     current=selected
@@ -1339,6 +1616,8 @@ function start(){
     seam.checked=false
     rough.value=35
     wear.value=75
+    if(kind)presets.bind(selected)
+    else presets.leave()
     wall=id==='brick'
     if(wall&&!renderers.length)renderers=panels.map(canvas=>selected.create(canvas))
     if(!wall){

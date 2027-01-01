@@ -12,6 +12,8 @@
 
 ## 구현과 검증
 
+- [재질 프리셋](architecture/asset-pipeline.md#재질-프리셋)을 제작실에서 저장하고 월하검무 금고와 입체 작화 연구에서 선택한다. 로컬 검증 완료, 공개 배포는 Actions 결과 확인 필요. [개발 기록](history/2027/01/2027-01-01-presets.md)
+
 - [보물상자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#chest)의 재질·뚜껑·충돌과 [월하검무 병영 금고](games/moonfall.md#병영과-병력-관리)에 같은 모델을 사용한다. [검증 기록](history/2027/01/2027-01-01-chest.md)
 
 - [웹툰 렌더링 실험실](architecture/webtoon.md)에서 코드 작화와 [Gemini 선화의 자체 채색](history/2026/12/2026-12-31-ink.md)을 비교한다. [얼굴 명암](history/2026/12/2026-12-31-shading.md)의 강도와 광원 방향을 독립적으로 조절할 수 있다. 회전 메시의 명암·외곽선 검증은 [통합 계획](architecture/composition.md)의 입체화 단계에 연결했다. [개발 이력](history/2026/12/2026-12-31-webtoon.md)

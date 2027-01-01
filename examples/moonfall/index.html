@@ -704,6 +704,267 @@ function chestMotion(paint){
   return {toggle,set,stop:()=>cancelAnimationFrame(frame)}
 }
 
+// One immutable record per key so tabs never rewrite a shared index.
+const assetPresets=(()=>{
+  function prefix(asset){
+    if(!['wood','rock','drum','chest'].includes(asset?.id)||asset.version!==1)
+      throw Error('지원하지 않는 자산 또는 버전입니다.')
+    return 'asset-presets:1:'+asset.id+':'+asset.version+':'
+  }
+
+  function checkKeys(record,keys){
+    if(!record||typeof record!=='object'||Array.isArray(record)||
+       Object.keys(record).length!==keys.length||!keys.every(k=>Object.hasOwn(record,k)))
+      throw Error('프리셋 항목이 올바르지 않습니다.')
+  }
+
+  const idPattern=/^\d{13}-[a-f0-9]{32}$/
+  function checkId(id){
+    if(typeof id!=='string'||!idPattern.test(id))
+      throw Error('프리셋 ID가 올바르지 않습니다.')
+    return id
+  }
+
+  function material(asset,name,values){
+    if(typeof name!=='string'||/[\u0000-\u001f\u007f-\u009f]/.test(name)||
+       !name.trim()||[...name.trim()].length>40)
+      throw Error('프리셋 이름을 1~40자로 입력하세요.')
+    const keys=asset.id==='drum'?['rough','wear','metal']:['rough','wear']
+    checkKeys(values,keys)
+    const copy={}
+    for(const key of keys){
+      const n=values[key]
+      if(!Number.isInteger(n)||n<0||n>100)throw Error('재질 값은 0~100 사이 정수여야 합니다.')
+      copy[key]=n
+    }
+    return {name:name.trim(),assetId:asset.id,assetVersion:asset.version,schema:1,values:copy}
+  }
+
+  function parse(asset,json){
+    if(typeof json!=='string'||json.length>4096||new TextEncoder().encode(json).length>4096)
+      throw Error('프리셋은 4096바이트 이하의 JSON 문자열이어야 합니다.')
+    let data
+    try{data=JSON.parse(json)}catch{throw Error('프리셋 JSON을 읽을 수 없습니다.')}
+    checkKeys(data,['id','name','assetId','assetVersion','schema','values'])
+    if(data.schema!==1||data.assetId!==asset.id||data.assetVersion!==asset.version)
+      throw Error('프리셋 형식 또는 자산 버전이 일치하지 않습니다.')
+    return {id:checkId(data.id),...material(asset,data.name,data.values)}
+  }
+
+  function open(storage){
+    function access(operation){
+      try{return operation(storage===undefined?globalThis.localStorage:storage)}
+      catch{throw Error('프리셋 저장소 권한과 남은 용량을 확인하세요.')}
+    }
+
+    function ids(base){
+      return access(store=>{
+        const found=new Set()
+        const length=store.length
+        for(let i=0;i<length;i++){
+          const key=store.key(i)
+          if(key?.startsWith(base))found.add(key.slice(base.length))
+        }
+        return [...found].sort().reverse()
+      })
+    }
+
+    function read(asset,base,id,onInvalid){
+      const key=base+id
+      const json=access(store=>store.getItem(key))
+      if(json===null)return null
+      try{
+        const item=parse(asset,json)
+        if(item.id!==id)throw Error('저장된 프리셋 ID가 일치하지 않습니다.')
+        return item
+      }catch(error){
+        if(!onInvalid)throw error
+        onInvalid(error,id)
+        return null
+      }
+    }
+
+    function list(asset,onInvalid){
+      const base=prefix(asset)
+      // A different tab may have removed an item since enumeration.
+      return ids(base).map(id=>read(asset,base,id,onInvalid)).filter(Boolean)
+    }
+
+    function save(asset,name,values){
+      const base=prefix(asset),data=material(asset,name,values)
+      const latest=ids(base).find(id=>idPattern.test(id)&&!id.startsWith('9999999999999-'))
+      // Keep sequential saves ordered even within one clock tick.
+      const time=Math.max(Date.now(),latest?Number(latest.slice(0,13))+1:0)
+      const bytes=crypto.getRandomValues(new Uint8Array(16))
+      const id=checkId(time+'-'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join(''))
+      const item={id,...data}
+      if(access(store=>store.getItem(base+id))!==null)throw Error('중복된 프리셋 ID입니다.')
+      access(store=>store.setItem(base+id,JSON.stringify(item)))
+      return item
+    }
+
+    function load(asset,id){
+      const item=read(asset,prefix(asset),checkId(id))
+      if(!item)throw Error('프리셋을 찾을 수 없습니다.')
+      return item
+    }
+
+    function remove(asset,id){
+      const item=load(asset,id)
+      access(store=>store.removeItem(prefix(asset)+id))
+      return item
+    }
+
+    function exportJSON(asset,id){return JSON.stringify(load(asset,id),null,2)}
+    function importJSON(asset,json){
+      prefix(asset)
+      const {name,values}=parse(asset,json)
+      return save(asset,name,values)
+    }
+    return {list,save,load,remove,exportJSON,importJSON}
+  }
+  return {open}
+})()
+if(typeof module!=='undefined')module.exports=assetPresets
+
+// Both consumers pin a specific saved record. Merely saving never changes a game.
+function presetPanel(root,{read,apply,consumer}){
+  const store=assetPresets.open()
+  const studio=!!read
+  const field=name=>root.querySelector('[data-preset="'+name+'"]')
+  root.innerHTML=`
+    <style>
+      .presets{font:14px/1.5 system-ui;min-width:0;margin:8px 0;max-width:100%}
+      .presets .preset-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+      .presets :is(input,select,button){font:inherit;min-width:0;max-width:100%;border:1px solid #617079;border-radius:7px;color:#edf3f2;background:#182531;padding:7px 10px}
+      .presets :is(input,select){width:135px;flex:1 1 135px}
+      .presets button:disabled{opacity:.48}
+      .presets [role=status]{display:block;margin:4px 0;font:12px/1.5 system-ui;color:#abc6c8;overflow-wrap:anywhere;text-align:left}
+      .presets button[data-preset=save]{background:#a4ead4;color:#0b2624;font-weight:700}
+      .presets [hidden]{display:none!important}
+    </style>
+    <div class="preset-row">
+      ${studio?'<input data-preset="name" aria-label="프리셋 이름" placeholder="프리셋 이름"><button data-preset="save">새로 저장</button>':''}
+      <select data-preset="pick" aria-label="저장한 재질"></select>
+      <button data-preset="load">적용</button>
+      <button data-preset="import">JSON 가져오기</button>
+      <input data-preset="file" type="file" accept=".json,application/json" hidden>
+      ${studio?'<button data-preset="export">내보내기</button><button data-preset="remove">삭제</button>':''}
+    </div>
+    <output data-preset="status" role="status"></output>`
+  root.classList.add('presets')
+  const pick=field('pick'),file=field('file'),name=field('name')
+  let asset,epoch=0,active='',hint=''
+  const message=s=>field('status').textContent=s
+  const key=()=>['material-choice',consumer,asset.id,asset.version].join(':')
+  function guard(action){
+    try{return action()}catch(e){message(e.message)}
+  }
+  function controls(){
+    if(studio)field('export').disabled=field('remove').disabled=!pick.value
+  }
+  function update(id){
+    hint=''
+    const items=store.list(asset,()=>{hint='읽을 수 없는 저장 항목을 제외했습니다.'})
+    pick.replaceChildren(new Option('기본 재질',''))
+    for(const item of items){
+      pick.add(new Option(item.id.slice(-6)+' · '+item.name,item.id))
+    }
+    pick.value=items.some(item=>item.id===id)?id:''
+    controls()
+    return items.find(item=>item.id===id)
+  }
+  function use(item,persist=true){
+    const id=item?.id||''
+    let notice=hint
+    if(!studio&&persist){
+      try{
+        if(id)localStorage.setItem(key(),id)
+        else localStorage.removeItem(key())
+      }catch{notice='선택을 기억하지 못했습니다. 이번 화면에만 적용합니다.'}
+    }
+    active=id
+    if(name)name.value=item?.name||''
+    apply(item?.values||null)
+    message((item?item.name+' · '+item.id.slice(-6):'기본 재질')+' 적용됨. '+notice)
+  }
+  function bind(next){
+    epoch++
+    asset=next
+    active=''
+    hint=''
+    if(name)name.value=''
+    pick.replaceChildren(new Option('기본 재질',''))
+    controls()
+    if(!studio)apply(null)
+    guard(()=>{
+      let id=''
+      if(!studio){
+        try{id=localStorage.getItem(key())||''}catch{}
+      }
+      const item=update(id)
+      if(item)use(item,false)
+      else if(id)message('저장한 버전을 찾을 수 없어 기본 재질을 사용합니다.')
+      else message(hint||(studio?'이 브라우저에 저장합니다. 같은 이름도 새 버전이 됩니다.':'저장한 재질을 선택하거나 JSON을 가져오세요.'))
+    })
+  }
+  pick.onchange=()=>{
+    controls()
+    message('선택한 재질은 적용을 눌러야 반영됩니다.')
+  }
+  field('load').onclick=()=>guard(()=>use(pick.value?store.load(asset,pick.value):null))
+  field('import').onclick=()=>file.click()
+  file.onchange=async()=>{
+    const f=file.files[0],ticket=epoch
+    file.value=''
+    if(!f)return
+    if(f.size>4096)return message('4 KB 이하의 재질 JSON을 선택하세요.')
+    try{
+      const json=await f.text()
+      if(ticket!==epoch)return
+      const item=store.importJSON(asset,json)
+      update(item.id)
+      use(item)
+    }catch(e){if(ticket===epoch)message(e.message)}
+  }
+  if(studio){
+    field('save').onclick=()=>guard(()=>{
+      const item=store.save(asset,name.value,read())
+      active=item.id
+      update(item.id)
+      message(item.name+' · '+item.id.slice(-6)+' 저장됨. 내보내기로 선택한 버전을 이동할 수 있습니다.')
+    })
+    field('export').onclick=()=>guard(()=>{
+      const json=store.exportJSON(asset,pick.value)
+      const url=URL.createObjectURL(new Blob([json],{type:'application/json'}))
+      const link=document.createElement('a')
+      link.href=url
+      link.download=asset.id+'-v'+asset.version+'-'+pick.value.slice(-6)+'.json'
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(url),30000)
+      message('선택한 저장 버전을 내보냈습니다.')
+    })
+    field('remove').onclick=()=>guard(()=>{
+      const item=store.load(asset,pick.value)
+      if(!confirm(item.name+' · '+item.id.slice(-6)+' 버전을 삭제할까요?'))return
+      store.remove(asset,item.id)
+      if(active===item.id)active=''
+      update(active)
+      message('선택한 버전만 삭제했습니다. 화면의 재질 값은 유지됩니다.')
+    })
+  }
+  window.addEventListener('storage',e=>{
+    if(asset&&(!e.key||e.key.startsWith('asset-presets:')))guard(()=>{
+      const id=pick.value
+      update(id)
+      if(id&&!pick.value)message('다른 탭에서 삭제된 버전입니다. 현재 화면의 값은 유지됩니다.')
+    })
+  })
+  return {bind,leave(){epoch++;asset=null},changed(){
+    if(studio&&asset)message('변경한 값은 새로 저장해야 유지됩니다.')
+  }}
+}
+
 function mountCamp(game){
   const box=document.createElement('section'),command=document.createElement('button')
   box.id='camp';box.hidden=true;command.id='companyAction'
@@ -751,14 +1012,19 @@ function mountCamp(game){
   vault.id='vaultView'
   vault.width=vault.height=520
   vault.setAttribute('aria-label','병영 금고')
-  let renderVault,vaultMotion
+  let renderVault,vaultMotion,vaultFinish={}
+  const panel=document.createElement('div')
+  const vaultPresets=presetPanel(panel,{consumer:'moonfall',apply:v=>{
+    vaultFinish=v?{rough:v.rough/100,wear:v.wear/100}:{}
+    renderVault({open:Number(vault.dataset.open||0),pitch:.73,...vaultFinish})
+  }})
   function inspectVault(){
     if(tab===4)return
     try{
       if(!renderVault){
         renderVault=chestView(vault)
         vaultMotion=chestMotion(open=>{
-          renderVault({open,pitch:.73})
+          renderVault({open,pitch:.73,...vaultFinish})
           vault.dataset.open=String(open)
         })
       }
@@ -819,8 +1085,10 @@ function mountCamp(game){
     }
     if(tab===4){
       body.innerHTML='<div class="line"><strong>보유 금화 '+a.gold+' G</strong>'+btn('열기 / 닫기','lid')+'</div>'
-      body.append(vault)
+      body.append(vault,panel)
+      vaultPresets.bind({id:'chest',version:1})
     }else{
+      vaultPresets.leave()
       vaultMotion?.stop()
       body.innerHTML=html
     }
@@ -851,7 +1119,7 @@ function mountCamp(game){
     if(!command.hidden)command.textContent=s.open||s.phase==='ready'?'병영 C':'소집 '+(a.rest?Math.ceil(a.rest):'G')
     box.hidden=!shopping
     if(shopping&&current!==a){current=a;use=false;tab=s.open?0:1;render()}
-    if(!shopping&&current){vaultMotion?.stop();current=null}
+    if(!shopping&&current){vaultPresets.leave();vaultMotion?.stop();current=null}
   }
 }
 

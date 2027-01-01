@@ -12,7 +12,9 @@ def studio():
     registry = (game / 'asset-registry.js').read_text(encoding='utf8')
     wall = (game / 'brick-wall.js').read_text(encoding='utf8')
     drum = (game / 'studio-drum.js').read_text(encoding='utf8')
-    code = '\n'.join([mesh, registry, wall, drum, (game / 'studio-chest.js').read_text(encoding='utf8'),
+    code = '\n'.join([(game / 'asset-presets.js').read_text(encoding='utf8'),
+                      (game / 'preset-panel.js').read_text(encoding='utf8'),
+                      mesh, registry, wall, drum, (game / 'studio-chest.js').read_text(encoding='utf8'),
                       (game / 'chest-view.js').read_text(encoding='utf8'), (game / 'studio-surfaces.js').read_text(encoding='utf8'), '''const catalog=assetRegistry(
       [...drafts,brickDraft,...surfaceDrafts,drumDraft,chestDraft],
       {basalt,plank:[plankMesh.vertices,plankMesh.faces],

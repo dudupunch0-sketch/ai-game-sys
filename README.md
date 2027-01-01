@@ -10,7 +10,7 @@
 
 [NEON HUNGER 플레이](https://dudupunch0-sketch.github.io/ai-game-sys/examples/neon-hunger/) · [조작과 다음 실험 후보](docs/games/paradox-arcade.md)
 
-[보물상자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#chest) · [철제 드럼통](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#drum) · [나무판자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#wood) · [바위 재질](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#rock) · [벽돌 표면 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#brick) · [자산 제작실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html) · [현무암 비교와 PNG 저장](docs/architecture/asset-pipeline.md)
+[재질 저장과 적용](docs/architecture/asset-pipeline.md#재질-프리셋) · [보물상자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#chest) · [철제 드럼통](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#drum) · [나무판자](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#wood) · [바위 재질](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#rock) · [벽돌 표면 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html#brick) · [자산 제작실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/asset-studio.html) · [현무암 비교와 PNG 저장](docs/architecture/asset-pipeline.md)
 
 [웹툰 렌더링 실험실 열기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html) · [월영 제작 공정과 개발 계획](docs/architecture/webtoon.md)
 
