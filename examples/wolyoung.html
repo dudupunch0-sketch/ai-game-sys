@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>월영 · 전신 설정화</title>
+<style>
+*{box-sizing:border-box}
+body{background:#16151a;color:#fff7f0;width:min(94%,940px);margin:0 auto;font:15px/1.55 system-ui,sans-serif;word-break:keep-all;accent-color:#ffbc90}
+header,section,nav,label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,section{justify-content:space-between;padding:14px 0}
+header{border-bottom:1px solid #403b40}
+b,output{font:700 14px monospace;color:#ffbf91;letter-spacing:1px}
+h1{margin:0;font:700 29px serif}
+a{color:#e9dccf;text-decoration:none}
+button{background:#27252d;color:inherit;border:1px solid #574e53;border-radius:8px;padding:9px 13px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#ffd1af;border-color:#edac80;background:#472b25}
+article{display:flex;justify-content:center;gap:6px;position:relative}
+figure{margin:0;flex:1;max-width:30vh;min-width:0}
+figcaption{text-align:center;font-weight:600;padding-top:6px}
+.view{background:#fffcfa;position:relative;overflow:hidden;aspect-ratio:420/1024;border-radius:7px}
+img{position:absolute;height:100%;width:auto;top:0;left:50%;transform:translateX(var(--offset));pointer-events:none}
+.model{opacity:var(--mix,0)}
+.sheet{opacity:clamp(0,calc(2 - 2 * var(--mix,0)),1)}
+.lines i{position:absolute;left:0;right:0;border-top:1px dashed #098881bb}
+.lines i:before{content:attr(data-name);position:absolute;top:0;left:0;background:#005d59;color:white;font:11px/1.5 system-ui;padding:0 4px}
+.lines i:last-child:before{transform:translateY(-100%)}
+p{margin:0 0 14px;color:#cbbfc3}
+input[type=range]{width:min(38vw,300px)}
+output{min-width:45px}
+[hidden]{display:none}
+@media(max-width:640px){body{font-size:13px}h1{font-size:23px}button{padding:7px 10px}nav{gap:5px}header,section{padding:10px 0}article{gap:3px}.lines i:before{font-size:9px}}
+</style>
+<header><b>WEBTOON LAB</b><a href="webtoon-lab.html">제작 공정 ↗</a><a href="../game/wolyoung.png" target="_blank">Neon 원화 ↗</a></header>
+<section><h1>월영 · 전신 설정화</h1><nav aria-label="대조 방식"><button data-mix="0">설정화</button><button data-mix="50">겹쳐 보기</button><button data-mix="100">입체 초안</button></nav></section>
+<article aria-label="전신 대조"></article>
+<section>
+<label>입체 비율 <input id="mix" type="range" min="0" max="100" value="0"><output for="mix"></output></label>
+<label><input type="checkbox" id="guides">기준선</label>
+<a href="../game/wolyoung-sheet.jpg" download="Wolyoung.jpg">설정화 저장 ↓</a>
+</section>
+<p>Neon의 상반신 선화를 바탕으로 겉옷 길이와 장화, 등 뒤 머리 모양을 제안했어요. 입체 초안은 Blender에서 렌더링한 고정 화면입니다. 얼굴 세부와 검은 다음 작업에 포함됩니다.</p>
+<script>
+const board=document.querySelector('article')
+const mix=document.querySelector('#mix')
+const guides=document.querySelector('#guides')
+const modes=document.querySelectorAll('[data-mix]')
+function layer(file,width,center,model=false){
+  const image=new Image()
+  image.className=model?'model':'sheet'
+  image.style.setProperty('--offset',(-100*center/width)+'%')
+  image.alt=''
+  image.src='../game/'+file
+  image.onerror=()=>document.querySelector('p').textContent='이미지를 열 수 없습니다. 파일 경로를 확인하세요.'
+  return image
+}
+for(const [i,title] of ['정면','오른쪽 측면','후면'].entries()){
+  const figure=document.createElement('figure')
+  const view=document.createElement('div')
+  view.className='view'
+  view.append(layer('wolyoung-sheet.jpg',1536,[320,750,1215][i]),layer('wolyoung-volumes.webp',1260,210+420*i,true))
+  const lines=document.createElement('div')
+  lines.className='lines'
+  for(const [y,name] of [[125,'눈'],[225,'어깨'],[370,'허리띠'],[830,'장화'],[1006,'발바닥']]){
+    const mark=document.createElement('i')
+    mark.style.top=y/1024*100+'%'
+    if(!i)mark.dataset.name=name
+    lines.append(mark)
+  }
+  view.append(lines)
+  const caption=document.createElement('figcaption')
+  caption.textContent=title
+  figure.append(view,caption)
+  board.append(figure)
+}
+function update(){
+  board.style.setProperty('--mix',mix.value/100)
+  document.querySelector('output').value=mix.value+'%'
+  for(const el of modes)el.setAttribute('aria-pressed',el.dataset.mix===mix.value)
+  for(const el of document.querySelectorAll('.lines'))el.hidden=!guides.checked
+}
+for(const el of modes)el.onclick=()=>{mix.value=el.dataset.mix;update()}
+mix.oninput=guides.onchange=update
+update()
+</script>
+</html>

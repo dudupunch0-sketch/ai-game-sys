@@ -298,3 +298,22 @@ class Webtoon(unittest.TestCase):
             page.set_viewport_size(dict(width=320,height=780))
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
             browser.close()
+
+    def test_turnaround(self):
+        lab=Path(__file__).resolve().parents[1]/'examples/wolyoung.html'
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'))
+            page=browser.new_page()
+            page.goto(lab.as_uri())
+            self.assertEqual(page.eval_on_selector_all('img','xs=>xs.map(x=>[x.naturalWidth,x.naturalHeight])'),
+                             [[1536,1024],[1260,1024]]*3)
+            for width in (320,390,1150):
+                page.set_viewport_size(dict(width=width,height=810))
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            for value in ('50','100','0'):
+                page.click(f'[data-mix="{value}"]')
+                self.assertEqual(page.eval_on_selector_all('.model','xs=>xs.map(x=>+getComputedStyle(x).opacity)'),
+                                 [int(value)/100]*3)
+            page.check('#guides')
+            self.assertEqual(page.locator('.lines i:visible').count(),15)
+            browser.close()
