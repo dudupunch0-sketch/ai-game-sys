@@ -26,6 +26,8 @@
 
 - 중간 검수 결과 | 2027-01-01 · Worker · 동일 SHA 비교 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53091447556): host 준비 40초/replay 294.76초, Docker 준비 51초/replay 355.40초(합계 334.76초 vs 406.40초, Docker 21.4% 느림). 91개 시험, 등록 시각 화면 16개 비교, 양쪽 REVIEW. Impact Lab 세로만 픽셀 차이 개수 불일치(194398 vs 192230); 가로는 4477로 일치. [운영 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53091447531)는 replay 성공, 후보 실패, 배포 생략. Neon 독립 중간 검토(2027-01-01, 제공된 로그 요약 기반): Docker 운영 전환 보류, REVIEW·픽셀 불일치 fail-closed, 환경 변경/수동 전용 비교 유지, 빠른 검사 선행 및 구조화 로그 우선. Host 동일 SHA 반복 캡처, Chromium/폰트/WebGL 렌더러 메타데이터와 diff 이미지 대조를 권고했다. 렌더러 차이의 원인은 미확정. 비교 요약 일치는 summary_parity로 분리하고 parity는 PASS 및 픽셀 개수 일치 시에만 true; REVIEW_REQUIRED/VISUAL_PIXEL_MISMATCH를 기록하고 compare 종료 코드도 실패로 설정했다. 비교 도구는 배포 권한이 없고 픽셀 개수 일치도 이미지 완전 동일의 증명은 아니다. 로컬 비교 회귀 8개 성공; 원격 재검증 대기. 기존 운영 전체 검사 및 배포 게이트 무변경. 환경 비교는 이미 입력 파일 변경/수동에만 실행하므로 추가 트리거 변경 없음.
 
+- 후속 답변 | 2027-01-01 · Worker · 이전 원격 실행 [운영](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53119613164)·[환경 비교](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53119613151)는 Muse 1월 1일 노트의 AGENTS 색인 누락으로 문서 사전 검사 실패, replay 및 배포 생략. INDEX에는 이미 연결되어 있어 AGENTS 링크만 복구했다. 공개 기준 SHA와 main의 Impact Lab HTML 변경은 복싱 실험실 링크를 추가한 헤더 한 줄뿐이다. 이전 비교에서는 세로 화면의 픽셀 수만 불일치했으며 실제 불일치 원인은 미확정. Impact Lab 가로·세로의 head/base를 각 두 번 새 페이지에서 캡처하여 RGB SHA-256, 차이 픽셀 수, Chromium·폰트·캔버스·WebGL 메타데이터를 index.json에 남긴다. 반복 불일치 시 unstable 항목과 REVIEW로 차단하며 기존 전후 픽셀 검사를 그대로 유지한다. 독립 비교에서 해당 해시 증거 누락 또는 두 환경 해시 차이도 차단한다. 다른 게임 및 배포 게이트 변경 없음. 로컬 시각 모의 테스트 3개 및 비교 회귀 9개 성공, 실제 브라우저 미실행(로컬 Chromium 바이너리 없음), 원격 확인 대기.
+
 ### WK-20261231-ci-gate
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
 - 상태 | 검토 중

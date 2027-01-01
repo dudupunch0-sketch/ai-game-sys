@@ -88,3 +88,25 @@ class CIBenchmark(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn('REVIEW_REQUIRED', result.stdout)
             self.assertIn('REVIEW_REQUIRED', summary.read_text())
+
+    def test_impact_capture_missing_or_different(self):
+        for evidence in (self.host, self.docker):
+            evidence['summary']['visual']['targets'] = ['impact-lab']
+            evidence['summary']['visual']['compared'] = 2
+            evidence['visual_pixels'] = {'impact-lab-wide': 0, 'impact-lab-tall': 0}
+            evidence['summary']['visual']['review'] = []
+            evidence['summary']['status'] = 'PASS'
+            evidence['impact_repro'] = {
+                f'impact-lab-{size}-{side}': dict(first_sha256='a'*64, repeat_sha256='a'*64,
+                                                  repeat_pixels=0)
+                for size in ('wide', 'tall') for side in ('head', 'base')}
+        self.assertTrue(compare(self.host, self.docker)['parity'])
+        item = self.docker['impact_repro']['impact-lab-tall-head']
+        item.update(first_sha256='b'*64, repeat_sha256='b'*64)
+        result = compare(self.host, self.docker)
+        self.assertFalse(result['parity'])
+        self.assertIn('IMPACT_CAPTURE_MISMATCH', result['blockers'])
+        item.update(repeat_sha256='c'*64, repeat_pixels=1)
+        self.assertFalse(complete(self.docker))
+        del self.docker['impact_repro']['impact-lab-wide-base']
+        self.assertFalse(complete(self.docker))

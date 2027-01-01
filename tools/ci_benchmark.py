@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -55,10 +56,37 @@ def execute(mode, setup_seconds):
     visual = json.loads(visual_path.read_text(encoding='utf8')) if visual_path.exists() else {}
     evidence = dict(mode=mode, sha=sha, base=base, setup_seconds=setup_seconds,
                     replay_seconds=round(time.monotonic() - start, 2), summary=summary, tests=tests,
-                    visual_head=visual.get('head'), visual_base=visual.get('base'), visual_pixels=visual.get('pixels'))
+                    visual_head=visual.get('head'), visual_base=visual.get('base'), visual_pixels=visual.get('pixels'),
+                    impact_repro={key: {k: item[k] for k in ('first_sha256','repeat_sha256','repeat_pixels')}
+                                  for key, item in visual.get('repro', {}).items()})
     (RUNS / 'benchmark.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + '\n')
     print('CI_BENCHMARK ' + json.dumps(evidence, ensure_ascii=False, separators=(',', ':')))
     return int(result.returncode != 0 or not complete(evidence))
+
+
+def valid_impact_evidence(evidence):
+    if 'impact-lab' not in evidence['summary']['visual']['targets']:
+        return True
+    expected = {f'impact-lab-{size}-head' for size in ('wide', 'tall')}
+    expected |= {key+'-base' for key in evidence['visual_pixels'] if key.startswith('impact-lab-')}
+    repro = evidence.get('impact_repro')
+    if not isinstance(repro, dict) or set(repro) != expected:
+        return False
+    review = evidence['summary']['visual']['review']
+    for key, item in repro.items():
+        if not isinstance(item, dict):
+            return False
+        if any(not isinstance(item.get(k), str) or not re.fullmatch('[0-9a-f]{64}', item[k])
+               for k in ('first_sha256', 'repeat_sha256')):
+            return False
+        count = item.get('repeat_pixels')
+        if type(count) is not int or count < 0:
+            return False
+        if (count == 0) != (item['first_sha256'] == item['repeat_sha256']):
+            return False
+        if count and ('unstable:'+key not in review or evidence['summary']['status'] != 'REVIEW'):
+            return False
+    return True
 
 
 def complete(evidence):
@@ -71,7 +99,8 @@ def complete(evidence):
             and summary['visual']['base'] == evidence['base'][:12]
             and evidence['visual_head'] == evidence['sha'] and evidence['visual_base'] == evidence['base']
             and bool(summary['visual']['targets']) and isinstance(evidence['visual_pixels'], dict)
-            and len(evidence['visual_pixels']) == summary['visual']['compared'])
+            and len(evidence['visual_pixels']) == summary['visual']['compared']
+            and valid_impact_evidence(evidence))
 
 
 def compare(host, docker):
@@ -86,16 +115,19 @@ def compare(host, docker):
         if a[key] != b[key]:
             raise ValueError('replay result differs: ' + key)
     pixels_equal = host['visual_pixels'] == docker['visual_pixels']
+    impact_equal = host.get('impact_repro', {}) == docker.get('impact_repro', {})
     blockers = []
     if a['status'] != 'PASS':
         blockers.append('REVIEW_REQUIRED')
     if not pixels_equal:
         blockers.append('VISUAL_PIXEL_MISMATCH')
+    if not impact_equal:
+        blockers.append('IMPACT_CAPTURE_MISMATCH')
     return dict(sha=host['sha'], base=host['base'], status=a['status'], tests=a['ran'],
                 host={k:host[k] for k in ('setup_seconds','replay_seconds')},
                 docker={k:docker[k] for k in ('setup_seconds','replay_seconds')},
                 summary_parity=True, parity=not blockers, visual_pixel_counts_equal=pixels_equal,
-                blockers=blockers,
+                impact_capture_hashes_equal=impact_equal, blockers=blockers,
                 deployment_authorized=False)
 
 

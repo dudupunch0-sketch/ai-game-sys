@@ -1,4 +1,5 @@
 """Compare affected, self-contained pages against the pre-push commit."""
+import hashlib
 import io
 import json
 import os
@@ -63,7 +64,7 @@ def compare(before, after, output):
     return mask.histogram()[255]
 
 
-def capture(browser, name, html, size, revision=None):
+def capture(browser, name, html, size, revision=None, metadata=None):
     page = browser.new_page(viewport=dict(zip(('width', 'height'), size)), device_scale_factor=1)
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
@@ -94,11 +95,53 @@ def capture(browser, name, html, size, revision=None):
                 page.evaluate("game.key('f',true);for(let i=0;i<9;i++)game.tick(1/60)")
             page.evaluate('game.draw()')
         image = page.screenshot(animations='disabled')
+        if metadata is not None:
+            metadata.update(page.evaluate("""() => {
+                const canvas = document.querySelector('canvas')
+                const gl = canvas?.getContext('webgl2')
+                const debug = gl?.getExtension('WEBGL_debug_renderer_info')
+                return {
+                    user_agent: navigator.userAgent,
+                    font: getComputedStyle(document.body).fontFamily,
+                    fonts_status: document.fonts.status,
+                    viewport: [innerWidth, innerHeight],
+                    canvases: [...document.querySelectorAll('canvas')].map(c =>
+                        [c.width, c.height, c.clientWidth, c.clientHeight]),
+                    webgl: gl ? {vendor: gl.getParameter(gl.VENDOR),
+                        renderer: gl.getParameter(gl.RENDERER),
+                        version: gl.getParameter(gl.VERSION),
+                        unmasked_renderer: debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : null} : null
+                }
+            }"""))
+            metadata['chromium_version'] = browser.version
         if errors:
             raise RuntimeError(errors[0])
         return Image.open(io.BytesIO(image)).convert('RGB')
     finally:
         page.close()
+
+
+def repeat_evidence(first, second, output, first_metadata, second_metadata):
+    """Compare decoded RGB pixels, not PNG encoding or diff counts alone."""
+    return dict(first_sha256=hashlib.sha256(first.tobytes()).hexdigest(),
+                repeat_sha256=hashlib.sha256(second.tobytes()).hexdigest(),
+                repeat_pixels=compare(first, second, output),
+                first_metadata=first_metadata, repeat_metadata=second_metadata)
+
+
+def checked_capture(browser, name, html, size, revision, key, side, result):
+    if name != 'impact-lab':
+        return capture(browser, name, html, size, revision)
+    first_meta, repeat_meta = {}, {}
+    image = capture(browser, name, html, size, revision, first_meta)
+    repeated = capture(browser, name, html, size, revision, repeat_meta)
+    label = f'{key}-{side}'
+    evidence = repeat_evidence(image, repeated, OUT/(label+'-repeat.png'),
+                               first_meta, repeat_meta)
+    result['repro'][label] = evidence
+    if evidence['repeat_pixels']:
+        result['review'].append('unstable:'+label)
+    return image
 
 
 def git(*args):
@@ -115,7 +158,7 @@ def main():
     targets = sorted(pages) if os.getenv('GITHUB_EVENT_NAME') == 'workflow_dispatch' else affected(paths, pages)
     OUT.mkdir(parents=True, exist_ok=True)
     result = dict(base=base, head=git('rev-parse', 'HEAD').decode().strip(),
-                  changed=paths, targets=targets, pixels={}, review=[])
+                  changed=paths, targets=targets, pixels={}, review=[], repro={})
     previous = set(git('ls-tree', '-r', '--name-only', base, 'examples').decode().splitlines())
     current = {name: f'examples/{name}/index.html' if name not in ('impact-lab', 'asset-studio')
                else f'examples/{name}.html' for name in pages}
@@ -132,12 +175,12 @@ def main():
                 for label, size in SIZES.items():
                     key = f'{name}-{label}'
                     output = OUT/(key+'.png')
-                    after = capture(browser, name, new, size)
+                    after = checked_capture(browser, name, new, size, None, key, 'head', result)
                     if old is None:
                         after.save(output)
                         result['review'].append('new:'+key)
                         continue
-                    before = capture(browser, name, old, size, base)
+                    before = checked_capture(browser, name, old, size, base, key, 'base', result)
                     result['pixels'][key] = compare(before, after, output)
                     if result['pixels'][key]:
                         result['review'].append(key)
