@@ -109,10 +109,10 @@ def volume(name, joint, color, rings, sign=1):
     obj.matrix_parent_inverse = (arm.bones[joint].matrix_local @
         Matrix.Translation((0,arm.bones[joint].length,0))).inverted()
 
-volume('Head','head','skin',[(62,0,0,35,36),(98,0,-6,48,53),(144,0,-12,39,48),(179,0,-29,13,17)])
+# Keep facial details attached to the existing head joint.
+import runpy
+runpy.run_path(str(Path(__file__).with_name('wolyoung_face.py')))['build_face'](parts,rig,point,colors)
 volume('Neck','chest','skin',[(146,0,3,22,23),(224,0,3,25,24)])
-volume('Crown','head','hair',[(43,0,13,16,22),(62,0,9,51,52),(85,0,6,57,66),(104,0,23,54,57)])
-volume('Bun','head','hair',[(14,0,37,13,15),(28,0,38,29,30),(46,0,37,30,29),(54,0,35,20,22)])
 volume('Band','head','red',[(40,0,36,30,32),(49,0,36,32,33)])
 volume('Hair fall','hair','hair',[(68,0,44,39,28),(150,0,53,56,39),(265,0,76,72,52),(321,0,72,51,35),(352,0,69,8,10)])
 volume('Pin','head','gold',[(47,6,28,68,2),(52,6,28,68,2)])
@@ -120,14 +120,14 @@ volume('Blossom','head','gold',[(42,39,15,4,5),(53,39,15,12,13),(65,39,15,5,5)])
 volume('Tie A','head','red',[(49,38,40,6,6),(98,78,78,8,7),(123,111,114,10,8),(136,122,126,2,3)])
 volume('Tie B','head','red',[(49,35,40,5,5),(114,73,87,7,8),(155,98,111,10,8),(175,110,116,2,2)])
 volume('Doublet','chest','ink',[(187,0,6,29,33),(226,0,5,106,51),(285,0,-8,83,70),(355,0,-9,56,52),(396,0,-10,58,55)])
+volume('Inner collar','chest','ivory',[(182,0,2,27,26),(193,0,-2,32,36),(207,0,-19,28,36),(231,0,-43,15,17),(246,0,-55,3,6)])
 volume('Sash','root','red',[(349,0,-9,60,59),(393,0,-10,61,59)])
 volume('Knot','root','gold',[(365,33,-60,5,4),(374,33,-60,12,9),(383,33,-60,6,5)])
 volume('Ribbon','root','red',[(380,33,-63,9,4),(505,36,-93,14,4),(621,39,-109,14,4)])
 for sign,side in [(1,'.L'),(-1,'.R')]:
     def add(label,joint,color,rings):
         volume(label+side,joint+side,color,rings,sign)
-    volume('Lock'+side,'head','hair',[(62,12,-39,12,15),(88,35,-42,15,16),(114,49,-32,9,10),(166,48,-17,2,3)],sign)
-    volume('Lapel'+side,'chest','red',[(185,27,-13,7,14),(224,30,-42,11,10),(290,16,-75,12,8),(348,1,-59,6,5)],sign)
+    volume('Lapel'+side,'chest','red',[(182,27,-8,4,17),(202,28,-30,10,17),(224,26,-47,12,13),(290,16,-75,12,8),(348,1,-59,6,5)],sign)
     add('Sleeve','arm','ivory',[(236,82,9,16,24),(309,99,11,26,30),(374,109,14,36,39),(405,115,10,24,25),(420,117,9,18,22)])
     add('Cuff','forearm','leather',[(406,116,10,21,23),(430,120,9,20,21),(496,136,-6,13,16)])
     add('Trim','forearm','gold',[(416,118,10,22,24),(421,119,10,22,24)])
@@ -148,3 +148,23 @@ for area in bpy.context.screen.areas:
         view.region_3d.view_rotation = (.70710678,.70710678,0,0)
         view.region_3d.view_perspective = 'ORTHO'
 bpy.ops.wm.save_as_mainfile(filepath=str(out))
+
+# Optional browser preview. Positions use sheet units centered on the portrait.
+if '--portrait' in sys.argv:
+    import base64
+    import gzip
+    import struct
+    stream = bytearray()
+    for obj in parts.objects:
+        data = obj.data
+        rgb = [v**(1/2.2) for v in data.materials[0].diffuse_color[:3]]
+        data.calc_loop_triangles()
+        for tri in data.loop_triangles:
+            if all(data.vertices[j].co.z < point(0,255).z for j in tri.vertices):
+                continue
+            for j in tri.vertices:
+                vertex = data.vertices[j]
+                pos = (vertex.co-point(0,125))/scale
+                stream.extend(struct.pack('<9f',*[round(v,3) for v in (*pos,*vertex.normal,*rgb)]))
+    encoded = base64.b64encode(gzip.compress(stream,mtime=0)).decode()
+    (sheet.parent/'face-mesh.js').write_text("window.faceMesh='"+encoded+"'\n",encoding='ascii')

@@ -317,3 +317,36 @@ class Webtoon(unittest.TestCase):
             page.check('#guides')
             self.assertEqual(page.locator('.lines i:visible').count(),15)
             browser.close()
+
+    @unittest.skipUnless(os.getenv('REQUIRE_WEBGL')=='1','WebGL 2 required')
+    def test_face_orbit(self):
+        lab = Path(__file__).resolve().parents[1]/'examples/wolyoung-face.html'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            page.goto(lab.as_uri())
+            page.wait_for_selector('#view[data-ready=true]')
+            self.assertTrue(page.eval_on_selector('img','e=>e.naturalWidth>0'))
+
+            def frame():
+                return page.eval_on_selector('#view','e=>e.toDataURL()')
+
+            initial = frame()
+            frames = set()
+            for angle in (0,35,90):
+                page.click(f'[data-yaw="{angle}"]')
+                self.assertEqual(page.input_value('#yaw'),str(angle))
+                frames.add(frame())
+            page.locator('#yaw').press('Home')
+            frames.add(frame())
+            self.assertEqual(len(frames),4)
+            page.locator('#light').press('End')
+            self.assertNotIn(frame(),frames)
+            page.click('#reset')
+            self.assertTrue(frame()==initial)
+            self.assertEqual(page.eval_on_selector('#view',"e=>e.getContext('webgl2').getError()"),0)
+            for width in (320,390,1150):
+                page.set_viewport_size(dict(width=width,height=810))
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            browser.close()
