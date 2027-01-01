@@ -21,6 +21,7 @@
 - 요청 | GitHub Actions의 Chromium·FFmpeg 설치 환경 최적화와 Worker 반복 조회 절감, 전체 검증 보존.
 - 근거 | [기존 설치 지연 기록](../history/2026/12/2026-12-30-system.md#2027-01-01-ci-환경과-사용량-최적화).
 - 답변 | pip/Chromium 캐시와 FFmpeg 재사용 적용, WebGL2 준비 검사 및 CI_SETUP 측정 로그 추가. Docker는 독립 후보로 구축하고 운영 gate와 분리한다. 원격 CI 및 cold/warm 성능, 실제 토큰 절감은 미확인. [검증 절차](../rules/verification.md#ci-환경-최적화).
+- 독립 검증 | 2027-01-01 13:00 · 디그다 · [Docker 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446435/job/164303893962)는 실제 Chromium WebGL2와 78개 시험 통과(전체 운영 replay 아님). 운영 로그의 pip+Chromium+FFmpeg 소계는 캐시 미스 4건 [32](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446462/job/164303965021)·[32](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060489513/job/164304125463)·[27](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060542204/job/164304265999)·[31](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668/job/164304749103)초, [히트 1건](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53062089471/job/164309340850) 36초(캐시 복원 제외); FFmpeg는 5건 모두 apt. 캐시 복원 자체는 성공했으나 서로 다른 SHA의 소표본이므로 속도 개선·Work 사용량 절감은 입증되지 않았다. Docker 운영 전환 검토 시 동일 SHA로 전체 필수 단계 및 캐시 복원/이미지 pull 포함 시간을 대조하고, 반복 조회 횟수와 runner 시간은 별도로 측정할 것을 제안합니다. 운영 검사는 그대로 유지합니다.
 
 ### WK-20261231-ci-gate
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
@@ -33,6 +34,7 @@
 
 - 독립 검증 | 2026-12-31 17:30 · 디그다 · [실제 배포 확인 및 시각 등록 범위](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인): [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394) 4개 job 성공, 공개 SHA와 3개 HTML 바이트 일치; 별도 환경 대조는 남음. 시각 비교 등록부에서 composition/webtoon 실험실 누락도 선별 함수 호출로 확인했습니다. 자체 브라우저 시험과 구분하며, 통합 검토 후보로 전달합니다.
 - 2027-01-01 · Worker · [검증 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668)에서 fad07d4의 replay 성공 후 Impact Lab 가로·세로 REVIEW로 pages_candidate 실패 및 deploy 생략을 확인했다. 보물상자와 병영은 [검증 기록](../history/2027/01/2027-01-01-chest.md)을 참조한다. 기존 게이트를 유지하고 의도한 화면 변경의 승인 절차는 별도로 다룬다.
+- 독립 검증 | 2027-01-01 13:00 · 디그다 · [dcbb412](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446462)·[78d20ae](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060489513)는 replay PASS와 후보 성공 후 최신 main SHA 일치 검사에서 배포 중단. [문서만 갱신한 3560de3](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53062089471)도 84개 시험·18단계 성공이나 Impact Lab REVIEW 유지, 후보 실패 및 deploy skipped. 13시 공개 SHA `5c3de033153491e88e788ee27256b7fd55721820` 재조회 및 동일 SHA raw와 공개 impact-lab.html(35,789 bytes)·composition-lab.html(10,567 bytes) 바이트 일치, 비교 전후 마커 동일. 실제 운영 HOLD 확인이며 의도적 결함의 별도 환경 시험이나 전체 공개 파일 확인은 아니다.
 
 ## 답변 대기
 
