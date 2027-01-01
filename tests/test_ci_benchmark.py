@@ -1,4 +1,10 @@
 import copy
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from tools.ci_benchmark import COMMANDS, compare, complete
@@ -21,7 +27,9 @@ class CIBenchmark(unittest.TestCase):
 
     def test_matching_review_is_not_deployment_pass(self):
         result = compare(self.host, self.docker)
-        self.assertTrue(result['parity'])
+        self.assertTrue(result['summary_parity'])
+        self.assertFalse(result['parity'])
+        self.assertEqual(result['blockers'], ['REVIEW_REQUIRED'])
         self.assertEqual(result['status'], 'REVIEW')
         self.assertFalse(result['deployment_authorized'])
 
@@ -40,9 +48,43 @@ class CIBenchmark(unittest.TestCase):
 
     def test_pixel_count_difference_is_reported(self):
         self.docker['visual_pixels']['moonfall-wide'] = 21
-        self.assertFalse(compare(self.host, self.docker)['visual_pixel_counts_equal'])
+        result = compare(self.host, self.docker)
+        self.assertFalse(result['visual_pixel_counts_equal'])
+        self.assertFalse(result['parity'])
+        self.assertIn('VISUAL_PIXEL_MISMATCH', result['blockers'])
+
+    def test_matching_pass_is_candidate_parity_only(self):
+        for evidence in (self.host, self.docker):
+            evidence['summary']['status'] = 'PASS'
+            evidence['summary']['visual']['review'] = []
+        result = compare(self.host, self.docker)
+        self.assertTrue(result['parity'])
+        self.assertEqual(result['blockers'], [])
+        self.assertFalse(result['deployment_authorized'])
+        self.docker['visual_pixels']['moonfall-wide'] += 1
+        self.assertFalse(compare(self.host, self.docker)['parity'])
+
+    def test_missing_visual_artifact(self):
+        self.docker['visual_pixels'] = None
+        with self.assertRaisesRegex(ValueError, 'incomplete replay'):
+            compare(self.host, self.docker)
 
     def test_different_review(self):
         self.docker['summary']['visual']['review'] = []
         with self.assertRaisesRegex(ValueError, 'visual'):
             compare(self.host, self.docker)
+
+    def test_cli_blocks_review_and_preserves_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for mode, evidence in [('host', self.host), ('docker', self.docker)]:
+                (root / (mode + '.json')).write_text(json.dumps(evidence))
+            summary = root / 'summary.md'
+            result = subprocess.run(
+                [sys.executable, '-m', 'tools.ci_benchmark', 'compare',
+                 str(root / 'host.json'), str(root / 'docker.json')],
+                env=dict(os.environ, GITHUB_STEP_SUMMARY=str(summary)),
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn('REVIEW_REQUIRED', result.stdout)
+            self.assertIn('REVIEW_REQUIRED', summary.read_text())

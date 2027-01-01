@@ -85,10 +85,17 @@ def compare(host, docker):
     for key in ('status', 'ran', 'visual', 'combat', 'browser'):
         if a[key] != b[key]:
             raise ValueError('replay result differs: ' + key)
+    pixels_equal = host['visual_pixels'] == docker['visual_pixels']
+    blockers = []
+    if a['status'] != 'PASS':
+        blockers.append('REVIEW_REQUIRED')
+    if not pixels_equal:
+        blockers.append('VISUAL_PIXEL_MISMATCH')
     return dict(sha=host['sha'], base=host['base'], status=a['status'], tests=a['ran'],
                 host={k:host[k] for k in ('setup_seconds','replay_seconds')},
                 docker={k:docker[k] for k in ('setup_seconds','replay_seconds')},
-                parity=True, visual_pixel_counts_equal=host['visual_pixels'] == docker['visual_pixels'],
+                summary_parity=True, parity=not blockers, visual_pixel_counts_equal=pixels_equal,
+                blockers=blockers,
                 deployment_authorized=False)
 
 
@@ -109,7 +116,7 @@ def main():
     print('CI_BENCHMARK_COMPARE ' + line)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf8') as out:
         out.write('### Host vs Docker (non-deploying)\n\n```json\n' + line + '\n```\n')
-    return 0
+    return int(not result['parity'])
 
 
 if __name__ == '__main__':
