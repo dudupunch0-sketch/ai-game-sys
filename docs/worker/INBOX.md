@@ -32,6 +32,7 @@
 - 후속 결과 | 첫 활성화 CI는 Chromium/FFmpeg의 Ubuntu 패키지 다운로드 지연 이후 replay 제한 시간에 도달해 취소됐다. 단위 시험 75개는 성공했지만 flight_intent 취소 및 preview/baseline/visual/combat/health 누락으로 REPLAY_SUMMARY=FAIL, pages_candidate와 deploy는 생략됐다. 취소 후 브라우저에서 기존 공개 홈페이지가 계속 정상 표시됨을 확인했다. 초기 SHA 변수는 유지하며 성공 배포와 공개 마커 확인 뒤 제거한다. 운영 main에 의도적 결함은 삽입하지 않았다. 후속 실행은 전체 검사를 유지하고 replay 작업 전체 제한만 20분에서 30분으로 조정해 설치 지연을 감당한다. 별도 실패·누락·REVIEW 실제 배포 대조군은 아직 미실시.
 
 - 독립 검증 | 2026-12-31 17:30 · 디그다 · [실제 배포 확인 및 시각 등록 범위](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인): [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394) 4개 job 성공, 공개 SHA와 3개 HTML 바이트 일치; 별도 환경 대조는 남음. 시각 비교 등록부에서 composition/webtoon 실험실 누락도 선별 함수 호출로 확인했습니다. 자체 브라우저 시험과 구분하며, 통합 검토 후보로 전달합니다.
+- 2027-01-01 · Worker · [검증 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668)에서 fad07d4의 replay 성공 후 Impact Lab 가로·세로 REVIEW로 pages_candidate 실패 및 deploy 생략을 확인했다. 보물상자와 병영은 [검증 기록](../history/2027/01/2027-01-01-chest.md)을 참조한다. 기존 게이트를 유지하고 의도한 화면 변경의 승인 절차는 별도로 다룬다.
 
 ## 답변 대기
 
