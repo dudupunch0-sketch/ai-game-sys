@@ -28,6 +28,6 @@ advance는 초 단위로 갱신한다. reaction은 시각적 변위를, camera�
 
 ## 복싱 스미어
 
-[복싱 비교 화면](https://dudupunch0-sketch.github.io/ai-game-sys/examples/boxing-motion.html)에서 펀치와 결과를 고르고 최고 속도와 접촉 시점을 번갈아 확인한다. B만 장갑을 늘린다. 길이는 지나온 경로의 범위를 조절한다. 적중과 가드는 접촉 자세를 잠시 유지하고 빗나가면 즉시 회수한다.
+[복싱 비교 화면](https://dudupunch0-sketch.github.io/ai-game-sys/examples/boxing-motion.html)에서 펀치와 결과를 고르고 스미어 순간과 접촉 시점을 번갈아 확인한다. B만 장갑을 늘린다. 길이는 지나온 경로의 범위를 조절한다. 적중과 가드는 접촉 자세를 잠시 유지하고 빗나가면 즉시 회수한다.
 
-[MotionFX.smear](../../game/motion.js)는 밀리초 기준 시각과 자세 함수로 경로를 구한다. 실험값은 300ms를 중심으로 36ms 동안 표시하고 375ms에 접촉한다. 프레임이 건너뛰면 효과가 생략될 수 있다. 접촉 이후에는 경로를 반환하지 않는다. [실험 기록](../history/2027/01/2027-01-01-boxing.md)
+[MotionFX.smear](../../game/motion.js)는 밀리초 기준 시각과 자세 함수로 경로를 구한다. 실험값은 300ms를 중심으로 48ms 동안 표시하고 375ms에 접촉한다. 프레임이 건너뛰면 효과가 생략될 수 있다. 접촉 이후에는 경로를 반환하지 않는다. [실험 기록](../history/2027/01/2027-01-01-boxing.md)

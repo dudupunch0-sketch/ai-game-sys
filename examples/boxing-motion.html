@@ -28,7 +28,7 @@ input{accent-color:#87ead1;cursor:pointer;min-width:0}
 <main>
 <header><small>IMPACT LAB　/　BOXING</small><a href="impact-lab.html">검격 실험실 ↗</a></header>
 <h1>펀치의 속도감</h1>
-<p>같은 순간을 비교해 봐. 공격하는 팔이 가장 빠르게 뻗을 때만 장갑의 색과 형태가 궤적을 따라 늘어나.</p>
+<p>펀치의 이동 경로를 따라 장갑이 늘어나는 순간을 비교해 보세요.</p>
 <section><nav aria-label="펀치"><button aria-pressed="false">잽</button><button aria-pressed="true">훅</button><button aria-pressed="false">어퍼컷</button></nav>
 <label>결과<select id="result"><option>적중</option><option>가드</option><option>빗나감</option></select></label>
 <label>길이<input id="strength" type="range" min="0" max="150" value="100" step="5"><output id="amount"></output></label></section>
@@ -37,14 +37,15 @@ input{accent-color:#87ead1;cursor:pointer;min-width:0}
 <figure><figcaption><b>B</b>스미어 적용</figcaption><canvas width="900" height="520"></canvas></figure>
 </article>
 <footer>
-<section><nav><button id="play">재생</button><button id="peak">최고 속도</button><button id="hit">접촉 시점</button></nav>
+<section><nav><button id="play">재생</button><button id="peak">스미어 순간</button><button id="hit">접촉 시점</button></nav>
 <label>재생 속도<select id="rate"><option value="1">정속</option><option value=".25" selected>¼ 배속</option><option value=".1">⅒ 배속</option></select></label></section>
 <input aria-label="동작 시간" id="time" type="range" min="0" max="900" value="300">
 <section><output id="phase"></output><label><input type="checkbox" id="reduce">동작 줄이기</label></section>
 </footer>
-<p>시간 막대로 자세를 확인해 봐. 적중과 가드에서는 원래 장갑 모양으로 멈추고, 빗나가면 그대로 회수해. 여기서 바꾼 값은 게임에 저장되지 않아.</p>
+<p>시간 막대로 동작을 살펴보세요. 적중과 가드에서는 접촉 자세를 잠시 유지하고, 빗나가면 바로 회수합니다.</p>
 </main>
 <script src="../game/motion.js"></script>
+<script src="../game/boxing.js"></script>
 <script>
 const el=id=>document.getElementById(id), canvases=document.querySelectorAll('canvas')
 const buttons=document.querySelectorAll('main>section button'), time=el('time'), reduce=el('reduce')
@@ -52,96 +53,9 @@ const peak=300, contact=375, clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>clamp(x)**2*(3-2*clamp(x))
 let kind=1, playing=false, previous=0, clock=peak
 reduce.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
-function pose(t,hold){
-  const load=ease(t/225), back=ease((t-contact-hold)/270)
-  const swing=ease((t-225)/150), u=swing*(1-back)
-  const wind=load*(1-swing)
-  const target=el('result').selectedIndex===1?283:312
-  const x=193-[14,18,18][kind]*wind+(target-193)*u
-  const y=113+[0,0,32][kind]*wind
-  return [x, y+([0,-20,39][kind])*4*u*(1-u)-[30,34,17][kind]*u]
-}
-function draw(canvas,fx){
-  const c=canvas.getContext('2d'), ink='#101725', red='#f04c45', blue='#45afc1'
-  c.setTransform(2,0,0,2,0,0);c.lineCap=c.lineJoin='round'
-  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
-  function path(points,color,stroke=0){
-    c.beginPath();for(const [x,y] of points)c.lineTo(x,y)
-    if(stroke){c.lineWidth=stroke;c.strokeStyle=color;c.stroke()}
-    else{c.closePath();c.fillStyle=color;c.fill()}
-  }
-  function oval(x,y,w,h,color){
-    c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
-  }
-  const t=clock, result=el('result').selectedIndex, hold=[72,34,0][result]
-  const sample=m=>pose(m,hold), [x,y]=sample(t)
-  const push=result===2?32*ease((t-150)/170)*(1-ease((t-470)/190)):
-    (result===0?14:4)*ease((t-contact)/55)*(1-ease((t-485)/175))
-  const grad=c.createLinearGradient(0,0,0,260)
-  grad.addColorStop(0,'#162238');grad.addColorStop(1,'#50627b');rect(0,0,450,260,grad)
-  for(let i=0;i<6;i++){
-    rect(i*80,0,5,212,'#182637');rect(i*80+15,14,54,4,'#91c7cc')
-    path([[i*80+15,18],[i*80+69,18],[i*80+104,155],[i*80-20,155]],'#8befff09')
-  }
-  for(let i=0;i<35;i++)oval(i*14,166+Math.cos(i*7)*13,13,21,'#223046')
-  for(let i=0;i<3;i++)rect(0,98+i*44,450,5,['#b45656','#b2bcca','#5587ad'][i])
-  rect(0,203,450,60,'#344259');rect(0,207,450,2,'#677589')
-  function glove(a,b,col){
-    oval(a,b,22,19,ink);oval(a,b,19,16,col);oval(a-6,b+8,10,8,col)
-    path([[a-9,b-9],[a+3,b-11],[a+10,b-7]],'#ffffff85',3)
-    path([[a-14,b+8],[a-6,b+12],[a+11,b+9]],'#10172555',4)
-  }
-  function fighter(a,col,mirror){
-    c.save();c.translate(a,0);if(mirror)c.scale(-1,1)
-    oval(-6,240,69,8,'#10172588')
-    const skin=mirror?'#bf7654':'#e7a46e'
-    function limb(p,w,color){path(p,ink,w+5);path(p,color,w)}
-    for(const d of [-1,1]){
-      limb([[d*14,177],[d*31,204],[d*47,233]],18,skin)
-      limb([[d*40,222],[d*47,234],[d*47+13,234]],12,ink)
-    }
-    const lean=mirror?-push:(x-193)*.32
-    c.translate(lean*.32,0)
-    path([[-26,95],[8,92],[28,117],[17,157],[28,185],[-37,185],[-26,152],[-38,123]],ink)
-    path([[-24,98],[7,96],[23,117],[14,152],[-23,152],[-34,123]],col)
-    path([[-26,108],[-6,143],[12,150],[-23,150]],'#0003')
-    rect(-25,154,44,7,'#ece5cb');rect(-10,155,13,5,col)
-    c.translate(lean*.68,0)
-    oval(2,77,25,30,ink);oval(3,78,21,25,skin)
-    path([[-23,86],[-27,60],[-17,46],[-7,49],[7,42],[25,53],[27,65],[0,63],[-9,84]],ink)
-    path([[5,71],[19,74]],ink,4);rect(14,75,4,4,ink);rect(10,90,12,2,ink)
-    oval(-10,81,6,7,skin)
-    const low=mirror && result!==1
-    const gx=low?22:43, gy=low?141:98
-    limb([[10-lean*.68,114],[35,143],[gx,gy]],15,skin);glove(gx,gy,col)
-    if(mirror){
-      const guard=result===1
-      limb([[-19,115],[2,146],[guard?31:7,guard?79:121]],18,skin)
-      glove(guard?31:7,guard?79:121,col)
-    }
-    c.restore()
-  }
-  fighter(356,blue,true)
-  fighter(138,red,false)
-  const shoulder=123+(x-193)*.21
-  const arm=[[shoulder,117],[(shoulder+x)/2-10,y+37-27*clamp((x-193)/119)],[x-12,y+3]]
-  path(arm,ink,25);path(arm,'#e7a46e',19)
-  path([[x-24,y+5],[x-13,y+3]],'#eee4cc',19)
-  if(fx){
-    const sweep=MotionFX.smear({time:t,peak,duration:36,strength:+el('strength').value/75,
-      contact,reduced:reduce.checked,sample})
-    if(sweep.length){
-      for(const [offset,w,col] of [[0,19,ink],[0,16,red],[-8,2,'#ffaaa0']]){
-        const edge=sign=>sweep.map(({point:[a,b],width})=>[a,b+(offset+sign*w)*Math.sqrt(width)])
-        path([...edge(1),...edge(-1).reverse()],col)
-      }
-    }
-  }
-  glove(x,y,red)
-}
 function render(){
   time.value=clock
-  canvases.forEach((cv,i)=>draw(cv,i))
+  canvases.forEach((cv,i)=>Boxing.draw(cv,{t:clock,kind,result:el('result').selectedIndex,fx:i,length:+el('strength').value/100,reduced:reduce.checked}))
   el('amount').value=el('strength').value+'%'
   const r=el('result').selectedIndex
   const stage=clock<225?'준비':clock<contact?'가속':clock<contact+[72,34,0][r]?['적중','가드'][r]:'회수'
