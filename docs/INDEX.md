@@ -14,6 +14,8 @@
 
 [웹툰 렌더링 실험실과 개발 계획](architecture/webtoon.md)
 
+[영상 기반 모션 추출과 캐릭터 이식](architecture/video-to-motion.md)
+
 [공통 타격 연출과 Impact Lab](architecture/combat-feedback.md)
 
 ## 규칙과 설계
@@ -61,6 +63,7 @@
 | 2027-01-01 | 자산 | [재질 프리셋 저장과 재사용](history/2027/01/2027-01-01-presets.md) |
 | 2027-01-01 | 기획 | [두루미 시뮬레이터](history/2027/01/2027-01-01-durumi.md) |
 | 2027-01-01 | 자산 | [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · [조립품](evidence/chest.jpg) · [병영](evidence/chest-camp.jpg) |
+| 2027-01-01 | 모션 | [영상 기반 모션 추출 우선 결정](history/2027/01/2027-01-01-video-to-motion.md) |
 | 2027-01-01 | 전투 | [복싱 스미어 비교](history/2027/01/2027-01-01-boxing.md) |
 | 2027-01-01 | 연출 | [단축법과 눈 가림](history/2027/01/2027-01-01-composition.md) · [흑백 연구](evidence/ink.jpg) · [세로 화면](evidence/ink-mobile.jpg) · [광원 연구](evidence/light-study.jpg) · [마스크 대조](evidence/light-study-mobile.jpg) · [Neon 얼굴](evidence/neon-light.jpg) · [드럼통 회전](evidence/toon-drum.jpg) · [월영 설정화](../examples/wolyoung.html) · [초벌 모델 생성](../tools/wolyoung_blockout.py) · [사선 원근](evidence/thrust-side.jpg) · [사선 강조](evidence/thrust-side-bold.jpg) · [정면 원근](evidence/thrust-front.jpg) · [정면 강조](evidence/thrust-front-bold.jpg) |
 | 2026-12-31 | 협업 | [agy(Antigravity) 공간 개설](history/2026/12/2026-12-31-agy.md) |

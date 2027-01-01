@@ -4,6 +4,8 @@
 
 ## 진행 중인 인계
 
+[Video-to-Motion 개발 계획](architecture/video-to-motion.md) · 설계 완료, 구현 전. 다음 세션은 실사 클립 선정과 오픈소스 자세 추정 도구 비교부터 시작한다. 잽과 가드 복귀를 첫 후보로 삼아 원본·골격·다른 체형 캐릭터를 동기 재생한다. 스미어는 이식 검증 뒤에 적용한다. [결정 기록](history/2027/01/2027-01-01-video-to-motion.md)
+
 [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · fad07d4 구현·검사 완료, 공개 배포 보류. Impact Lab 복싱 링크 추가에 따른 REVIEW를 해결한 후 실제 배포 SHA를 다시 확인한다.
 
 [구도·작화·전투 연출 계획](architecture/composition.md) · [해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) 기준 장면·[앵글 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles)·투시선과 소실점·기울기·화면 배치를 구현하고 검증했다. [화각 비교](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#lens)에서 위치 고정과 거리 보정을 비교할 수 있다. [곡선 투영](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#curves)에서 일반 광각·어안·파니니의 용마루와 얼굴 비율을 비교한다. [단축법 실험](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#thrust)에서 사선·정면의 손과 칼날 강조, 눈 가림을 비교한다. [검증 기록](history/2027/01/2027-01-01-composition.md) · [흑백 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-lab.html#print)에서 월영의 여백·먹칠·빗금·조합·채색을 비교하고 PNG로 저장한다. [광원 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-light.html)에서 좌측광·정면광·우측광과 얼굴·목 마스크를 대조한다. 월영 기본 작화를 Neon 선화로 바꾸고 [입체 작화 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/toon-lab.html)에서 드럼통 회전을 검증했다. [월영 전신 설정화](https://dudupunch0-sketch.github.io/ai-game-sys/examples/wolyoung.html)와 Blender 초벌 모델을 겹쳐 볼 수 있다. 다음은 얼굴·검 형상과 관절 변형 검증이다. [결정 기록](history/2026/12/2026-12-31-composition.md)
