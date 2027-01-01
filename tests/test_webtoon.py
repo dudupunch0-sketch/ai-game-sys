@@ -15,7 +15,7 @@ class Webtoon(unittest.TestCase):
             page = browser.new_page(viewport={'width': 1150, 'height': 820})
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
-            page.goto(lab.as_uri())
+            page.goto(lab.as_uri()+'#code')
 
             def png():
                 return page.eval_on_selector('#view', 'c => c.toDataURL().split(",")[1]')
@@ -61,7 +61,7 @@ class Webtoon(unittest.TestCase):
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.goto((root/'examples/webtoon-lab.html').as_uri()+'#gemini')
-            page.wait_for_selector('#inkSource:checked', state='attached')
+            page.wait_for_selector('#inkSource:enabled:checked', state='attached')
             self.assertTrue(page.is_disabled('#hatch'))
             self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
 
@@ -94,6 +94,7 @@ class Webtoon(unittest.TestCase):
             page = browser.new_page()
             page.goto(lab.as_uri())
             page.wait_for_selector('#inkSource:enabled', state='attached')
+            self.assertTrue(page.is_checked('#inkSource'))
             for source in ['코드 작화', 'Gemini 선화']:
                 page.get_by_text(source, exact=True).click()
                 page.wait_for_function("() => document.querySelector('#hatch').disabled === "
@@ -188,6 +189,14 @@ class Webtoon(unittest.TestCase):
             errors = []
             page.on('pageerror', lambda error: errors.append(str(error)))
             page.goto(lab.as_uri())
+            page.wait_for_selector('#art:enabled',state='attached')
+            self.assertEqual(page.input_value('#art'),'neon')
+            frames = set()
+            for mode in ('base','cel','mask'):
+                page.click(f'[data-mode={mode}]')
+                frames.update(page.eval_on_selector_all('.views canvas','cs=>cs.map(c=>c.toDataURL())'))
+            self.assertEqual(len(frames),9)
+            page.select_option('#art','code')
             page.uncheck('#face')
             for width in (1150,390,320):
                 page.set_viewport_size(dict(width=width,height=820))
@@ -243,4 +252,49 @@ class Webtoon(unittest.TestCase):
             import struct
             self.assertEqual(struct.unpack('>II',board.value.path().read_bytes()[16:24]),(1770,1930))
             self.assertFalse(errors,errors)
+            browser.close()
+
+    @unittest.skipUnless(os.getenv('REQUIRE_WEBGL')=='1','WebGL 2 required')
+    def test_toon_drum(self):
+        lab = Path(__file__).resolve().parents[1]/'examples/toon-lab.html'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page()
+            page.goto(lab.as_uri())
+            self.assertTrue(page.is_enabled('#play'),page.inner_text('footer'))
+            data=page.evaluate("""() => {
+              const canvas=document.querySelectorAll('canvas')[1]
+              const gl=canvas.getContext('webgl2')
+              function pixels(angle,off){
+                const slider=document.getElementById('angle')
+                slider.value=angle
+                if(off)document.getElementById(off).checked=false
+                slider.dispatchEvent(new Event('input',{bubbles:true}))
+                const bytes=new Uint8Array(canvas.width*canvas.height*4)
+                gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,bytes)
+                if(off)document.getElementById(off).checked=true
+                return bytes
+              }
+              const ref=pixels(0)
+              function difference(b){
+                let sum=0
+                for(let i=0;i<b.length;i++)sum+=Math.abs(ref[i]-b[i])
+                return sum/b.length
+              }
+              return {wrap:difference(pixels(360)),error:gl.getError(),
+                near:[359,1].map(a=>difference(pixels(a))),
+                far:[90,180,270].map(a=>difference(pixels(a))),
+                effects:['outline','rim','hatch','cel'].map(id=>difference(pixels(0,id)))}
+            }""")
+            self.assertEqual(data['error'],0)
+            self.assertEqual(data['wrap'],0)
+            self.assertGreater(min(data['effects']),0)
+            self.assertLess(max(data['near']),min(data['far']),data)
+            page.click('#play')
+            page.wait_for_function("document.getElementById('angle').value>0")
+            page.click('#reset')
+            self.assertEqual(page.input_value('#angle'),'0')
+            page.set_viewport_size(dict(width=320,height=780))
+            self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
             browser.close()

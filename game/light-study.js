@@ -10,16 +10,18 @@
   }
   const dialog=document.querySelector('dialog')
   let mode='cel',direction=0,comparison
+  const neon=()=>el('art').value==='neon'
+  const faceBox=()=>neon()?[48,214,460,520]:[140,150,460,520]
   function render(index,kind){
     const canvas=document.createElement('canvas')
     canvas.width=800
     canvas.height=1000
-    Webtoon.render(canvas,drawSwordswoman,{stage:2,light:index-1,hatch:false,rim:false,
+    Webtoon.render(canvas,neon()?drawInkPortrait:drawSwordswoman,{stage:2,light:index-1,hatch:false,rim:false,
       lightStudy:kind==='base'?undefined:kind})
     return canvas
   }
   function show(target,index,kind){
-    const crop=el('face').checked?[140,150,460,520]:[0,0,800,1000]
+    const crop=el('face').checked?faceBox():[0,0,800,1000]
     target.width=crop[2]
     target.height=crop[3]
     target.getContext('2d').drawImage(render(index,kind),...crop,0,0,target.width,target.height)
@@ -58,7 +60,7 @@
   }
   function save(canvas,name){
     const a=document.createElement('a')
-    a.download='월영-'+name+'.png'
+    a.download=(neon()?'월영-Neon-':'월영-코드-')+name+'.png'
     a.href=canvas.toDataURL()
     a.click()
   }
@@ -71,14 +73,14 @@
     c.fillRect(0,0,page.width,page.height)
     c.fillStyle='#ffd0a5'
     c.font='bold 34px sans-serif'
-    c.fillText('월영   /   광원 연구',42,66)
+    c.fillText('월영   /   광원 연구     ·     '+(neon()?'Neon 선화':'코드 작화'),42,66)
     names.forEach((name,i)=>c.fillText(name,425+i*490,136))
     Object.entries(labels).forEach(([kind,label],row)=>{
       const y=170+row*555
       c.fillStyle='#fff7ef'
       c.font='bold 30px sans-serif'
       c.fillText(label,42,y+265)
-      names.forEach((_,i)=>c.drawImage(render(i,kind),140,150,460,520,270+i*490,y,460,520))
+      names.forEach((_,i)=>c.drawImage(render(i,kind),...faceBox(),270+i*490,y,460,520))
     })
     c.font='26px sans-serif'
     ;['기본 그림자','짙은 그림자','반사광'].forEach((name,i)=>{
@@ -96,5 +98,14 @@
   el('split').oninput=split
   el('save').onclick=()=>save(render(direction,comparison),names[direction]+'-'+labels[comparison])
   el('export').onclick=()=>save(board(),'광원-비교표')
-  paint()
+  el('art').onchange=paint
+  function ready(ok){
+    el("art").disabled=el("export").disabled=false
+    el('art').options[0].disabled=!ok
+    el('art').value=ok&&location.hash!=='#code'?'neon':'code'
+    el('loading').textContent=ok?'':'Neon 원본을 열 수 없어 코드 작화를 표시합니다.'
+    paint()
+  }
+  if(window.inkReady)window.inkReady.then(()=>ready(true),()=>ready(false))
+  else ready(false)
 })()

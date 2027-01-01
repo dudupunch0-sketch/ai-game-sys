@@ -40,7 +40,7 @@ input[type=range]{width:62%}
 #save{background:#f2bb94;color:#20191a;font-weight:bold;flex:1}
 footer{padding:18px 0;color:#aaa4af;font-size:13px}
 @media(max-width:760px){
- article{display:block}figure{width:min(100%,39vh)}header{font-size:12px;padding:9px 0;margin-bottom:10px}
+ header{flex-wrap:wrap}article{display:block}figure{width:min(100%,39vh)}header{font-size:12px;padding:9px 0;margin-bottom:10px}
  section{margin:12px auto;max-width:470px}h1{font-size:24px;display:inline;margin-right:10px}
  nav canvas{max-height:58px;object-fit:cover}p{min-height:0;margin-bottom:8px;font-size:14px}
 }
@@ -51,7 +51,7 @@ footer{padding:18px 0;color:#aaa4af;font-size:13px}
 @media(max-width:400px){.sources label{padding:7px 2px;font-size:12px}nav button{font-size:12px}#printTools{font-size:13px}}
 </style>
 <main>
-<header><b>WEBTOON LAB</b><a href="webtoon-light.html">광원 연구 ↗</a><a href="asset-studio.html">자산 제작실 ↗</a></header>
+<header><b>WEBTOON LAB</b><a href="webtoon-light.html">광원 연구 ↗</a><a href="toon-lab.html">3D 연구 ↗</a><a href="asset-studio.html">자산 제작실 ↗</a></header>
 <article>
 <figure>
 <canvas id="view" width="800" height="1000" aria-label="월영 검사 공정 미리보기"></canvas>
@@ -63,8 +63,8 @@ footer{padding:18px 0;color:#aaa4af;font-size:13px}
 <small>무협 단편 · 월영</small>
 <h1>달빛을 가르는 검</h1>
 <div class="sources" role="radiogroup" aria-label="작화 방식">
-<label><input id="codeSource" type="radio" name="source" checked>코드 작화</label>
-<label><input id="inkSource" type="radio" name="source" disabled>Gemini 선화</label>
+<label><input id="codeSource" type="radio" name="source" >코드 작화</label>
+<label><input id="inkSource" type="radio" name="source" disabled checked>Gemini 선화</label>
 <label><input id="printSource" type="radio" name="source">흑백 연구</label>
 </div>
 <div id="sourceNote" role="status"></div>
@@ -109,7 +109,7 @@ function selectSource(){
   el('lighting').hidden=isPrint
   el('compareLabel').textContent=isPrint?'좌우 비교':'선화와 비교'
   document.querySelector('nav').setAttribute('aria-label',isPrint?'흑백 표현':'제작 공정')
-  const ink=location.hash==='#gemini'&&!el('inkSource').disabled
+  const ink=(!location.hash||location.hash==='#gemini')&&!el('inkSource').disabled
   if(!el('hatch').disabled)codeHatch=el('hatch').checked
   portrait=ink?window.drawInkPortrait:drawSwordswoman
   el(isPrint?'printSource':ink?'inkSource':'codeSource').checked=true
@@ -193,15 +193,16 @@ function download(canvas,name){
 el('board').onclick=()=>download(PrintStudy.board(),'월영-흑백-비교표')
 el('save').onclick=()=>download(el('view'),isPrint?'월영-'+PrintStudy.names[printIndex]:(el('inkSource').checked?'월영-Gemini-':'월영-')+Webtoon.stages[stage])
 el('printSource').onchange=()=>{location.hash='print'}
-el('codeSource').onchange=()=>{location.hash=''}
+el('codeSource').onchange=()=>{location.hash='code'}
 el('inkSource').onchange=()=>{location.hash='gemini'}
 let inkStatus='Gemini 선화를 불러오는 중입니다.'
 window.addEventListener('hashchange',selectSource)
-selectSource()
+if(location.hash==='#print'||location.hash==='#code')selectSource()
+else el('sourceNote').textContent=inkStatus
 
 function inkUnavailable(){
   inkStatus='Gemini 선화를 불러오지 못했습니다. 코드 작화는 계속 사용할 수 있습니다.'
-  if(!isPrint)el('sourceNote').textContent=inkStatus
+  selectSource()
 }
 if(window.inkReady){
   window.inkReady.then(()=>{

@@ -10,11 +10,11 @@
 
 ### 광원 연구
 
-[광원 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-light.html) · [방향별 비교](../evidence/light-study.jpg) · [세로 화면](../evidence/light-study-mobile.jpg)
+[광원 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/webtoon-light.html) · [Neon 기본 화면](../evidence/neon-light.jpg) · [코드 작화 비교](../evidence/light-study.jpg) · [세로 화면](../evidence/light-study-mobile.jpg)
 
 - 화면 기준 좌측광·정면광·우측광을 한 줄로 본다. **얼굴 확대**를 끄면 검까지 확인할 수 있다.
 - 그림을 누른 뒤 경계를 밀어 왼쪽 기존 명암과 오른쪽 새 명암을 비교한다. **영역 확인**에서는 기본 그림자, 짙은 그림자, 반사광을 서로 다른 색으로 표시한다. 오른쪽 원본 PNG는 전체 그림을 저장한다.
-- [월영 작화](../../game/swordswoman.js)의 채색 단계에서 `lightStudy`를 `cel` 또는 `mask`로 지정한다. 광원 값은 −1, 0, 1이다. [비교 화면](../../game/light-study.js)은 이 세 값만 사용한다. 중간 각도나 다른 자세에 대한 자동 보간은 검증하지 않았다. 기존 광원 슬라이더와 Gemini 선화는 그대로 유지한다.
+- [Neon 선화](../../game/ink-portrait.js)가 기본이다. [코드 작화](../../game/swordswoman.js)의 채색 단계에서 `lightStudy`를 `cel` 또는 `mask`로 지정한다. 광원 값은 −1, 0, 1이다. [비교 화면](../../game/light-study.js)은 이 세 값만 사용한다. 중간 각도나 다른 자세에 대한 자동 보간은 검증하지 않았다. 흑백 연구는 빗금 분리가 가능한 코드 작화를 유지한다.
 
 ### 흑백 연구
 
@@ -33,7 +33,7 @@
 
 - [x] 오리지널 검사 한 장면을 고정해 선화, 명암, 채색, 배경, 보정을 비교하고 PNG로 저장한다.
 - [x] 빗금과 역광을 분리하고 광원 방향을 바꿔 얼굴과 실루엣을 확인한다.
-- [ ] 기존 [재질 제작실](asset-pipeline.md)에서 같은 메시의 기존 재질과 단계형 명암, 외곽선, 역광을 비교한다. 회전 중 선 두께와 빗금이 튀지 않는지 확인한다.
+- [x] [입체 작화 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/toon-lab.html)에서 [재질 제작실](asset-pipeline.md)의 드럼통을 끌거나 자동 회전한다. 단계형 명암을 켜면 외곽선, 테두리 빛과 빗금을 따로 바꿀 수 있다. [화면 비교](../evidence/toon-drum.jpg)
 
 ### 캐릭터와 입체화
 

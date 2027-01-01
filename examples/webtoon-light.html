@@ -39,18 +39,21 @@ figure:focus-within{outline:2px solid #ffbf8c}
  .views{gap:5px}.views span{padding:7px 0;text-align:center}.views span:after{content:''}
  nav{gap:4px}.legend{gap:10px}footer{margin:10px 0;padding:12px 0}
 }
+select{color:#f7bf92;background:#28252a;border:1px solid #65514a;border-radius:6px;padding:9px;font:inherit}
 </style>
 <main>
-<header><b>WEBTOON LAB</b><a href="webtoon-lab.html#print">흑백 연구 ↗</a></header>
+<header><b>WEBTOON LAB</b><a href="webtoon-lab.html">웹툰 실험실 ↗</a><a href="toon-lab.html">3D 연구 ↗</a></header>
 <div class="tools">
 <h1>월영 · 광원 연구</h1>
+<select id="art" disabled aria-label="작화 선택"><option value="neon" disabled>Neon 선화</option><option value="code">코드 작화</option></select>
 <nav aria-label="명암 표현"><button data-mode="base">기존 명암</button><button data-mode="cel">새 명암</button><button data-mode="mask">영역 확인</button></nav>
 <label><input type="checkbox" id="face" checked> 얼굴 확대</label>
 </div>
 <section class="views" aria-label="화면 기준 광원 방향"></section>
+<div id="loading" role="status">Neon 선화를 불러오는 중입니다.</div>
 <p id="note" role="status"></p>
 <div class="legend" hidden><span style="--swatch:#5361c9">기본 그림자</span><span style="--swatch:#822d79">짙은 그림자</span><span style="--swatch:#ffd375">반사광</span></div>
-<footer><span>그림을 눌러 기존 명암과 좌우로 비교하세요.</span><button id="export">전체 비교표 PNG 저장</button></footer>
+<footer><span>그림을 눌러 기존 명암과 좌우로 비교하세요.</span><button id="export" disabled>전체 비교표 PNG 저장</button></footer>
 </main>
 <dialog aria-labelledby="title">
 <div class="bar"><strong id="title"></strong><button id="close">닫기</button></div>
@@ -59,5 +62,6 @@ figure:focus-within{outline:2px solid #ffbf8c}
 </dialog>
 <script src="../game/webtoon.js"></script>
 <script src="../game/swordswoman.js"></script>
+<script src="../game/ink-portrait.js"></script>
 <script src="../game/light-study.js"></script>
 </html>
