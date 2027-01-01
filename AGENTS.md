@@ -16,6 +16,7 @@
 
 - [웹툰 렌더링 실험실](docs/architecture/webtoon.md)
 
+- [두루미 시뮬레이터 아이디어 노트](docs/games/durumi.md)
 - [Paradox Arcade](docs/games/paradox-arcade.md)
 
 - [공통 타격 연출과 Impact Lab](docs/architecture/combat-feedback.md)

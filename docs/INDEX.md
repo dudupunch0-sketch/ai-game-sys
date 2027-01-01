@@ -4,6 +4,8 @@
 
 [PC에서 실행](../README.md#바로-플레이) · [GitHub Pages](../README.md#github-pages) · [빌더 설치와 실행](../README.md#빌더-실행)
 
+[두루미 시뮬레이터 아이디어 노트](games/durumi.md)
+
 [Paradox Arcade](games/paradox-arcade.md) · [첫 추격 실험](history/2026/12/2026-12-30-paradox.md)
 
 [촬영 모드와 횡단보도](games/crosswalk.md)
@@ -56,6 +58,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2027-01-01 | 기획 | [두루미 시뮬레이터](history/2027/01/2027-01-01-durumi.md) |
 | 2027-01-01 | 자산 | [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · [조립품](evidence/chest.jpg) · [병영](evidence/chest-camp.jpg) |
 | 2027-01-01 | 전투 | [복싱 스미어 비교](history/2027/01/2027-01-01-boxing.md) |
 | 2027-01-01 | 연출 | [단축법과 눈 가림](history/2027/01/2027-01-01-composition.md) · [흑백 연구](evidence/ink.jpg) · [세로 화면](evidence/ink-mobile.jpg) · [광원 연구](evidence/light-study.jpg) · [마스크 대조](evidence/light-study-mobile.jpg) · [사선 원근](evidence/thrust-side.jpg) · [사선 강조](evidence/thrust-side-bold.jpg) · [정면 원근](evidence/thrust-front.jpg) · [정면 강조](evidence/thrust-front-bold.jpg) |
