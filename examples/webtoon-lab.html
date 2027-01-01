@@ -44,6 +44,11 @@ footer{padding:18px 0;color:#aaa4af;font-size:13px}
  section{margin:12px auto;max-width:470px}h1{font-size:24px;display:inline;margin-right:10px}
  nav canvas{max-height:58px;object-fit:cover}p{min-height:0;margin-bottom:8px;font-size:14px}
 }
+#printTools:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0}
+#printTools label{border:0;padding:0}
+#printTools select{background:#27262d;color:inherit;font:inherit;padding:7px;border:1px solid #57535a;border-radius:5px}
+#printTools button{padding:7px 10px;font-size:14px}
+@media(max-width:400px){.sources label{padding:7px 2px;font-size:12px}nav button{font-size:12px}#printTools{font-size:13px}}
 </style>
 <main>
 <header><b>WEBTOON LAB</b><a href="asset-studio.html">자산 제작실 ↗</a></header>
@@ -60,45 +65,68 @@ footer{padding:18px 0;color:#aaa4af;font-size:13px}
 <div class="sources" role="radiogroup" aria-label="작화 방식">
 <label><input id="codeSource" type="radio" name="source" checked>코드 작화</label>
 <label><input id="inkSource" type="radio" name="source" disabled>Gemini 선화</label>
+<label><input id="printSource" type="radio" name="source">흑백 연구</label>
 </div>
 <div id="sourceNote" role="status"></div>
 <nav aria-label="제작 공정"></nav>
 <p id="note" aria-live="polite"></p>
-<label>선화와 비교<input type="checkbox" id="compare"></label>
+<div id="printTools" hidden><label>비교 기준<select id="reference"></select></label><button id="board">비교표 PNG 저장</button></div>
+<label><span id="compareLabel">선화와 비교</span><input type="checkbox" id="compare"></label>
+<div id="lighting">
 <label><span>광원 방향 <span id="direction" aria-hidden="true"></span></span><input id="light" type="range" min="-100" max="100" value="65"></label>
 <label><span>명암 강도 <span id="amount" aria-hidden="true"></span></span><input id="strength" type="range" min="35" max="150" value="100" step="5"></label>
 <div class="row"><label style="border:0;padding:0"><input type="checkbox" id="hatch" checked><span id="hatchLabel">빗금</span></label><label style="border:0;padding:0"><input type="checkbox" id="rim" checked>역광</label></div>
+</div>
 <div class="row"><button id="reset">초기화</button><button id="save">현재 공정 PNG 저장</button></div>
 <footer>비교할 때 그림 위를 좌우로 밀어 보세요. 저장한 그림에는 비교선이 들어가지 않습니다.</footer>
 </section></article></main>
 <script src="../game/webtoon.js"></script>
+<script src="../game/print-study.js"></script>
 <script src="../game/swordswoman.js"></script>
 <script src="../game/ink-portrait.js"></script>
 <script>
 const el=id=>document.getElementById(id)
 const notes=['윤곽선과 옷 주름만 남겨 동작을 확인합니다.','빛이 닿지 않는 면과 빗금의 밀도를 확인합니다.','머리와 옷, 장신구에 고유한 색을 입힙니다.','달과 산을 겹쳐 인물의 윤곽을 드러냅니다.','검기와 불티를 더하고 화면 가장자리를 어둡게 합니다.']
-let stage=4, portrait=drawSwordswoman, codeHatch=true
+let isPrint=false,printIndex=3,stage=4, portrait=drawSwordswoman, codeHatch=true
 const buttons=Webtoon.stages.map((name,i)=>{
   const b=document.createElement('button'),thumb=document.createElement('canvas')
   thumb.width=128
   thumb.height=160
   b.append(thumb,name)
-  b.onclick=()=>{stage=i;paint()}
+  b.onclick=()=>{if(isPrint)printIndex=i;else stage=i;paint()}
   document.querySelector('nav').append(b)
   return b
 })
+for(const name of PrintStudy.names)el('reference').add(new Option(name))
 function selectSource(){
+  const next=location.hash==='#print'
+  if(isPrint!==next){
+    el('compare').checked=false
+    el('split').value=50
+  }
+  isPrint=next
+  el('printTools').hidden=!isPrint
+  el('lighting').hidden=isPrint
+  el('compareLabel').textContent=isPrint?'좌우 비교':'선화와 비교'
+  document.querySelector('nav').setAttribute('aria-label',isPrint?'흑백 표현':'제작 공정')
   const ink=location.hash==='#gemini'&&!el('inkSource').disabled
   if(!el('hatch').disabled)codeHatch=el('hatch').checked
   portrait=ink?window.drawInkPortrait:drawSwordswoman
-  el(ink?'inkSource':'codeSource').checked=true
+  el(isPrint?'printSource':ink?'inkSource':'codeSource').checked=true
   el('hatch').disabled=ink
   el('hatch').checked=ink||codeHatch
   el('hatchLabel').textContent=ink?'빗금 (선화에 고정)':'빗금'
+  if(el('inkSource').disabled&&!isPrint)el('sourceNote').textContent=inkStatus
   if(!el('inkSource').disabled){
     el('sourceNote').textContent=ink?'Gemini Neon 모드로 생성한 선화에 수작업 마스크를 적용했습니다. 코드 작화와 구도가 다릅니다.':''
   }
-  buttons.forEach((b,i)=>Webtoon.render(b.querySelector('canvas'),portrait,{stage:i,light:.65,hatch:true,rim:true}))
+  if(isPrint)el('sourceNote').textContent='월영 코드 작화 · 같은 구도와 선으로 비교합니다.'
+  buttons.forEach((b,i)=>{
+    b.lastChild.textContent=(isPrint?PrintStudy.names:Webtoon.stages)[i]
+    const canvas=b.querySelector('canvas')
+    if(isPrint)PrintStudy.draw(canvas,i)
+    else Webtoon.render(canvas,portrait,{stage:i,light:.65,hatch:true,rim:true})
+  })
   paint()
 }
 function splitView(){
@@ -107,7 +135,23 @@ function splitView(){
   el('cut').style.left=x+'%'
 }
 function paint(){
-  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===stage))
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===(isPrint?printIndex:stage)))
+  if(isPrint){
+    const menu=el('reference')
+    if(menu.selectedIndex===printIndex)menu.selectedIndex=printIndex===0?3:0
+    const ref=menu.selectedIndex
+    for(const option of menu.options)option.disabled=option.index===printIndex
+    el('split').setAttribute('aria-label','왼쪽 '+PrintStudy.names[ref]+' 비율')
+    el('note').textContent=PrintStudy.notes[printIndex]
+    PrintStudy.draw(el('view'),printIndex)
+    el('compare').disabled=false
+    const compare=el('compare').checked
+    for(const id of ['cut','split','before'])el(id).hidden=!compare
+    if(compare)PrintStudy.draw(el('before'),ref)
+    splitView()
+    return
+  }
+  el('split').setAttribute('aria-label','왼쪽 선화 비율')
   const inkNotes=['원본 선화의 윤곽과 빗금을 확인합니다.','광원 방향을 바꿔 고정된 빗금 위로 드리우는 그림자를 확인합니다.']
   el('note').textContent=el('inkSource').checked&&inkNotes[stage]||notes[stage]
   const options={stage,strength:el('strength').value/100,light:el('light').value/100,hatch:el('hatch').checked,rim:el('rim').checked}
@@ -123,27 +167,41 @@ function paint(){
   if(compare)Webtoon.render(el('before'),portrait,{...options,stage:0})
   splitView()
 }
+el('reference').onchange=()=>{el('compare').checked=true;paint()}
 el('split').oninput=splitView
 for(const id of ['strength','light','hatch','rim','compare'])el(id).oninput=paint
 el('reset').onclick=()=>{
+  if(isPrint){
+    printIndex=3
+    el('reference').selectedIndex=0
+    el('compare').checked=false
+    el('split').value=50
+    paint()
+    return
+  }
   stage=4
   codeHatch=true
   document.querySelectorAll('input:not([type=radio])').forEach(i=>{i.value=i.defaultValue;i.checked=i.defaultChecked})
   paint()
 }
-el('save').onclick=()=>{
+function download(canvas,name){
   const a=document.createElement('a')
-  a.download=(el('inkSource').checked?'월영-Gemini-':'월영-')+Webtoon.stages[stage]+'.png'
-  a.href=el('view').toDataURL()
+  a.download=name+'.png'
+  a.href=canvas.toDataURL()
   a.click()
 }
+el('board').onclick=()=>download(PrintStudy.board(),'월영-흑백-비교표')
+el('save').onclick=()=>download(el('view'),isPrint?'월영-'+PrintStudy.names[printIndex]:(el('inkSource').checked?'월영-Gemini-':'월영-')+Webtoon.stages[stage])
+el('printSource').onchange=()=>{location.hash='print'}
 el('codeSource').onchange=()=>{location.hash=''}
 el('inkSource').onchange=()=>{location.hash='gemini'}
+let inkStatus='Gemini 선화를 불러오는 중입니다.'
 window.addEventListener('hashchange',selectSource)
 selectSource()
-el('sourceNote').textContent='Gemini 선화를 불러오는 중입니다.'
+
 function inkUnavailable(){
-  el('sourceNote').textContent='Gemini 선화를 불러오지 못했습니다. 코드 작화는 계속 사용할 수 있습니다.'
+  inkStatus='Gemini 선화를 불러오지 못했습니다. 코드 작화는 계속 사용할 수 있습니다.'
+  if(!isPrint)el('sourceNote').textContent=inkStatus
 }
 if(window.inkReady){
   window.inkReady.then(()=>{

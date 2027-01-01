@@ -19,4 +19,10 @@
 
 [회귀 검사](../../../../tests/test_composition.py)는 Node에서 기준점의 일치를, Chromium에서 가로·세로의 가림과 손 너비, 관절 표시, 실험 전환 후 더치 구도와 저장값 복원을 검사한다. 실행 명령은 `REQUIRE_WEBGL=1 python -m unittest discover -s tests -p test_composition.py -v`다. 모바일은 모의 화면이다. 실제 게임의 충돌이나 움직이는 인물은 검사 범위에 포함하지 않았다.
 
-다음은 Webtoon Lab에서 흰 여백, 먹칠, 빗금, 조합, 채색을 같은 선화로 비교한다.
+## 월영의 흑백 표현
+
+기준 5e032b0. [Webtoon Lab](../../../../examples/webtoon-lab.html#print)의 흑백 연구는 코드 작화에만 적용한다. Gemini 선화의 빗금은 원본에 포함되어 독립적으로 끌 수 없다. [표현별 사용법](../../../architecture/webtoon.md#흑백-연구)
+
+[가로 화면](../../../evidence/ink.jpg)과 [세로 화면](../../../evidence/ink-mobile.jpg)에서 먹칠은 머리와 옷의 큰 덩어리를 강조했고, 조합은 눈과 칼날의 여백을 남기면서 턱 밑을 보완했다. 빗금은 부위별 윤곽 안에서 두 곡선 사이를 보간한다. 자동 명암 추론은 사용하지 않았다.
+
+[Chromium 검사](../../../../tests/test_webtoon.py)에서 각 표현의 픽셀 차이, 기본 선화와 여백의 일치, 비교 기준 교체, 비교 중 단독 PNG, 비교표 크기, 좁은 화면의 가로 넘침, 초기화와 Gemini 전환을 확인했다. 실기기 검증은 남아 있다. 다음은 광원별 마스크와 수작업 기준 대조다.
