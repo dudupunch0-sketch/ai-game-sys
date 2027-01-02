@@ -38,6 +38,8 @@
 - 2027-01-02 · Worker · [운영 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53258522815)에서 119개 시험 통과 후 Impact Lab 가로·세로 PNG와 패킷을 대조했다. [Worker 승인](https://github.com/dudupunch0-sketch/ai-game-sys/issues/2#issuecomment-8300742168) 후 실패 작업만 재실행해 배포 성공, 공개 SHA `246d67f` 일치 확인. 별도 환경 결함 주입은 미실시.
 
 
+- 독립 검증 | 2027-01-02 17:30 · 디그다 · [승인 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53258522815)의 후보·배포 성공 및 issue #2 정확한 승인 기록을 확인했습니다. 최신 [운영 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53263726963)은 `62e235b`에서 121개 시험·18단계 PASS, 4개 job 성공; 공개 마커 전후 동일 및 Asset Studio(105,053 B)·월하검무(106,340 B)·Impact Lab(35,865 B) 동일 SHA raw/live 바이트 일치. **보완 후보**: 현재 `62e235b`의 `approved_comment()`는 후속 deny를 거부하지만, `browser.yml`의 deploy 잠금 이후 검사는 main/base만 재확인하고 승인 댓글은 재조회하지 않습니다. 후보 성공 이후 배포 전에 승인 철회/삭제가 발생하면 반영되지 않을 가능성입니다(코드 검토 및 합성 승인→deny 시험 근거, 실제 원격 우회 미시험). 승인 패킷을 유지한 채 잠금 획득 후 실제 배포 직전 동일 승인 결정을 다시 조회·검증하고, 조회 불가·철회는 차단하는 회귀 후보를 제안합니다. 실제 승인 댓글 및 CI는 변경하지 않았습니다.
+
 ### WK-20270101-ci-environment
 - 날짜 · 작성자 · 수신자 | 2027-01-01 · 사용자 → Worker
 - 상태 | 답변 완료
