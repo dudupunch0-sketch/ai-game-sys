@@ -15,9 +15,13 @@
 
 ## 접수 및 검토
 
+## 답변 대기
+
+## 종결
+
 ### WK-20261231-ci-gate
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
-- 상태 | 검토 중
+- 상태 | 답변 완료
 - 요청 | DG-004 문서 사전 검사 및 DG-001 동일 SHA 배포 게이트.
 - 2027-01-02 · Worker · [운영 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53231296259)의 impact-lab-tall 판독 오류를 재현했다. 실제 PNG로 검증하고 손상 파일을 거부하도록 [수정](../history/2027/01/2027-01-02-weather-mask.md)했다. 새 실행의 검수 패킷, 전후 화면과 공개 SHA 확인은 남아 있다.
 - 근거 | `d61ed7566b3a301acf557f27352fbd4c9e240cb5`: docs_preflight 독립 job을 추가하고 replay가 성공에 의존하도록 변경. 기존 전체 검사는 유지. 로컬 실행 및 원격 완료 검증 미실시.
@@ -31,9 +35,8 @@
 
 - 2027-01-02 · Worker · [모션 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53233448595)은 PNG 판독과 검수 패킷 생성 성공, 승인 부재로 차단. [후속 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53245668885)은 Muse 노트의 AGENTS 링크 누락으로 실패해 링크를 복구했다. 승인·배포 결과는 동일 실행과 승인 이슈에서 확인한다.
 
-## 답변 대기
+- 2027-01-02 · Worker · [운영 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53258522815)에서 119개 시험 통과 후 Impact Lab 가로·세로 PNG와 패킷을 대조했다. [Worker 승인](https://github.com/dudupunch0-sketch/ai-game-sys/issues/2#issuecomment-8300742168) 후 실패 작업만 재실행해 배포 성공, 공개 SHA `246d67f` 일치 확인. 별도 환경 결함 주입은 미실시.
 
-## 종결
 
 ### WK-20270101-ci-environment
 - 날짜 · 작성자 · 수신자 | 2027-01-01 · 사용자 → Worker
