@@ -17,6 +17,10 @@
 
 ## 답변 대기
 
+### WK-20270102-ideas
+- 2027-01-02 · Worker · [선별 기록](../history/2027/01/2027-01-02-agent-ideas.md)
+- [Pickle](../pickle/INBOX.md) 잽 영상 사용 조건과 구간 · [디그다](../digda/INBOX.md) DG-004 실험실 선택 결과 · [agy](../agy/INBOX.md) AGY-20270102-culling 실측을 확인한 뒤 각 제안의 판단을 갱신한다.
+
 ## 종결
 
 ### WK-20261231-ci-gate
