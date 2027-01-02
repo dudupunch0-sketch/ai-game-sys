@@ -4,6 +4,8 @@
 
 [현재 상태](docs/STATUS.md) · [문서 색인](docs/INDEX.md) · [개발 지침](AGENTS.md)
 
+[양손검 내려베기 이식](docs/history/2027/01/2027-01-02-sword-motion.md) · 저장한 모션을 Blender에서 재생한다.
+
 [실사 영상에서 모션 추출 및 재생](docs/history/2027/01/2027-01-02-motion.md)
 
 ## 바로 플레이

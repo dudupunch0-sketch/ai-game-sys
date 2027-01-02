@@ -60,6 +60,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2027-01-02 | 모션 | [양손검 내려베기 이식](history/2027/01/2027-01-02-sword-motion.md) |
 | 2027-01-02 | 협업 | [에이전트 제안 선별과 재검토 조건](history/2027/01/2027-01-02-agent-ideas.md) |
 | 2027-01-02 | 모션 | [팔벌려뛰기 실사 추출과 다른 체형 이식](history/2027/01/2027-01-02-motion.md) |
 | 2027-01-02 | 자산 | [목판·바위·상자 맵과 Blender OBJ](history/2027/01/2027-01-02-surface-maps.md) · [목판](evidence/mask-wood.jpg) · [바위](evidence/mask-rock.jpg) · [상자](evidence/mask-chest.jpg) |

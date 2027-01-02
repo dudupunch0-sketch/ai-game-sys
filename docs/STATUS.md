@@ -4,6 +4,8 @@
 
 ## 진행 중인 인계
 
+[양손검 내려베기 이식](history/2027/01/2027-01-02-sword-motion.md) · 월영 Blender 액션과 두 시점 검증 완료. 무기는 수동 표식 보간, 하체는 고정이다. 다음은 검 자동 추적과 체중 이동 검증이다.
+
 [Video-to-Motion](architecture/video-to-motion.md) · [실사 팔벌려뛰기 추출·이식 및 재현 명령](history/2027/01/2027-01-02-motion.md). 저장한 회전으로 긴 팔·짧은 다리 캐릭터를 동기 재생했다. 다음은 잽과 복귀 수동 기준, 접지 IK와 측면 가림 검증이다. 최종 목표는 영상 기반 모션 자산 자동 생성·재사용이다. 스미어는 후순위다.
 
 [보물상자와 월하검무 금고](history/2027/01/2027-01-01-chest.md) · fad07d4 포함 배포 완료. [운영 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53258522815)에서 119개 시험 통과 후 Impact Lab 가로·세로 PNG와 패킷을 대조했다. [Worker 승인](https://github.com/dudupunch0-sketch/ai-game-sys/issues/2#issuecomment-8300742168) 후 실패 작업만 재실행해 배포 성공, 공개 SHA `246d67f` 일치 확인.
