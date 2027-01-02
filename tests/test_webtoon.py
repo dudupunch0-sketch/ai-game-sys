@@ -350,3 +350,30 @@ class Webtoon(unittest.TestCase):
                 page.set_viewport_size(dict(width=width,height=810))
                 self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
             browser.close()
+
+    @unittest.skipUnless(os.getenv('REQUIRE_WEBGL')=='1','WebGL 2 required')
+    def test_guard_orbit(self):
+        lab = Path(__file__).resolve().parents[1]/'examples/wolyoung-guard.html'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.getenv('WEBTOON_CHROMIUM'),
+                                         args=['--enable-unsafe-swiftshader'])
+            page = browser.new_page(viewport=dict(width=390,height=844),is_mobile=True)
+            page.goto(lab.as_uri())
+            page.wait_for_selector('#view[data-ready=true]')
+            canvas = page.locator('#view')
+            def frame():
+                return canvas.evaluate('e=>e.toDataURL()')
+            initial = frame()
+            page.locator('[data-frame]').nth(1).click()
+            grip = frame()
+            page.locator('#yaw').press('End')
+            back = frame()
+            page.locator('[data-frame]').nth(2).click()
+            self.assertEqual(len({initial,grip,back,frame()}),4)
+            page.click('#reset')
+            self.assertTrue(frame()==initial)
+            self.assertEqual(canvas.evaluate("e=>e.getContext('webgl2').getError()"),0)
+            for width in (320,390,1150):
+                page.set_viewport_size(dict(width=width,height=810))
+                self.assertTrue(page.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+            browser.close()

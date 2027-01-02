@@ -75,6 +75,9 @@ for sign,side in [(1,'.L'),(-1,'.R')]:
     bone('shin'+side,knee,ankle,'thigh'+side)
     bone('foot'+side,ankle,(78*sign,986,-72),'shin'+side)
     bone('coat'+side,(48*sign,390),(70*sign,710),'root')
+import runpy
+grip = runpy.run_path(str(Path(__file__).with_name('wolyoung_grip.py')))
+grip['joints'](bone)
 bpy.ops.object.mode_set(mode='OBJECT')
 colors = {}
 for label,hexcode in dict(ink='29273b',hair='2c213f',red='96233a',ivory='f6e7d7',
@@ -108,9 +111,9 @@ def volume(name, joint, color, rings, sign=1):
     obj.parent_bone = joint
     obj.matrix_parent_inverse = (arm.bones[joint].matrix_local @
         Matrix.Translation((0,arm.bones[joint].length,0))).inverted()
+    return obj
 
 # Keep facial details attached to the existing head joint.
-import runpy
 runpy.run_path(str(Path(__file__).with_name('wolyoung_face.py')))['build_face'](parts,rig,point,colors)
 volume('Neck','chest','skin',[(146,0,3,22,23),(224,0,3,25,24)])
 volume('Band','head','red',[(40,0,36,30,32),(49,0,36,32,33)])
@@ -131,14 +134,19 @@ for sign,side in [(1,'.L'),(-1,'.R')]:
     add('Sleeve','arm','ivory',[(236,82,9,16,24),(309,99,11,26,30),(374,109,14,36,39),(405,115,10,24,25),(420,117,9,18,22)])
     add('Cuff','forearm','leather',[(406,116,10,21,23),(430,120,9,20,21),(496,136,-6,13,16)])
     add('Trim','forearm','gold',[(416,118,10,22,24),(421,119,10,22,24)])
-    add('Palm','hand','skin',[(490,136,-6,11,13),(535,139,-13,16,21),(583,132,-22,5,8)])
     add('Skirt','coat','ink',[(389,28,-8,30,51),(470,42,-6,43,76),(711,68,-10,66,102),(722,68,-10,65,102)])
     add('Thigh','thigh','ink',[(446,47,0,39,44),(583,60,0,37,43),(736,64,-6,28,37)])
     add('Leg','shin','ink',[(711,64,-5,31,37),(788,69,3,35,42),(837,71,2,24,27)])
     add('Boot','shin','leather',[(829,71,3,26,31),(920,76,1,17,21),(965,77,1,20,25)])
     add('Shoe','foot','leather',[(933,76,0,17,20),(977,81,-19,25,50),(992,84,-26,26,60),(1006,84,-26,26,60)])
+grip['build'](parts, rig, point, colors, volume, scale)
 bpy.context.view_layer.update()
 assert all(abs(obj.matrix_world.translation.length)<1e-5 for obj in parts.objects)
+preview = '--guard' in sys.argv
+if preview:
+    if '--portrait' in sys.argv:
+        raise ValueError('Generate portrait and guard separately')
+    grip['guard_pose'](rig)
 for area in bpy.context.screen.areas:
     if area.type=='VIEW_3D':
         view = area.spaces.active
@@ -150,21 +158,27 @@ for area in bpy.context.screen.areas:
 bpy.ops.wm.save_as_mainfile(filepath=str(out))
 
 # Optional browser preview. Positions use sheet units centered on the portrait.
-if '--portrait' in sys.argv:
+if preview or '--portrait' in sys.argv:
     import base64
     import gzip
     import struct
     stream = bytearray()
-    for obj in parts.objects:
+    deps = bpy.context.evaluated_depsgraph_get()
+    for source in parts.objects:
+        obj = source.evaluated_get(deps) if preview else source
         data = obj.data
         rgb = [v**(1/2.2) for v in data.materials[0].diffuse_color[:3]]
         data.calc_loop_triangles()
         for tri in data.loop_triangles:
-            if all(data.vertices[j].co.z < point(0,255).z for j in tri.vertices):
+            if not preview and all(data.vertices[j].co.z < point(0,255).z for j in tri.vertices):
                 continue
             for j in tri.vertices:
                 vertex = data.vertices[j]
                 pos = (vertex.co-point(0,125))/scale
-                stream.extend(struct.pack('<9f',*[round(v,3) for v in (*pos,*vertex.normal,*rgb)]))
+                normal = vertex.normal
+                if preview:
+                    pos = (obj.matrix_world @ vertex.co-point(0,125))/scale
+                    normal = obj.matrix_world.to_3x3() @ normal
+                stream.extend(struct.pack('<9f',*[round(v,3) for v in (*pos,*normal,*rgb)]))
     encoded = base64.b64encode(gzip.compress(stream,mtime=0)).decode()
-    (sheet.parent/'face-mesh.js').write_text("window.faceMesh='"+encoded+"'\n",encoding='ascii')
+    (sheet.parent/('guard-mesh.js' if preview else 'face-mesh.js')).write_text("window.faceMesh='"+encoded+"'\n",encoding='ascii')

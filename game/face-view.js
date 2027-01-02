@@ -27,12 +27,14 @@
     layout(location=1) in vec3 normal;
     layout(location=2) in vec3 color;
     uniform vec2 orbit;
+    uniform vec4 frame;
     uniform bool contour;
     out vec3 N,paint;
     void main(){
       mat2 turn=mat2(orbit.x,-orbit.y,orbit.y,orbit.x);
-      vec2 p=turn*position.xy;
-      gl_Position=vec4(p.x/122.5,position.z/122.5,p.y/300.,1.);
+      vec3 local=position-frame.xyz;
+      vec2 p=turn*local.xy;
+      gl_Position=vec4(p.x/frame.w,local.z/frame.w,p.y/max(300.,frame.w*2.45),1.);
       N=vec3(turn*normal.xy,normal.z);
       if(contour){
         gl_Position.xy+=vec2(N.x,N.z)*.006;
@@ -92,10 +94,19 @@
   for(const button of presets)button.onclick=()=>{yaw.value=button.dataset.yaw;draw()}
   yaw.oninput=light.oninput=draw
   document.getElementById('reset').onclick=()=>{
+    frame(frames[0])
     yaw.value=yaw.defaultValue
     light.value=light.defaultValue
     draw()
   }
+  const frames=document.querySelectorAll('[data-frame]')
+  function frame(button){
+    const values=button ? button.dataset.frame.split(',').map(Number) : [0,0,0,122.5]
+    gl.uniform4fv(gl.getUniformLocation(program,'frame'),values)
+    for(const item of frames)item.setAttribute('aria-pressed',item===button)
+  }
+  for(const button of frames)button.onclick=()=>{frame(button);draw()}
+  frame(frames[0])
   let origin,initial
   canvas.onpointerdown=e=>{
     if(!e.isPrimary)return
@@ -110,7 +121,7 @@
   }
   draw()
   canvas.dataset.ready='true'
-  status.textContent='입체 모델을 좌우로 끌어 눈매와 턱선을 확인하세요.'
+  status.textContent=canvas.dataset.hint||'입체 모델을 좌우로 끌어 눈매와 턱선을 확인하세요.'
 })().catch(error=>{
   document.getElementById('status').textContent='입체 모델을 표시할 수 없습니다. '+error.message
   document.querySelectorAll('button,input').forEach(el=>el.disabled=true)

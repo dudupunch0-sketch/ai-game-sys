@@ -2,7 +2,7 @@
 
 [전체 색인](../INDEX.md) · [진행 상황](../STATUS.md) · [계획을 세운 이유](../history/2026/12/2026-12-31-composition.md)
 
-**다음 작업은 월영의 검과 손을 연결하고 관절 변형을 확인하는 것이다.** 같은 자세로 검을 든 인물이 지붕 위에 서 있을 때, 카메라 위치만 바꿔도 높이와 거리, 공격 방향이 읽히는지 확인하는 것이 첫 목표다.
+**다음 작업은 월영의 겉옷과 뒷머리를 측후면에서 확인하고 가려진 형상을 확정하는 것이다.** 같은 자세로 검을 든 인물이 지붕 위에 서 있을 때, 카메라 위치만 바꿔도 높이와 거리, 공격 방향이 읽히는지 확인하는 것이 첫 목표다.
 
 ## 해질녘의 검객
 
@@ -102,6 +102,7 @@ WebGL 2 브라우저에서 검사 중심 또는 시선 목표를 선택한다. �
 - [x] [입체 작화 연구](https://dudupunch0-sketch.github.io/ai-game-sys/examples/toon-lab.html)에서 [자산 제작실](asset-pipeline.md)의 드럼통으로 단계형 명암, 외곽선, 테두리 빛과 빗금을 비교하고 회전 경계를 검사했다.
 - [x] [월영 전신 설정화](https://dudupunch0-sketch.github.io/ai-game-sys/examples/wolyoung.html)와 Blender 초벌 모델의 정면·오른쪽·후면 실루엣을 비교했다.
 - [x] [월영 얼굴 회전](https://dudupunch0-sketch.github.io/ai-game-sys/examples/wolyoung-face.html)에서 좌우 윤곽, 눈매와 명암을 비교했다.
+- [x] [검과 손 결합](https://dudupunch0-sketch.github.io/ai-game-sys/examples/wolyoung-guard.html)에서 손잡이와 손가락을 대조하고 Blender에서 관절을 회전·복원했다.
 - [ ] **입체화** — [월영 설정화와 리깅](webtoon.md)을 적용하고 측면과 뒷면에서도 얼굴·옷·검의 경계가 안정적인지 확인한다.
 
 ### 전투와 실제 게임
