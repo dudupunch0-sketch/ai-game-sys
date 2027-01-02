@@ -11,6 +11,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.motion_rig import pose
+from tools.motion_dynamics import spring
 
 
 def xyz(point):
@@ -169,7 +170,7 @@ def two_hand(rig, rot, frame, points):
             rot[b.name] = parent
 
 
-def plant(rig, rot):
+def plant(rig, rot, anchors, shift, drop):
     """Solve a stationary stance, keeping the boot soles horizontal."""
     bones = rig.data.bones
     root = bones['root'].head_local
@@ -178,7 +179,8 @@ def plant(rig, rot):
         hip = root + rot['root'] @ (thigh.head_local-root)
         ankle = hip + rot[thigh.name] @ (thigh.tail_local-thigh.head_local)
         ankle += rot[shin.name] @ (shin.tail_local-shin.head_local)
-        ankle.z = shin.tail_local.z + .087
+        ankle.z = shin.tail_local.z + drop
+        ankle = anchors.setdefault(suffix,ankle) - Vector((shift[0],0,shift[1]))
         v = ankle-hip
         n = v.normalized()
         ray = Vector((-1,.22,0))
@@ -215,17 +217,32 @@ def bake(clip, destination):
     for bone in rig.pose.bones:
         bone.matrix_basis = Matrix.Identity(4)
         bone.rotation_mode = 'QUATERNION'
-    previous = {}
+    drop = clip.get('stanceDrop',.087)
+    previous, anchors, springs = {}, {}, {}
     for i, frame in enumerate(clip['frames']):
         points = {k: xyz(v) for k, v in pose(clip, i, False).items()}
         rotations = solve(rig, points, frame)
         if paired:
             if not i:
-                plant(rig,rotations)
-                stance = {k:v for k,v in rotations.items() if k.startswith(('root','thigh','shin','foot','coat'))}
-            rotations.update(stance)
+                pelvis = rotations['root']
+            rotations['root'] = pelvis
+            plant(rig,rotations,anchors,frame.get('shift',(0,0)),drop)
+            rotations['chest'] = Quaternion((0,1,0),-frame.get('lean',0)) @ rotations['chest']
             rotations['head'] = rotations['head'].slerp(Quaternion((0,0,1),-1.61),.78)
             two_hand(rig, rotations, frame, points)
+            if clip.get('secondary'):
+                # Small inertial lag around the lateral camera axis. The hand
+                # and weapon are upstream and never read these rotations.
+                dt = frame['t']-clip['frames'][i-1]['t'] if i else 1/60
+                x = frame['shift'][0]
+                for name, hz, limit in [('hair',2.25,.23),('coat.L',3.2,.1),('coat.R',2.85,.1)]:
+                    parent = rotations['head'] if name=='hair' else rotations[name]
+                    tip = parent @ Vector((0,0,-1))
+                    current = tip.x + x/rig.data.bones[name].length
+                    state = springs.get(name,(current,0))
+                    springs[name] = spring(state,current,dt,hz)
+                    lag = max(-limit,min(limit,current-springs[name][0]))
+                    rotations[name] = Quaternion((0,1,0),lag) @ parent
         for name, global_q in rotations.items():
             pb = rig.pose.bones[name]
             rest = pb.bone.matrix_local.to_quaternion()
@@ -239,7 +256,7 @@ def bake(clip, destination):
             if name == 'root':
                 dx, dz = frame.get('shift', (0, 0))
                 if paired:
-                    dz -= .087
+                    dz -= drop
                 pb.location = rest.inverted() @ Vector((dx, 0, dz))
                 pb.keyframe_insert('location', frame=i + 1, group=name)
 

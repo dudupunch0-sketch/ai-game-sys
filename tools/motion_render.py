@@ -15,7 +15,7 @@ def render(folder, angle, output):
     program['key'] = (-.55,-.61,.57)
     a = math.radians(angle)
     program['orbit'] = (math.cos(a),math.sin(a))
-    program['frame'] = (-95 if angle==0 else 100,0,552,655)
+    program['frame'] = ({0: -95, -145: 0}.get(angle, 100),0,552,655)
     output.mkdir(exist_ok=True)
     fbo = ctx.simple_framebuffer((1536,1536),components=4)
     fbo.use()

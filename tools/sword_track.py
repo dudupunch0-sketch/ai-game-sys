@@ -46,8 +46,14 @@ def annotate(clip, raw, keys):
 
 
 if __name__=='__main__':
-    directory, labels, output = map(Path,sys.argv[1:])
+    directory, labels, output = map(Path,sys.argv[1:4])
     def read(p):
         return json.loads(p.read_text())
     result = annotate(read(directory/'motion.json'),read(directory/'raw.json'),read(labels))
+    if len(sys.argv)>4:
+        if __package__:
+            from .motion_dynamics import follow
+        else:
+            from motion_dynamics import follow
+        follow(result,read(directory/'raw.json'),read(Path(sys.argv[4])))
     output.write_text(json.dumps(result,allow_nan=False,separators=(',',':')))

@@ -4,6 +4,7 @@
 
 [현재 상태](docs/STATUS.md) · [문서 색인](docs/INDEX.md) · [개발 지침](AGENTS.md)
 
+[월영 검 추적과 체중 이동](docs/history/2027/01/2027-01-02-motion-dynamics.md) · 영상에서 검을 반자동 추적하고 접지와 머리카락·옷자락 움직임을 Blender 액션에 저장한다.
 [양손검 내려베기 이식](docs/history/2027/01/2027-01-02-sword-motion.md) · 저장한 모션을 Blender에서 재생한다.
 
 [실사 영상에서 모션 추출 및 재생](docs/history/2027/01/2027-01-02-motion.md)
