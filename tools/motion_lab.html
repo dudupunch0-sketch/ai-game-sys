@@ -1,0 +1,108 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Lab · 실사 동작 이식</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b111c;color:#edf6ff;font:15px system-ui}
+main{max-width:1240px;margin:auto;padding:20px}canvas{width:100%;display:block;border-radius:14px}
+nav,header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}
+h1{font-size:23px;margin:0 auto 0 0}b{color:#68e1cc}button,select{background:#1d2a40;color:inherit;border:1px solid #31405a;padding:10px 13px;border-radius:9px;font:inherit}
+button:first-child{background:#6fe4cc;color:#122536;font-weight:bold}input{accent-color:#67dbc9}
+#bar{width:100%;margin:16px 0 0}small{display:block;color:#a6b6cd;overflow-wrap:anywhere;line-height:1.7}
+@media(max-width:600px){main{padding:9px}nav{gap:5px}button,select{padding:8px;font-size:13px}}
+</style>
+<main><header><h1>Motion Lab　<b>동작 이식</b></h1><output id="stamp"></output></header>
+<canvas width="1200" height="480"></canvas>
+<input type="range" id="bar" min="0" value="0" aria-label="프레임">
+<nav><button id="play">재생</button><button id="prev">이전</button><button id="next">다음</button>
+<select id="rate" aria-label="속도"><option>1×</option><option>0.5×</option><option>0.25×</option></select>
+<label><input type="checkbox" id="smooth" checked>떨림 보정</label>
+<label><input type="checkbox" id="angle">사선 시점</label>
+<label><input type="checkbox" id="overlay">원본에 골격 표시</label></nav>
+<small>민트색은 인물의 왼쪽, 주황색은 오른쪽입니다. 붉은 점은 가시성 부족, 발밑 선은 접지 추정입니다. 사선 시점의 깊이는 단안 추정치입니다.</small>
+<small id="credit"></small></main>
+<script>
+const data=/*DATA*/, frames=data.frames, ctx=document.querySelector('canvas').getContext('2d')
+const $=id=>document.getElementById(id), mint='#63efd4', orange='#ffad67', white='#ecf4ff'
+const imgs=frames.map(f=>{const im=new Image();im.src='data:image/jpeg;base64,'+f.jpg;return im})
+$('credit').textContent=data.credit
+$('bar').max=frames.length-1
+function line(a,b,color,w){
+ ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()
+}
+function dot([x,y],r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function label(s,x,y,c=white,size=16){ctx.fillStyle=c;ctx.font='bold '+size+'px system-ui';ctx.fillText(s,x,y)}
+const chains=[[11,13,15],[12,14,16],[11,23,25,27,31],[12,24,26,28,32],[11,12],[23,24],[7,8]]
+let index=0, playing=false, last=0, elapsed=0
+function draw(i){
+ index=i
+ const f=frames[i], w=data.width,h=data.height, k=390/h
+ const map=([x,y],cx)=>[cx+(x-.5)*w*k,57+y*h*k]
+ ctx.fillStyle='#121e30';ctx.fillRect(0,0,1200,480)
+ for(let j=0;j<3;j++){
+  const x=j*400, cx=x+200
+  ctx.save();ctx.beginPath();ctx.rect(x+3,50,394,395);ctx.clip()
+  if(!j)ctx.drawImage(imgs[i],cx-w*k/2,57,w*k,h*k)
+  else{
+   ctx.fillStyle=j===1?'#101928':'#19283c';ctx.fillRect(x,50,400,400)
+   for(let n=-4;n<=4;n++)line([cx+n*42,50],[cx+n*42,445],'#223249',1)
+   for(let n=0;n<10;n++)line([x,65+n*42],[x+400,65+n*42],'#223249',1)
+  }
+  if(j===1 || (!j && $('overlay').checked)){
+   const p=f.screen.map(v=>map(v,cx))
+   for(const chain of chains)chain.slice(1).forEach((b,n)=>line(p[chain[n]],p[b],chain.length===2?white:b%2?mint:orange,4))
+   line(p[0],[(p[11][0]+p[12][0])/2,(p[11][1]+p[12][1])/2],white,3)
+   for(const n of chains.flat())dot(p[n],4,f.screen[n][3]<.6?'#ff425e':white)
+   if(j)for(const id of [15,16]) for(let m=Math.max(1,i-8);m<=i;m++)
+    line(map(frames[m-1].screen[id],cx),map(frames[m].screen[id],cx),id===15?mint:orange,1.5)
+   f.contact.forEach((on,n)=>{if(on){const [x,y]=p[31+n];line([x-12,y+7],[x+12,y+7],n?orange:mint,3)}})
+  }
+  if(j===2){
+   const rig=f[$('smooth').checked?'smooth':'raw'], a=$('angle').checked?.79:0
+   const p=Object.fromEntries(Object.entries(rig).map(([name,[x,y,z]])=>
+    [name,[cx+145*(x*Math.cos(a)+z*Math.sin(a)),268-145*(y+f.lift)]]))
+   const ink='#071322', shell='#cbd9e7'
+   function part(u,v,r,c){line(p[u],p[v],ink,r+6);line(p[u],p[v],c,r)}
+   for(const s of ['r','l']){
+    const color=s==='l'?mint:orange
+    for(const [u,v,r,c] of [['Hip','Knee',19,shell],['Knee','Ankle',16,'#647a95'],['Ankle','Toe',13,color],
+      ['Shoulder','Elbow',15,shell],['Elbow','Wrist',19,color]]){
+      part(s+u,s+v,r,c);dot(p[s+u],8,ink);dot(p[s+u],4,color)
+    }
+    dot(p[s+'Wrist'],11,ink);dot(p[s+'Wrist'],7,shell)
+   }
+   part('lHip','rHip',21,'#526780');part('root','neck',32,'#627790')
+   part('lShoulder','rShoulder',22,shell)
+   const [nx,ny]=p.neck
+   line([nx,ny],[nx,ny+20],ink,38);line([nx,ny],[nx,ny+16],white,31);dot([nx,ny+10],8,ink);dot([nx,ny+10],5,mint)
+   const [hx,hy]=p.head
+   dot(p.head,23,ink);dot(p.head,20,white)
+   line([hx-12+8*a,hy],[hx+12+8*a,hy],ink,15);line([hx-6+8*a,hy],[hx+6+8*a,hy],mint,4)
+  }
+  ctx.restore()
+ }
+ label('01    SOURCE',18,33);label('02    LANDMARKS',420,33,mint);label('03    RETARGET',820,33,orange)
+ label(f.t.toFixed(3)+' s    /    '+String(i+1).padStart(3,'0'),18,469)
+ label('MediaPipe Pose  ·  '+data.model,420,469)
+ label('ARM  125%      LEG  85%     /     '+($('smooth').checked?'FILTERED':'RAW'),820,469)
+ $('bar').value=i;$('stamp').textContent=(i+1)+' / '+frames.length+'　'+f.t.toFixed(3)+' s'
+}
+function stop(){playing=false;$('play').textContent='재생'}
+function move(i){stop();draw(Math.max(0,Math.min(frames.length-1,i)))}
+$('prev').onclick=()=>move(index-1);$('next').onclick=()=>move(index+1)
+$('bar').oninput=e=>move(+e.target.value)
+for(const name of ['smooth','angle','overlay'])$(name).onchange=()=>draw(index)
+$('play').onclick=()=>{
+ if(playing)return stop()
+ playing=true;last=performance.now();elapsed=frames[index].t;$('play').textContent='정지'
+}
+function tick(now){
+ if(playing){
+  elapsed+=(now-last)*.001*parseFloat($('rate').value);last=now
+  if(elapsed>=2*frames.at(-1).t-frames.at(-2).t)elapsed=frames[0].t
+  const i=frames.findLastIndex(f=>f.t<=elapsed)
+  if(i!==index)draw(i)
+ }
+ requestAnimationFrame(tick)
+}
+Promise.all(imgs.map(im=>im.decode())).then(()=>{draw(0);requestAnimationFrame(tick);window.ready=true})
+</script></html>

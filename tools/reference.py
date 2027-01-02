@@ -54,7 +54,7 @@ def overview(folder, frames):
     sheet.save(folder / 'overview.jpg', quality=90)
 
 
-def inspect(path, folder):
+def probe_video(path):
     source = str(path.resolve(strict=True))
     restricted = ('-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,webm')
     meta = json.loads(run('ffprobe', '-v', 'error', *restricted, '-show_streams',
@@ -74,6 +74,13 @@ def inspect(path, folder):
               '-vsync', '0', '-pix_fmt', 'gray', '-f', 'rawvideo', '-')
     if len(raw) < 2:
         raise ValueError('연속 영상 프레임 확인 실패')
+    return source, restricted, video, duration, tracks
+
+
+def inspect(path, folder):
+    source, restricted, video, duration, tracks = probe_video(path)
+    ff = ('ffmpeg', '-nostdin', '-v', 'error', '-xerror', *restricted)
+    track = ('-map', f"0:{video['index']}")
     frames = []
     count = min(12, max(1, math.ceil(duration * 2)))
     for i in range(count):

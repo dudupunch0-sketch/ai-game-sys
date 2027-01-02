@@ -4,6 +4,8 @@
 
 [현재 상태](docs/STATUS.md) · [문서 색인](docs/INDEX.md) · [개발 지침](AGENTS.md)
 
+[실사 영상에서 모션 추출 및 재생](docs/history/2027/01/2027-01-02-motion.md)
+
 ## 바로 플레이
 
 [구도 실험실 · 해질녘의 검객](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html) · [앵글 모아보기](https://dudupunch0-sketch.github.io/ai-game-sys/examples/composition-lab.html#angles) · [조작과 저장](docs/architecture/composition.md)
