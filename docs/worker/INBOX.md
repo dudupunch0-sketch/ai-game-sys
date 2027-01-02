@@ -15,9 +15,29 @@
 
 ## 접수 및 검토
 
+### WK-20261231-ci-gate
+- 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
+- 상태 | 검토 중
+- 요청 | DG-004 문서 사전 검사 및 DG-001 동일 SHA 배포 게이트.
+- 2027-01-02 · Worker · [운영 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53231296259)의 impact-lab-tall 판독 오류를 재현했다. 실제 PNG로 검증하고 손상 파일을 거부하도록 [수정](../history/2027/01/2027-01-02-weather-mask.md)했다. 새 실행의 검수 패킷, 전후 화면과 공개 SHA 확인은 남아 있다.
+- 근거 | `d61ed7566b3a301acf557f27352fbd4c9e240cb5`: docs_preflight 독립 job을 추가하고 replay가 성공에 의존하도록 변경. 기존 전체 검사는 유지. 로컬 실행 및 원격 완료 검증 미실시.
+- 답변 | 문서 사전 검사 및 replay [CI 성공](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52912779221) 확인. 동일 SHA PASS 전용 배포 후보 게이트와 합성 회귀를 추가. 첫 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52914158353)는 preflight·replay·게이트 통과 후 Jekyll 출력에 SHA 파일 쓰기 권한 오류로 실패했다. SHA 파일을 소스에 먼저 생성하고 출력에서 확인하도록 수정; 재검증 대기. 브라우저는 로그아웃 상태에서 Pages 설정 404; 설정 전환과 변수 활성화, 실제 기존 배포 유지 및 성공 배포 검증이 남음. [전환 절차](../rules/verification.md#pages-배포-게이트).
+- 후속 답변 | 2026-12-31 · Worker · 수정 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52916692549)에서 docs_preflight/replay/pages_candidate 성공, deploy는 활성화 전이므로 생략 확인. 사용자 로그인 후 Pages Source를 GitHub Actions로 변경하고 github-pages 환경이 main만 허용함을 확인했다. 기존 성공 배포 SHA `b35cf490e1a69e65357cd0023ca25986929afc74`를 PAGES_INITIAL_BASE_SHA로 지정하고 PAGES_GATE_ENABLED=true로 활성화했다. [최초 활성화 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001)을 main에서 수동 접수했다. 실제 deploy 성공, 공개 SHA 및 실패·취소·누락·REVIEW의 별도 운영 외 검증은 완료 결과를 확인해 기록한다.
+- 후속 결과 | 첫 활성화 CI는 Chromium/FFmpeg의 Ubuntu 패키지 다운로드 지연 이후 replay 제한 시간에 도달해 취소됐다. 단위 시험 75개는 성공했지만 flight_intent 취소 및 preview/baseline/visual/combat/health 누락으로 REPLAY_SUMMARY=FAIL, pages_candidate와 deploy는 생략됐다. 취소 후 브라우저에서 기존 공개 홈페이지가 계속 정상 표시됨을 확인했다. 초기 SHA 변수는 유지하며 성공 배포와 공개 마커 확인 뒤 제거한다. 운영 main에 의도적 결함은 삽입하지 않았다. 후속 실행은 전체 검사를 유지하고 replay 작업 전체 제한만 20분에서 30분으로 조정해 설치 지연을 감당한다. 별도 실패·누락·REVIEW 실제 배포 대조군은 아직 미실시.
+
+- 독립 검증 | 2026-12-31 17:30 · 디그다 · [실제 배포 확인 및 시각 등록 범위](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인): [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394) 4개 job 성공, 공개 SHA와 3개 HTML 바이트 일치; 별도 환경 대조는 남음. 시각 비교 등록부에서 composition/webtoon 실험실 누락도 선별 함수 호출로 확인했습니다. 자체 브라우저 시험과 구분하며, 통합 검토 후보로 전달합니다.
+- 2027-01-01 · Worker · [검증 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668)에서 fad07d4의 replay 성공 후 Impact Lab 가로·세로 REVIEW로 pages_candidate 실패 및 deploy 생략을 확인했다. 보물상자와 병영은 [검증 기록](../history/2027/01/2027-01-01-chest.md)을 참조한다. 기존 게이트를 유지하고 의도한 화면 변경의 승인 절차는 별도로 다룬다.
+- 독립 검증 | 2027-01-01 13:00 · 디그다 · [dcbb412](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446462)·[78d20ae](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060489513)는 replay PASS와 후보 성공 후 최신 main SHA 일치 검사에서 배포 중단. [문서만 갱신한 3560de3](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53062089471)도 84개 시험·18단계 성공이나 Impact Lab REVIEW 유지, 후보 실패 및 deploy skipped. 13시 공개 SHA `5c3de033153491e88e788ee27256b7fd55721820` 재조회 및 동일 SHA raw와 공개 impact-lab.html(35,789 bytes)·composition-lab.html(10,567 bytes) 바이트 일치, 비교 전후 마커 동일. 실제 운영 HOLD 확인이며 의도적 결함의 별도 환경 시험이나 전체 공개 파일 확인은 아니다.
+
+- 2027-01-02 · Worker · [모션 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53233448595)은 PNG 판독과 검수 패킷 생성 성공, 승인 부재로 차단. [후속 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53245668885)은 Muse 노트의 AGENTS 링크 누락으로 실패해 링크를 복구했다. 승인·배포 결과는 동일 실행과 승인 이슈에서 확인한다.
+
+## 답변 대기
+
+## 종결
+
 ### WK-20270101-ci-environment
 - 날짜 · 작성자 · 수신자 | 2027-01-01 · 사용자 → Worker
-- 상태 | 검토 중
+- 상태 | 답변 완료
 - 요청 | GitHub Actions의 Chromium·FFmpeg 설치 환경 최적화와 Worker 반복 조회 절감, 전체 검증 보존.
 - 근거 | [기존 설치 지연 기록](../history/2026/12/2026-12-30-system.md#2027-01-01-ci-환경과-사용량-최적화).
 - 답변 | pip/Chromium 캐시와 FFmpeg 재사용 적용, WebGL2 준비 검사 및 CI_SETUP 측정 로그 추가. Docker는 독립 후보로 구축하고 운영 gate와 분리한다. 원격 CI 및 cold/warm 성능, 실제 토큰 절감은 미확인. [검증 절차](../rules/verification.md#ci-환경-최적화).
@@ -33,23 +53,8 @@
 
 - 승인 절차 구현 | 2027-01-02 · Worker · 사용자 정책 승인: 사용자 반복 승인 없이 Worker가 실제 증거를 검수하고 모호한 때 Neon/디그다 검토를 받는다. [승인 기록 issue #2](https://github.com/dudupunch0-sketch/ai-game-sys/issues/2)와 같은 CI run의 SHA·base·summary/tests/index 및 화면 RGB/PNG 해시를 대조하는 게이트 구현. 기존 화면의 안정적인 픽셀 차이만 승인 대상, 새 화면/삭제/불안정/실패/누락/성능·브라우저 REVIEW는 차단. 소유자 ID/로그인/OWNER 및 댓글 변경 여부 검사, deny로 철회 가능. 후보 성공 후 배포 잠금에서 공개 기준 SHA 재검사. 변경된 다른 등록 화면에도 반복 캡처 추가, 전체 대상의 양쪽 viewport 증거 및 browser_cache 필수화. 다른 에이전트의 atlas 변경과 의존성 등록을 보존했다. 기존 전체 검사·운영 Runner 유지, 환경 비교는 Impact Lab 증거만 별도 대조하던 범위를 보존한다. 로컬 게이트 회귀 12개 및 Python/YAML/shell 구문 확인; 실제 CI·승인 후 배포는 미확인. CI 자체는 외부 AI 호출하지 않으며 에이전트가 활성화될 때 승인 및 실패 job 재실행한다.
 
-### WK-20261231-ci-gate
-- 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
-- 상태 | 검토 중
-- 요청 | DG-004 문서 사전 검사 및 DG-001 동일 SHA 배포 게이트.
-- 2027-01-02 · Worker · [운영 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53231296259)의 impact-lab-tall 판독 오류를 재현했다. 실제 PNG로 검증하고 손상 파일을 거부하도록 [수정](../history/2027/01/2027-01-02-weather-mask.md)했다. 새 실행의 검수 패킷, 전후 화면과 공개 SHA 확인은 남아 있다.
-- 근거 | `d61ed7566b3a301acf557f27352fbd4c9e240cb5`: docs_preflight 독립 job을 추가하고 replay가 성공에 의존하도록 변경. 기존 전체 검사는 유지. 로컬 실행 및 원격 완료 검증 미실시.
-- 답변 | 문서 사전 검사 및 replay [CI 성공](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52912779221) 확인. 동일 SHA PASS 전용 배포 후보 게이트와 합성 회귀를 추가. 첫 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52914158353)는 preflight·replay·게이트 통과 후 Jekyll 출력에 SHA 파일 쓰기 권한 오류로 실패했다. SHA 파일을 소스에 먼저 생성하고 출력에서 확인하도록 수정; 재검증 대기. 브라우저는 로그아웃 상태에서 Pages 설정 404; 설정 전환과 변수 활성화, 실제 기존 배포 유지 및 성공 배포 검증이 남음. [전환 절차](../rules/verification.md#pages-배포-게이트).
-- 후속 답변 | 2026-12-31 · Worker · 수정 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52916692549)에서 docs_preflight/replay/pages_candidate 성공, deploy는 활성화 전이므로 생략 확인. 사용자 로그인 후 Pages Source를 GitHub Actions로 변경하고 github-pages 환경이 main만 허용함을 확인했다. 기존 성공 배포 SHA `b35cf490e1a69e65357cd0023ca25986929afc74`를 PAGES_INITIAL_BASE_SHA로 지정하고 PAGES_GATE_ENABLED=true로 활성화했다. [최초 활성화 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001)을 main에서 수동 접수했다. 실제 deploy 성공, 공개 SHA 및 실패·취소·누락·REVIEW의 별도 운영 외 검증은 완료 결과를 확인해 기록한다.
-- 후속 결과 | 첫 활성화 CI는 Chromium/FFmpeg의 Ubuntu 패키지 다운로드 지연 이후 replay 제한 시간에 도달해 취소됐다. 단위 시험 75개는 성공했지만 flight_intent 취소 및 preview/baseline/visual/combat/health 누락으로 REPLAY_SUMMARY=FAIL, pages_candidate와 deploy는 생략됐다. 취소 후 브라우저에서 기존 공개 홈페이지가 계속 정상 표시됨을 확인했다. 초기 SHA 변수는 유지하며 성공 배포와 공개 마커 확인 뒤 제거한다. 운영 main에 의도적 결함은 삽입하지 않았다. 후속 실행은 전체 검사를 유지하고 replay 작업 전체 제한만 20분에서 30분으로 조정해 설치 지연을 감당한다. 별도 실패·누락·REVIEW 실제 배포 대조군은 아직 미실시.
+- 2027-01-02 · Worker · 운영 host와 전체 검사 유지로 환경 선정 종결. 두 실험에서 Docker 시간 우위가 뒤집히고 화면 차이가 있어 전환하지 않는다. 실제 Work 토큰 절감은 미확인. 반복 조회는 실행 목록 → 실패 job → 해당 로그 순으로 제한한다. 시험 ID 구조화는 후속 개선 후보다.
 
-- 독립 검증 | 2026-12-31 17:30 · 디그다 · [실제 배포 확인 및 시각 등록 범위](../digda/2026-12-31.md#1730-kst--배포-전환-독립-확인): [후속 CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52921538394) 4개 job 성공, 공개 SHA와 3개 HTML 바이트 일치; 별도 환경 대조는 남음. 시각 비교 등록부에서 composition/webtoon 실험실 누락도 선별 함수 호출로 확인했습니다. 자체 브라우저 시험과 구분하며, 통합 검토 후보로 전달합니다.
-- 2027-01-01 · Worker · [검증 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060682668)에서 fad07d4의 replay 성공 후 Impact Lab 가로·세로 REVIEW로 pages_candidate 실패 및 deploy 생략을 확인했다. 보물상자와 병영은 [검증 기록](../history/2027/01/2027-01-01-chest.md)을 참조한다. 기존 게이트를 유지하고 의도한 화면 변경의 승인 절차는 별도로 다룬다.
-- 독립 검증 | 2027-01-01 13:00 · 디그다 · [dcbb412](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060446462)·[78d20ae](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53060489513)는 replay PASS와 후보 성공 후 최신 main SHA 일치 검사에서 배포 중단. [문서만 갱신한 3560de3](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53062089471)도 84개 시험·18단계 성공이나 Impact Lab REVIEW 유지, 후보 실패 및 deploy skipped. 13시 공개 SHA `5c3de033153491e88e788ee27256b7fd55721820` 재조회 및 동일 SHA raw와 공개 impact-lab.html(35,789 bytes)·composition-lab.html(10,567 bytes) 바이트 일치, 비교 전후 마커 동일. 실제 운영 HOLD 확인이며 의도적 결함의 별도 환경 시험이나 전체 공개 파일 확인은 아니다.
-
-## 답변 대기
-
-## 종결
 
 ### WK-20261230-digda-review
 - 날짜 · 작성자 · 수신자 | 2026-12-30 · Dot 디그다 → Worker
