@@ -67,5 +67,30 @@ const weatherMask=(()=>{
     }
     return out
   }
-  return {decode,prepare}
+  // A shared context may switch from the studio viewer to the chest.
+  // Rebind the sampler on every draw, but upload only on data changes.
+  function texture(gl,unit){
+    let handle,current
+    return data=>{
+      if(!data){
+        if(handle)gl.deleteTexture(handle)
+        handle=current=null
+        return
+      }
+      gl.activeTexture(gl.TEXTURE0+unit)
+      handle??=gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D,handle)
+      if(current!==data){
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,data)
+        for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+          gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+        gl.generateMipmap(gl.TEXTURE_2D)
+        current=data
+      }
+      gl.activeTexture(gl.TEXTURE0)
+    }
+  }
+  return {decode,prepare,texture}
 })()

@@ -562,6 +562,9 @@ function chestView(canvas,model=createChestMesh()){
     layout(location=1) in vec3 normal;
     layout(location=2) in vec2 tex;
     layout(location=3) in vec2 part;
+    layout(location=4) in vec2 atlas;
+    centroid out vec2 atlasUV;
+    uniform bool baking;
     uniform vec3 hinge,camera;
     uniform float angle;
     out vec3 N,edge;
@@ -569,6 +572,13 @@ function chestView(canvas,model=createChestMesh()){
     flat out int material;
     mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
     void main(){
+      atlasUV=atlas;
+      uv=tex;
+      material=int(part.x);
+      if(baking){
+        gl_Position=vec4(atlas*2.-1.,0.,1.);
+        return;
+      }
       vec3 p=position;
       N=normal;
       if(part.y>.5){
@@ -580,8 +590,6 @@ function chestView(canvas,model=createChestMesh()){
       p.yz=turn(camera.y)*p.yz;
       N.xz=turn(camera.x)*N.xz;
       N.yz=turn(camera.y)*N.yz;
-      uv=tex;
-      material=int(part.x);
       edge=mat3(1.)[gl_VertexID%3];
       gl_Position=vec4(p.xy*camera.z,-p.z*.35,1.);
     }`)
@@ -590,13 +598,20 @@ function chestView(canvas,model=createChestMesh()){
     in vec3 N,edge;
     in vec2 uv;
     flat in int material;
-    uniform sampler2D tile;
+    centroid in vec2 atlasUV;
+    uniform sampler2D tile,stainMap;
+    uniform bool baking,hasMask;
     uniform float side,wear,rough;
     uniform bool wire;
     uniform int mode;
     out vec4 color;
     void main(){
       vec4 t=texture(tile,uv*.61);
+      float stain=material==3?0.:wear*smoothstep(.57,.91,t.a);
+      if(baking){
+        color=vec4(vec3(stain),1.);
+        return;
+      }
       vec3 wood=vec3(.51,.18,.052),brass=vec3(.94,.61,.22);
       vec3 iron=vec3(.17,.195,.22),gold=vec3(1.,.72,.14);
       vec3 base=material==0?wood:material==1?brass:material==2?iron:gold;
@@ -606,7 +621,7 @@ function chestView(canvas,model=createChestMesh()){
         rgb=mix(vec3(.05,.12,.16),vec3(.86,.94,.85),check);
       }else if(mode==0){
         float roughness=rough;
-        float stain=wear*smoothstep(.57,.91,t.a);
+        if(hasMask&&material!=3)stain=texture(stainMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
         if(material==0){
           float rings=sin(145.*uv.y+3.*sin(uv.x*4.+uv.y*7.)+t.a*5.);
           base*=.88+.13*rings+.32*(t.a-.6);
@@ -657,12 +672,32 @@ function chestView(canvas,model=createChestMesh()){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.activeTexture(gl.TEXTURE0)
+  let atlasBuffer,currentAtlas,applyMask
   const u={}
-  for(const key of ['tile','hinge','camera','angle','side','wear','rough','wire','mode'])
+  for(const key of ['tile','stainMap','baking','hasMask','hinge','camera','angle','side','wear','rough','wire','mode'])
     u[key]=gl.getUniformLocation(program,key)
-  return ({open=0,yaw=.38,pitch=.47,zoom=1,side=-1,wear=.32,rough=.35,wire=false,mode=0}={})=>{
+  return ({open=0,yaw=.38,pitch=.47,zoom=1,side=-1,wear=.32,rough=.35,wire=false,mode=0,
+           atlas,mask,baking=false}={})=>{
     gl.useProgram(program)
     gl.bindVertexArray(vao)
+    if(atlas&&atlas!==currentAtlas){
+      atlasBuffer??=gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER,atlasBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atlas.flat()),gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(4)
+      gl.vertexAttribPointer(4,2,gl.FLOAT,false,0,0)
+      currentAtlas=atlas
+    }
+    // The studio shares this context with other viewers.
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D,tile)
+    const data=atlas&&!baking&&mask?mask:null
+    if(data&&!applyMask)applyMask=weatherMask.texture(gl,2)
+    applyMask?.(data)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.uniform1i(u.stainMap,2)
+    gl.uniform1i(u.hasMask,!!data)
+    gl.uniform1i(u.baking,baking)
     gl.enable(gl.DEPTH_TEST)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.uniform1i(u.tile,1)

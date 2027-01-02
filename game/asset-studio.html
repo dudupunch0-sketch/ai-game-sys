@@ -121,16 +121,17 @@ figcaption small{display:none}
 <button id="assembled" hidden>조립품 보기 · 보물상자</button>
 <p id="finishHint"></p>
 <details id="atlasTools" hidden>
-<summary>UV 전개도 · 웨더링 맵 저장</summary>
+<summary>UV 전개도 · 웨더링 맵 저장 및 적용</summary>
 <section>
-<canvas id="bake" width="1024" height="1024" aria-label="드럼통의 펼친 웨더링 맵"></canvas>
+<canvas id="bake" width="1024" height="1024" aria-label="선택한 자산의 펼친 웨더링 맵"></canvas>
 <div class="actions">
-<select id="mask" aria-label="웨더링 맵 종류"><option value="5">도장 벗겨짐</option><option value="6">녹</option></select>
+<select id="mask" aria-label="웨더링 맵 종류"></select>
 <button id="saveMask">맵 PNG 저장</button>
 <button id="applyMask">PNG 적용</button>
 <input id="maskFile" type="file" accept="image/png" hidden>
 <button id="clearMask" disabled>선택 맵 해제</button>
 <small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
+<button id="saveObj">UV 포함 OBJ 저장</button>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
@@ -141,7 +142,7 @@ figcaption small{display:none}
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
 <div id="studioPresets"></div>
-<small>보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
+<small>프리셋과 JSON에는 수치만 저장됩니다. PNG와 UV 전개도는 별도로 보관하세요. 보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
 </div>
 <div id="wallTools" hidden>
 <div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
@@ -281,32 +282,12 @@ function viewer(canvas,points){
     return locations.get(name)
   }
   const side=uniform('side'),lines=uniform('wire')
-  // Keep a single texture per slot. The first mip stays within our padded border.
-  const slots=[{},{}]
+  const slots=[weatherMask.texture(gl,1),weatherMask.texture(gl,2)]
   function setMask(index,name,data){
-    const slot=slots[index]
     gl.uniform1i(uniform('has'+name),!!data)
-    if(data===slot.data)return
-    slot.data=data
-    if(!data){
-      if(slot.texture)gl.deleteTexture(slot.texture)
-      gl.uniform1i(uniform(name.toLowerCase()+'Map'),0)
-      slot.texture=null
-      return
-    }
-    gl.activeTexture(gl.TEXTURE1+index)
-    slot.texture??=gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D,slot.texture)
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,data)
-    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-    gl.generateMipmap(gl.TEXTURE_2D)
-    gl.uniform1i(uniform(name.toLowerCase()+'Map'),index+1)
-    gl.activeTexture(gl.TEXTURE0)
+    gl.uniform1i(uniform(name.toLowerCase()+'Map'),data?index+1:0)
+    slots[index](data)
   }
-  let coordinates,buffer
   return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null,maps=null)=>{
     const baking=pass===5||pass===6
     gl.useProgram(program)
@@ -326,15 +307,16 @@ function viewer(canvas,points){
     gl.uniform1i(uniform('continuousUV'),continuous)
     gl.uniform1f(side,Number(light.value))
     gl.uniform1i(lines,!baking&&wire.checked)
-    const {vao,count}=meshFor(kind)
+    const mesh=meshFor(kind)
+    const {vao,count}=mesh
     gl.bindVertexArray(vao)
-    if(atlas&&atlas!==coordinates){
-      buffer??=gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    if(atlas&&atlas!==mesh.coordinates){
+      mesh.buffer??=gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer)
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atlas.flat()),gl.DYNAMIC_DRAW)
       gl.enableVertexAttribArray(3)
       gl.vertexAttribPointer(3,2,gl.FLOAT,false,0,0)
-      coordinates=atlas
+      mesh.coordinates=atlas
     }
     gl.drawArrays(gl.TRIANGLES,0,count)
   }
@@ -382,16 +364,19 @@ function start(){
   function drawChest(){
     const mode=Number(chestPass.value)
     const opts={yaw,pitch,zoom:zoom.value/100,side:Number(light.value),wire:wire.checked,mode}
-    views[0]({...opts,open:0,wear:0,rough:.35})
-    views[1]({...opts,open:opening,wear:wear.value/100,rough:rough.value/100})
+    const mapped=mode===0&&atlas.active()
+    const currentPose={...opts,open:opening,wear:wear.value/100,rough:rough.value/100}
+    views[0](mapped?currentPose:{...opts,open:0,wear:0,rough:.35})
+    views[1]({...currentPose,atlas:mapped?atlas.coords():null,mask:mapped?atlas.maps[5].data:null})
+    atlas.refresh()
     stats(chest.vertices.length,chest.faces.length)
     rough.disabled=wear.disabled=mode!==0
     el('roughValue').textContent=rough.value+'%'
     el('wearValue').textContent=wear.value+'%'
     el('lidValue').textContent=lid.value+'%'
     el('lidToggle').textContent=opening===1?'뚜껑 닫기':opening===0?'뚜껑 열기':'방향 전환'
-    caps[0].textContent='원본 · 닫힘'
-    caps[1].textContent=chestPass.selectedOptions[0].textContent+' · '+lid.value+'%'
+    caps[0].textContent=mapped?'절차적 웨더링':'원본 · 닫힘'
+    caps[1].textContent=(mapped?'PNG 적용':chestPass.selectedOptions[0].textContent)+' · '+lid.value+'%'
     const blocked=chest.contains([0,.81,0],opening)
     el('finishHint').textContent='닫힌 뚜껑 중앙 검사점 · '+(blocked?'충돌':'비어 있음')+'  /  '+
       ['목재 탈색과 황동의 녹청, 철의 녹을 비교하세요.','갈색 목재 · 황동 띠 · 흑철 리벳 · 금화','부품마다 격자가 뚜껑을 따라 움직입니다.'][mode]
@@ -424,12 +409,12 @@ function start(){
       wear.disabled=mode===3&&!atlas.grid()
       el('metalValue').textContent=metal.value+'%'
       const r=rough.value/100,w=wear.value/100
-      const imported=drum&&!compare&&mode!==3&&atlas.active()
+      const imported=!compare&&mode!==3&&atlas.active()
       const match=compare||imported
       left(kind,match?r:.65,match?w:0,!compare,match?metal.value/100:1,mode)
       const grid=drum?atlas.grid():null
       right(kind,r,w,true,metal.value/100,grid?7:mode,grid||(imported&&atlas.coords()),imported?atlas.maps:null)
-      if(drum)atlas.refresh()
+      atlas.refresh()
       stats(current.vertices.length,current.faces.length)
       el('roughValue').textContent=rough.value+'%'
       el('wearValue').textContent=wear.value+'%'
@@ -437,6 +422,11 @@ function start(){
       caps[1].textContent=compare?'연속 투영':current.name+' · 적용 후'
       el('finishHint').textContent=compare?'두 화면에 같은 거칠기와 웨더링을 적용합니다. 와이어프레임으로 면 경계를 확인하세요.':
         (kind===1?'옹이 주변의 나뭇결과 탈색':'바위 아래쪽의 이끼')+'을 확인하세요. 오른쪽의 거칠기를 낮추고 빛을 돌려 반사를 비교하세요.'
+      if(imported&&!drum){
+        caps[0].textContent='절차적 웨더링'
+        caps[1].textContent=current.name+' · PNG 적용'
+        el('finishHint').textContent='왼쪽의 웨더링 강도를 바꿔 오른쪽의 고정된 맵과 비교하세요.'
+      }
       if(drum){
         caps[0].textContent=compare?'원통 UV · 미보정':'원본 · 새 도장'
         caps[1].textContent=compare?'주기 보정':pass.selectedOptions[0].textContent
@@ -479,7 +469,7 @@ function start(){
     b.onclick=()=>{stage=key;draw()}
     el('stages').append(b)
   }
-  const atlas=atlasPanel({el,draw,wear,pass,seam,viewer})
+  const atlas=atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered})
   const presets=presetPanel(el('studioPresets'),{
     read:()=>({rough:+rough.value,wear:+wear.value,...(kind===3?{metal:+metal.value}:{})}),
     apply:v=>{
@@ -496,7 +486,6 @@ function start(){
     const selected=catalog.select(id)
     current=selected
     kind=id==='wood'?1:id==='rock'?2:id==='drum'?3:id==='chest'?4:0
-    atlas.select(kind===3)
     motion.stop()
     if(kind===4){
       if(!chest){
@@ -508,6 +497,7 @@ function start(){
       lid.value=100
       chestPass.value=0
     }
+    atlas.select(kind,kind===4?chest:selected,selected.id)
     el('chestTools').hidden=kind!==4
     el('assembled').hidden=kind!==1&&kind!==3
     el('finish').hidden=!kind

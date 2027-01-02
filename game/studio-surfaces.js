@@ -40,6 +40,8 @@ const studioSurfaceShader=`
       float fiber=clamp(.86-.45*rings+.68*(tile.a-.7)-.78*smoothstep(.62,1.,knots),0.,1.);
       pigment=mix(vec3(.29,.115,.048),vec3(.91,.62,.32),fiber);
       aging=wear*clamp(.54+tile.a*.55-.32*rings,0.,1.);
+      if(drumPass==5)return vec3(aging);
+      if(hasChip)aging=texture(chipMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
       pigment=mix(pigment,vec3(.53,.51,.46)*(.72+.69*fiber),aging);
       slope=vec3(tile.r-.5,tile.g-.5+.075*cos(phase),tile.g-.5)*.68;
     }else{
@@ -58,6 +60,8 @@ const studioSurfaceShader=`
       // Keep the coverage boundary independent of the UV comparison.
       float patchiness=texture(reliefMap,local.xy*.47+local.z*vec2(.19,.23)).a;
       aging=wear*(1.-smoothstep(-.52,.27,local.y+.93*(patchiness-.72)));
+      if(drumPass==5)return vec3(aging);
+      if(hasChip)aging=texture(chipMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
       pigment=mix(pigment,mix(vec3(.16,.22,.075),vec3(.62,.67,.26),speck),aging);
     }
     vec3 normal=normalize(n+rotation*(slope-face*dot(face,slope)));

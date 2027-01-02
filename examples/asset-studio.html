@@ -121,16 +121,17 @@ figcaption small{display:none}
 <button id="assembled" hidden>조립품 보기 · 보물상자</button>
 <p id="finishHint"></p>
 <details id="atlasTools" hidden>
-<summary>UV 전개도 · 웨더링 맵 저장</summary>
+<summary>UV 전개도 · 웨더링 맵 저장 및 적용</summary>
 <section>
-<canvas id="bake" width="1024" height="1024" aria-label="드럼통의 펼친 웨더링 맵"></canvas>
+<canvas id="bake" width="1024" height="1024" aria-label="선택한 자산의 펼친 웨더링 맵"></canvas>
 <div class="actions">
-<select id="mask" aria-label="웨더링 맵 종류"><option value="5">도장 벗겨짐</option><option value="6">녹</option></select>
+<select id="mask" aria-label="웨더링 맵 종류"></select>
 <button id="saveMask">맵 PNG 저장</button>
 <button id="applyMask">PNG 적용</button>
 <input id="maskFile" type="file" accept="image/png" hidden>
 <button id="clearMask" disabled>선택 맵 해제</button>
 <small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
+<button id="saveObj">UV 포함 OBJ 저장</button>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
@@ -141,7 +142,7 @@ figcaption small{display:none}
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
 <div id="studioPresets"></div>
-<small>보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
+<small>프리셋과 JSON에는 수치만 저장됩니다. PNG와 UV 전개도는 별도로 보관하세요. 보물상자는 월하검무 병영 금고에서, 드럼통은 입체 작화 연구에서 선택할 수 있습니다. 다른 브라우저에서는 JSON으로 옮기세요.</small></details>
 </div>
 <div id="wallTools" hidden>
 <div id="stages" role="group" aria-label="벽돌 표면 단계"></div>
@@ -566,6 +567,114 @@ const drumAtlas=(()=>{
   return {create,encode,parse,checkGutters}
 })()
 
+// Secondary mask UVs, one pair per triangle corner. Keep the material UVs intact.
+const surfaceAtlas=(()=>{
+  // Leave a fraction of a pixel beyond the gutter for Float32 rounding.
+  const size=1024,gap=6.125
+  function charts(kind,{vertices,faces,uvs}){
+    const groups=new Map(),edges=new Map()
+    const parent=faces.map((_,i)=>i)
+    function root(i){
+      while(parent[i]!==i)i=parent[i]=parent[parent[i]]
+      return i
+    }
+    if(kind===4)faces.forEach((face,i)=>{
+      // Hard normals duplicate vertices. Join side strips only along edges
+      // matching both the 3D positions and the original material coordinates.
+      const ids=face.map(id=>vertices[id].join(',')+'@'+uvs[id].join(','))
+      ids.forEach((id,j)=>{
+        const side=[id,ids[(j+1)%3]].sort().join('|')
+        if(edges.has(side))parent[root(i)]=root(edges.get(side))
+        edges.set(side,i)
+      })
+    })
+    faces.forEach((face,i)=>{
+      // The plank emits 24 side quads followed by two interleaved cap fans.
+      // Basalt has one independent chart per facet.
+      const key=kind===1 ? (i<48 ? Math.floor(i/2) : face[0]+24) : root(i)
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push(i)
+    })
+    return Array.from(groups.values(),indices=>{
+      const corners=indices.flatMap(i=>[3*i,3*i+1,3*i+2])
+      const ids=corners.map(c=>faces[Math.floor(c/3)][c%3])
+      let points
+      if(kind===4){
+        points=ids.map(id=>uvs[id])
+        // Back caps traverse the same material frame in reverse.
+        const [[a,b],[c,d],[e,f]]=points
+        if((c-a)*(f-b)<(d-b)*(e-a))points=points.map(([x,y])=>[-x,y])
+      }
+      else{
+        const [a,b,c]=ids.map(id=>vertices[id])
+        const sub=(p,q)=>p.map((x,i)=>x-q[i])
+        const unit=p=>p.map(x=>x/Math.hypot(...p))
+        const dot=(p,q)=>p.reduce((sum,x,i)=>sum+x*q[i],0)
+        const u=unit(sub(b,a)),d=sub(c,a)
+        const v=unit(sub(d,u.map(x=>x*dot(d,u))))
+        points=ids.map(id=>{
+          const p=sub(vertices[id],a)
+          return [dot(p,u),dot(p,v)]
+        })
+      }
+      const bounds=k=>{
+        const values=points.map(p=>p[k]),min=Math.min(...values)
+        return [min,Math.max(...values)-min]
+      }
+      const [x,w]=bounds(0),[y,h]=bounds(1)
+      // Rotate tall charts by a quarter turn, preserving winding.
+      const local=points.map(([a,b])=>w>=h ? [a-x,b-y] : [b-y,w-(a-x)])
+      return {corners,local,width:Math.max(w,h),height:Math.min(w,h)}
+    })
+  }
+  function create(kind,mesh){
+    if(![1,2,4].includes(kind))throw Error('지원하지 않는 표면입니다.')
+    const islands=charts(kind,mesh).sort((a,b)=>b.height-a.height||b.width-a.width)
+    function pack(scale){
+      const rows=[]
+      let top=gap
+      for(const island of islands){
+        const w=island.width*scale,h=island.height*scale
+        if(w+2*gap>size)return false
+        let row=rows.find(r=>r.x+w+gap<=size)
+        if(!row){
+          if(top+h+gap>size)return false
+          row={x:gap,y:top}
+          rows.push(row)
+          top+=h+gap
+        }
+        island.x=row.x
+        island.y=row.y
+        row.x+=w+gap
+      }
+      return true
+    }
+    let lo=0,hi=size/Math.max(...islands.map(i=>i.width))
+    for(let i=0;i<16;i++){
+      const mid=(lo+hi)/2
+      if(pack(mid))lo=mid
+      else hi=mid
+    }
+    if(!lo||!pack(lo))throw Error('표면 UV를 배치할 수 없습니다.')
+    const coords=[]
+    for(const {x,y,corners,local} of islands){
+      // Vertical strips keep the horizontal boundary sweep inexpensive.
+      corners.forEach((c,i)=>coords[c]=[(y+local[i][1]*lo)/size,1-(x+local[i][0]*lo)/size])
+    }
+    return coords
+  }
+  // Per-corner vt keeps UV seams independent from shared position indices.
+  function obj(id,{vertices,faces},coords){
+    if(coords.length!==faces.length*3)throw Error('저장용 UV 좌표 수가 맞지 않습니다.')
+    const rows=['# Weather mask UV, Y up, closed rest pose','o '+id]
+    for(const point of vertices)rows.push('v '+point.join(' '))
+    for(const pair of coords)rows.push('vt '+pair.join(' '))
+    faces.forEach((face,i)=>rows.push('f '+face.map((v,k)=>(v+1)+'/'+(3*i+k+1)).join(' ')))
+    return rows.join('\n')+'\n'
+  }
+  return {create,obj}
+})()
+
 // Canvas RGBA and the returned single-channel texture both start at the top row.
 const weatherMask=(()=>{
   const size=1024
@@ -635,30 +744,62 @@ const weatherMask=(()=>{
     }
     return out
   }
-  return {decode,prepare}
+  // A shared context may switch from the studio viewer to the chest.
+  // Rebind the sampler on every draw, but upload only on data changes.
+  function texture(gl,unit){
+    let handle,current
+    return data=>{
+      if(!data){
+        if(handle)gl.deleteTexture(handle)
+        handle=current=null
+        return
+      }
+      gl.activeTexture(gl.TEXTURE0+unit)
+      handle??=gl.createTexture()
+      gl.bindTexture(gl.TEXTURE_2D,handle)
+      if(current!==data){
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,size,size,0,gl.RED,gl.UNSIGNED_BYTE,data)
+        for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+          gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+        gl.generateMipmap(gl.TEXTURE_2D)
+        current=data
+      }
+      gl.activeTexture(gl.TEXTURE0)
+    }
+  }
+  return {decode,prepare,texture}
 })()
 
 // UV0 drives procedural shading. UV1 places and samples the baked masks.
-function atlasPanel({el,draw,wear,pass,seam,viewer}){
+function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
   const tools=el('atlasTools'),file=el('uvFile'),canvas=el('bake'),mask=el('mask')
   const note=t=>el('atlasStatus').textContent=t
-  let layout,render,last,request=0,show=false
-  const maps={},png=el('maskFile')
+  const channels=[null,[['fade','목재 탈색']],[['moss','이끼']],[['chip','도장 벗겨짐'],['rust','녹']],[['stain','목재·금속 변색']]]
+  const states=new Map(),png=el('maskFile')
+  let kind,id,mesh,state,render,renderChest,last,request=0,show=false
+  let maps={}
   const active=()=>!!(maps[5]||maps[6])
   function describe(){
     el('clearMask').disabled=!maps[mask.value]
     el('maskInfo').textContent=active()?
-      '도장 벗겨짐 · '+(maps[5]?.name||'자동')+' / 녹 · '+(maps[6]?.name||'자동'):
+      channels[kind].map(([,label],i)=>label+' · '+(maps[i+5]?.name||'자동')).join(' / '):
       '맵 종류를 고르고 같은 전개도로 저장한 PNG를 적용하세요.'
   }
-  function coords(){return layout??=drumAtlas.create(drumMesh)}
+  function coords(){return state.layout??=(kind===3?drumAtlas.create(mesh):surfaceAtlas.create(kind,mesh))}
   function refresh(){
     if(tools.hidden||!tools.open)return
     const key=mask.value+'-'+wear.value
     if(last===key)return
     try{
-      render??=viewer(canvas,[])
-      render(3,.35,wear.value/100,true,1,+mask.value,coords())
+      if(kind===4){
+        renderChest??=chestView(canvas,mesh)
+        renderChest({baking:true,atlas:coords(),wear:wear.value/100})
+      }else{
+        render??=viewer(canvas,registered)
+        render(kind,.35,wear.value/100,true,1,+mask.value,coords())
+      }
       last=key
     }catch(e){note(e.message)}
   }
@@ -672,7 +813,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   }
   function use(next,message){
     last=null
-    layout=next
+    state.layout=next
     if(active())message+=' 기존 PNG를 해제했습니다.'
     delete maps[5]
     delete maps[6]
@@ -698,6 +839,13 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
     request++
     use(null,'기본 전개도를 복원했습니다.')
   }
+  el('saveObj').onclick=()=>{
+    try{
+      const obj=surfaceAtlas.obj(id,mesh,coords())
+      download(id+'-mask.obj',new Blob([obj],{type:'text/plain'}))
+      note('저장용 UV와 기본 자세의 형상을 내보냈습니다. 웨더링 PNG는 별도로 저장하세요.')
+    }catch(e){note(e.message)}
+  }
   el('saveUV').onclick=()=>{
     try{
       const json=drumAtlas.encode(drumMesh,coords())
@@ -720,12 +868,12 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   el('saveMask').onclick=()=>{
     refresh()
     if(last!==mask.value+'-'+wear.value)return
-    const name='drum-'+(mask.value==='5'?'chip':'rust')+'-'+wear.value+'.png'
+    const name=id+'-'+channels[kind][mask.value-5][0]+'-'+wear.value+'.png'
     canvas.toBlob(blob=>download(name,blob))
   }
   function material(){
     preview(false)
-    pass.value='0'
+    pass.value=chestPass.value='0'
     seam.checked=false
     describe()
     draw()
@@ -746,11 +894,11 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
       const ctx=ref.getContext('2d')
       ctx.drawImage(canvas,0,0)
       const rgba=ctx.getImageData(0,0,ref.width,ref.height).data
-      drumAtlas.checkGutters(drumMesh,coords())
+      drumAtlas.checkGutters(mesh,coords())
       const data=weatherMask.prepare(pixels,rgba,ref.width,ref.height)
       maps[channel]={name:f.name,data}
       material()
-      note('오른쪽에 적용했습니다. 전개도를 교체하거나 복원하면 PNG가 해제됩니다.')
+      note(kind===3?'오른쪽에 적용했습니다. 전개도를 교체하거나 복원하면 PNG가 해제됩니다.':'오른쪽에 적용했습니다. 이 탭을 새로 열면 맵이 해제됩니다.')
     }catch(e){if(ticket===request)note(e.message)}
   }
   el('clearMask').onclick=()=>{
@@ -762,10 +910,23 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   tools.ontoggle=refresh
   mask.onchange=()=>{request++;describe();refresh()}
   for(const input of [pass,seam])input.addEventListener('input',()=>preview(false))
-  return {refresh,maps,coords,active,select(active){
+  return {refresh,get maps(){return maps},coords,active,select(next,model,assetId){
     request++
-    tools.hidden=!active
+    tools.hidden=!next
+    kind=next
+    id=assetId
+    mesh=model
+    last=null
     preview(false)
+    if(!kind)return
+    if(!states.has(id))states.set(id,{maps:{}})
+    state=states.get(id)
+    maps=state.maps
+    mask.replaceChildren(...channels[kind].map(([,label],i)=>new Option(label,i+5)))
+    mask.disabled=kind!==3
+    for(const button of ['showAtlas','saveUV','loadUV','resetUV'])el(button).hidden=kind!==3
+    describe()
+    note('')
   },grid(){
     if(show&&pass.value!=='3')preview(false)
     return show?coords():null
@@ -1389,6 +1550,9 @@ function chestView(canvas,model=createChestMesh()){
     layout(location=1) in vec3 normal;
     layout(location=2) in vec2 tex;
     layout(location=3) in vec2 part;
+    layout(location=4) in vec2 atlas;
+    centroid out vec2 atlasUV;
+    uniform bool baking;
     uniform vec3 hinge,camera;
     uniform float angle;
     out vec3 N,edge;
@@ -1396,6 +1560,13 @@ function chestView(canvas,model=createChestMesh()){
     flat out int material;
     mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
     void main(){
+      atlasUV=atlas;
+      uv=tex;
+      material=int(part.x);
+      if(baking){
+        gl_Position=vec4(atlas*2.-1.,0.,1.);
+        return;
+      }
       vec3 p=position;
       N=normal;
       if(part.y>.5){
@@ -1407,8 +1578,6 @@ function chestView(canvas,model=createChestMesh()){
       p.yz=turn(camera.y)*p.yz;
       N.xz=turn(camera.x)*N.xz;
       N.yz=turn(camera.y)*N.yz;
-      uv=tex;
-      material=int(part.x);
       edge=mat3(1.)[gl_VertexID%3];
       gl_Position=vec4(p.xy*camera.z,-p.z*.35,1.);
     }`)
@@ -1417,13 +1586,20 @@ function chestView(canvas,model=createChestMesh()){
     in vec3 N,edge;
     in vec2 uv;
     flat in int material;
-    uniform sampler2D tile;
+    centroid in vec2 atlasUV;
+    uniform sampler2D tile,stainMap;
+    uniform bool baking,hasMask;
     uniform float side,wear,rough;
     uniform bool wire;
     uniform int mode;
     out vec4 color;
     void main(){
       vec4 t=texture(tile,uv*.61);
+      float stain=material==3?0.:wear*smoothstep(.57,.91,t.a);
+      if(baking){
+        color=vec4(vec3(stain),1.);
+        return;
+      }
       vec3 wood=vec3(.51,.18,.052),brass=vec3(.94,.61,.22);
       vec3 iron=vec3(.17,.195,.22),gold=vec3(1.,.72,.14);
       vec3 base=material==0?wood:material==1?brass:material==2?iron:gold;
@@ -1433,7 +1609,7 @@ function chestView(canvas,model=createChestMesh()){
         rgb=mix(vec3(.05,.12,.16),vec3(.86,.94,.85),check);
       }else if(mode==0){
         float roughness=rough;
-        float stain=wear*smoothstep(.57,.91,t.a);
+        if(hasMask&&material!=3)stain=texture(stainMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
         if(material==0){
           float rings=sin(145.*uv.y+3.*sin(uv.x*4.+uv.y*7.)+t.a*5.);
           base*=.88+.13*rings+.32*(t.a-.6);
@@ -1484,12 +1660,32 @@ function chestView(canvas,model=createChestMesh()){
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,surfaceTile(731))
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.activeTexture(gl.TEXTURE0)
+  let atlasBuffer,currentAtlas,applyMask
   const u={}
-  for(const key of ['tile','hinge','camera','angle','side','wear','rough','wire','mode'])
+  for(const key of ['tile','stainMap','baking','hasMask','hinge','camera','angle','side','wear','rough','wire','mode'])
     u[key]=gl.getUniformLocation(program,key)
-  return ({open=0,yaw=.38,pitch=.47,zoom=1,side=-1,wear=.32,rough=.35,wire=false,mode=0}={})=>{
+  return ({open=0,yaw=.38,pitch=.47,zoom=1,side=-1,wear=.32,rough=.35,wire=false,mode=0,
+           atlas,mask,baking=false}={})=>{
     gl.useProgram(program)
     gl.bindVertexArray(vao)
+    if(atlas&&atlas!==currentAtlas){
+      atlasBuffer??=gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER,atlasBuffer)
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atlas.flat()),gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(4)
+      gl.vertexAttribPointer(4,2,gl.FLOAT,false,0,0)
+      currentAtlas=atlas
+    }
+    // The studio shares this context with other viewers.
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D,tile)
+    const data=atlas&&!baking&&mask?mask:null
+    if(data&&!applyMask)applyMask=weatherMask.texture(gl,2)
+    applyMask?.(data)
+    gl.activeTexture(gl.TEXTURE0)
+    gl.uniform1i(u.stainMap,2)
+    gl.uniform1i(u.hasMask,!!data)
+    gl.uniform1i(u.baking,baking)
     gl.enable(gl.DEPTH_TEST)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     gl.uniform1i(u.tile,1)
@@ -1573,6 +1769,8 @@ const studioSurfaceShader=`
       float fiber=clamp(.86-.45*rings+.68*(tile.a-.7)-.78*smoothstep(.62,1.,knots),0.,1.);
       pigment=mix(vec3(.29,.115,.048),vec3(.91,.62,.32),fiber);
       aging=wear*clamp(.54+tile.a*.55-.32*rings,0.,1.);
+      if(drumPass==5)return vec3(aging);
+      if(hasChip)aging=texture(chipMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
       pigment=mix(pigment,vec3(.53,.51,.46)*(.72+.69*fiber),aging);
       slope=vec3(tile.r-.5,tile.g-.5+.075*cos(phase),tile.g-.5)*.68;
     }else{
@@ -1591,6 +1789,8 @@ const studioSurfaceShader=`
       // Keep the coverage boundary independent of the UV comparison.
       float patchiness=texture(reliefMap,local.xy*.47+local.z*vec2(.19,.23)).a;
       aging=wear*(1.-smoothstep(-.52,.27,local.y+.93*(patchiness-.72)));
+      if(drumPass==5)return vec3(aging);
+      if(hasChip)aging=texture(chipMap,vec2(atlasUV.x,1.-atlasUV.y)).r;
       pigment=mix(pigment,mix(vec3(.16,.22,.075),vec3(.62,.67,.26),speck),aging);
     }
     vec3 normal=normalize(n+rotation*(slope-face*dot(face,slope)));
@@ -1827,32 +2027,12 @@ function viewer(canvas,points){
     return locations.get(name)
   }
   const side=uniform('side'),lines=uniform('wire')
-  // Keep a single texture per slot. The first mip stays within our padded border.
-  const slots=[{},{}]
+  const slots=[weatherMask.texture(gl,1),weatherMask.texture(gl,2)]
   function setMask(index,name,data){
-    const slot=slots[index]
     gl.uniform1i(uniform('has'+name),!!data)
-    if(data===slot.data)return
-    slot.data=data
-    if(!data){
-      if(slot.texture)gl.deleteTexture(slot.texture)
-      gl.uniform1i(uniform(name.toLowerCase()+'Map'),0)
-      slot.texture=null
-      return
-    }
-    gl.activeTexture(gl.TEXTURE1+index)
-    slot.texture??=gl.createTexture()
-    gl.bindTexture(gl.TEXTURE_2D,slot.texture)
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,data)
-    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
-      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
-    gl.generateMipmap(gl.TEXTURE_2D)
-    gl.uniform1i(uniform(name.toLowerCase()+'Map'),index+1)
-    gl.activeTexture(gl.TEXTURE0)
+    gl.uniform1i(uniform(name.toLowerCase()+'Map'),data?index+1:0)
+    slots[index](data)
   }
-  let coordinates,buffer
   return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null,maps=null)=>{
     const baking=pass===5||pass===6
     gl.useProgram(program)
@@ -1872,15 +2052,16 @@ function viewer(canvas,points){
     gl.uniform1i(uniform('continuousUV'),continuous)
     gl.uniform1f(side,Number(light.value))
     gl.uniform1i(lines,!baking&&wire.checked)
-    const {vao,count}=meshFor(kind)
+    const mesh=meshFor(kind)
+    const {vao,count}=mesh
     gl.bindVertexArray(vao)
-    if(atlas&&atlas!==coordinates){
-      buffer??=gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
+    if(atlas&&atlas!==mesh.coordinates){
+      mesh.buffer??=gl.createBuffer()
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer)
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(atlas.flat()),gl.DYNAMIC_DRAW)
       gl.enableVertexAttribArray(3)
       gl.vertexAttribPointer(3,2,gl.FLOAT,false,0,0)
-      coordinates=atlas
+      mesh.coordinates=atlas
     }
     gl.drawArrays(gl.TRIANGLES,0,count)
   }
@@ -1928,16 +2109,19 @@ function start(){
   function drawChest(){
     const mode=Number(chestPass.value)
     const opts={yaw,pitch,zoom:zoom.value/100,side:Number(light.value),wire:wire.checked,mode}
-    views[0]({...opts,open:0,wear:0,rough:.35})
-    views[1]({...opts,open:opening,wear:wear.value/100,rough:rough.value/100})
+    const mapped=mode===0&&atlas.active()
+    const currentPose={...opts,open:opening,wear:wear.value/100,rough:rough.value/100}
+    views[0](mapped?currentPose:{...opts,open:0,wear:0,rough:.35})
+    views[1]({...currentPose,atlas:mapped?atlas.coords():null,mask:mapped?atlas.maps[5].data:null})
+    atlas.refresh()
     stats(chest.vertices.length,chest.faces.length)
     rough.disabled=wear.disabled=mode!==0
     el('roughValue').textContent=rough.value+'%'
     el('wearValue').textContent=wear.value+'%'
     el('lidValue').textContent=lid.value+'%'
     el('lidToggle').textContent=opening===1?'뚜껑 닫기':opening===0?'뚜껑 열기':'방향 전환'
-    caps[0].textContent='원본 · 닫힘'
-    caps[1].textContent=chestPass.selectedOptions[0].textContent+' · '+lid.value+'%'
+    caps[0].textContent=mapped?'절차적 웨더링':'원본 · 닫힘'
+    caps[1].textContent=(mapped?'PNG 적용':chestPass.selectedOptions[0].textContent)+' · '+lid.value+'%'
     const blocked=chest.contains([0,.81,0],opening)
     el('finishHint').textContent='닫힌 뚜껑 중앙 검사점 · '+(blocked?'충돌':'비어 있음')+'  /  '+
       ['목재 탈색과 황동의 녹청, 철의 녹을 비교하세요.','갈색 목재 · 황동 띠 · 흑철 리벳 · 금화','부품마다 격자가 뚜껑을 따라 움직입니다.'][mode]
@@ -1970,12 +2154,12 @@ function start(){
       wear.disabled=mode===3&&!atlas.grid()
       el('metalValue').textContent=metal.value+'%'
       const r=rough.value/100,w=wear.value/100
-      const imported=drum&&!compare&&mode!==3&&atlas.active()
+      const imported=!compare&&mode!==3&&atlas.active()
       const match=compare||imported
       left(kind,match?r:.65,match?w:0,!compare,match?metal.value/100:1,mode)
       const grid=drum?atlas.grid():null
       right(kind,r,w,true,metal.value/100,grid?7:mode,grid||(imported&&atlas.coords()),imported?atlas.maps:null)
-      if(drum)atlas.refresh()
+      atlas.refresh()
       stats(current.vertices.length,current.faces.length)
       el('roughValue').textContent=rough.value+'%'
       el('wearValue').textContent=wear.value+'%'
@@ -1983,6 +2167,11 @@ function start(){
       caps[1].textContent=compare?'연속 투영':current.name+' · 적용 후'
       el('finishHint').textContent=compare?'두 화면에 같은 거칠기와 웨더링을 적용합니다. 와이어프레임으로 면 경계를 확인하세요.':
         (kind===1?'옹이 주변의 나뭇결과 탈색':'바위 아래쪽의 이끼')+'을 확인하세요. 오른쪽의 거칠기를 낮추고 빛을 돌려 반사를 비교하세요.'
+      if(imported&&!drum){
+        caps[0].textContent='절차적 웨더링'
+        caps[1].textContent=current.name+' · PNG 적용'
+        el('finishHint').textContent='왼쪽의 웨더링 강도를 바꿔 오른쪽의 고정된 맵과 비교하세요.'
+      }
       if(drum){
         caps[0].textContent=compare?'원통 UV · 미보정':'원본 · 새 도장'
         caps[1].textContent=compare?'주기 보정':pass.selectedOptions[0].textContent
@@ -2025,7 +2214,7 @@ function start(){
     b.onclick=()=>{stage=key;draw()}
     el('stages').append(b)
   }
-  const atlas=atlasPanel({el,draw,wear,pass,seam,viewer})
+  const atlas=atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered})
   const presets=presetPanel(el('studioPresets'),{
     read:()=>({rough:+rough.value,wear:+wear.value,...(kind===3?{metal:+metal.value}:{})}),
     apply:v=>{
@@ -2042,7 +2231,6 @@ function start(){
     const selected=catalog.select(id)
     current=selected
     kind=id==='wood'?1:id==='rock'?2:id==='drum'?3:id==='chest'?4:0
-    atlas.select(kind===3)
     motion.stop()
     if(kind===4){
       if(!chest){
@@ -2054,6 +2242,7 @@ function start(){
       lid.value=100
       chestPass.value=0
     }
+    atlas.select(kind,kind===4?chest:selected,selected.id)
     el('chestTools').hidden=kind!==4
     el('assembled').hidden=kind!==1&&kind!==3
     el('finish').hidden=!kind

@@ -1,24 +1,31 @@
 // UV0 drives procedural shading. UV1 places and samples the baked masks.
-function atlasPanel({el,draw,wear,pass,seam,viewer}){
+function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
   const tools=el('atlasTools'),file=el('uvFile'),canvas=el('bake'),mask=el('mask')
   const note=t=>el('atlasStatus').textContent=t
-  let layout,render,last,request=0,show=false
-  const maps={},png=el('maskFile')
+  const channels=[null,[['fade','목재 탈색']],[['moss','이끼']],[['chip','도장 벗겨짐'],['rust','녹']],[['stain','목재·금속 변색']]]
+  const states=new Map(),png=el('maskFile')
+  let kind,id,mesh,state,render,renderChest,last,request=0,show=false
+  let maps={}
   const active=()=>!!(maps[5]||maps[6])
   function describe(){
     el('clearMask').disabled=!maps[mask.value]
     el('maskInfo').textContent=active()?
-      '도장 벗겨짐 · '+(maps[5]?.name||'자동')+' / 녹 · '+(maps[6]?.name||'자동'):
+      channels[kind].map(([,label],i)=>label+' · '+(maps[i+5]?.name||'자동')).join(' / '):
       '맵 종류를 고르고 같은 전개도로 저장한 PNG를 적용하세요.'
   }
-  function coords(){return layout??=drumAtlas.create(drumMesh)}
+  function coords(){return state.layout??=(kind===3?drumAtlas.create(mesh):surfaceAtlas.create(kind,mesh))}
   function refresh(){
     if(tools.hidden||!tools.open)return
     const key=mask.value+'-'+wear.value
     if(last===key)return
     try{
-      render??=viewer(canvas,[])
-      render(3,.35,wear.value/100,true,1,+mask.value,coords())
+      if(kind===4){
+        renderChest??=chestView(canvas,mesh)
+        renderChest({baking:true,atlas:coords(),wear:wear.value/100})
+      }else{
+        render??=viewer(canvas,registered)
+        render(kind,.35,wear.value/100,true,1,+mask.value,coords())
+      }
       last=key
     }catch(e){note(e.message)}
   }
@@ -32,7 +39,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   }
   function use(next,message){
     last=null
-    layout=next
+    state.layout=next
     if(active())message+=' 기존 PNG를 해제했습니다.'
     delete maps[5]
     delete maps[6]
@@ -58,6 +65,13 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
     request++
     use(null,'기본 전개도를 복원했습니다.')
   }
+  el('saveObj').onclick=()=>{
+    try{
+      const obj=surfaceAtlas.obj(id,mesh,coords())
+      download(id+'-mask.obj',new Blob([obj],{type:'text/plain'}))
+      note('저장용 UV와 기본 자세의 형상을 내보냈습니다. 웨더링 PNG는 별도로 저장하세요.')
+    }catch(e){note(e.message)}
+  }
   el('saveUV').onclick=()=>{
     try{
       const json=drumAtlas.encode(drumMesh,coords())
@@ -80,12 +94,12 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   el('saveMask').onclick=()=>{
     refresh()
     if(last!==mask.value+'-'+wear.value)return
-    const name='drum-'+(mask.value==='5'?'chip':'rust')+'-'+wear.value+'.png'
+    const name=id+'-'+channels[kind][mask.value-5][0]+'-'+wear.value+'.png'
     canvas.toBlob(blob=>download(name,blob))
   }
   function material(){
     preview(false)
-    pass.value='0'
+    pass.value=chestPass.value='0'
     seam.checked=false
     describe()
     draw()
@@ -106,11 +120,11 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
       const ctx=ref.getContext('2d')
       ctx.drawImage(canvas,0,0)
       const rgba=ctx.getImageData(0,0,ref.width,ref.height).data
-      drumAtlas.checkGutters(drumMesh,coords())
+      drumAtlas.checkGutters(mesh,coords())
       const data=weatherMask.prepare(pixels,rgba,ref.width,ref.height)
       maps[channel]={name:f.name,data}
       material()
-      note('오른쪽에 적용했습니다. 전개도를 교체하거나 복원하면 PNG가 해제됩니다.')
+      note(kind===3?'오른쪽에 적용했습니다. 전개도를 교체하거나 복원하면 PNG가 해제됩니다.':'오른쪽에 적용했습니다. 이 탭을 새로 열면 맵이 해제됩니다.')
     }catch(e){if(ticket===request)note(e.message)}
   }
   el('clearMask').onclick=()=>{
@@ -122,10 +136,23 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   tools.ontoggle=refresh
   mask.onchange=()=>{request++;describe();refresh()}
   for(const input of [pass,seam])input.addEventListener('input',()=>preview(false))
-  return {refresh,maps,coords,active,select(active){
+  return {refresh,get maps(){return maps},coords,active,select(next,model,assetId){
     request++
-    tools.hidden=!active
+    tools.hidden=!next
+    kind=next
+    id=assetId
+    mesh=model
+    last=null
     preview(false)
+    if(!kind)return
+    if(!states.has(id))states.set(id,{maps:{}})
+    state=states.get(id)
+    maps=state.maps
+    mask.replaceChildren(...channels[kind].map(([,label],i)=>new Option(label,i+5)))
+    mask.disabled=kind!==3
+    for(const button of ['showAtlas','saveUV','loadUV','resetUV'])el(button).hidden=kind!==3
+    describe()
+    note('')
   },grid(){
     if(show&&pass.value!=='3')preview(false)
     return show?coords():null

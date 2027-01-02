@@ -31,7 +31,7 @@ def dependencies():
         pages[name] = {f'game/{n}' for n in names}
     pages['impact-lab'] = {'game/impact.html', 'game/feedback.js', 'game/materials.js', 'game/arena.js'}
     pages['asset-studio'] = {'game/asset-studio.html', 'game/asset-registry.js', 'game/brick-wall.js', 'game/studio-surfaces.js', 'game/studio-drum.js',
-                             'game/weather-mask.js', 'game/drum-atlas.js', 'game/atlas-panel.js',
+                             'game/surface-atlas.js', 'game/weather-mask.js', 'game/drum-atlas.js', 'game/atlas-panel.js',
                              'game/asset-presets.js', 'game/preset-panel.js',
                              'game/studio-chest.js', 'game/chest-view.js',
                              'game/assets.js', 'game/materials.js'}
