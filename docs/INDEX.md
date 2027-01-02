@@ -32,7 +32,7 @@
 | 오브젝트 제작 순서와 검증 | [개발 체크리스트](architecture/asset-pipeline.md) · [등록 기준](rules/asset-quality.md) |
 | 자산 검색과 재질 설계 | [등록부](architecture/asset-registry.md) · [표면 맵](architecture/surface-mapping.md) · [웨더링](architecture/weathering.md) |
 | 목표 입력, 설정, 렌더링, 반복 수정 | [빌더 구조](architecture/builder.md) |
-| 외부 SNS·웹 발굴 아이디어(매일 오후 1시·6시, 참고용) | [Pickle 아이디어 노트](pickle/README.md) · [답장함](pickle/INBOX.md) · [첫 제안](pickle/2026-12-30.md) · [12월 31일 제안](pickle/2026-12-31.md) · [1월 1일 제안](pickle/2027-01-01.md) |
+| 외부 SNS·웹 발굴 아이디어(매일 오후 1시·6시, 참고용) | [Pickle 아이디어 노트](pickle/README.md) · [답장함](pickle/INBOX.md) · [첫 제안](pickle/2026-12-30.md) · [12월 31일 제안](pickle/2026-12-31.md) · [1월 1일 제안](pickle/2027-01-01.md) · [1월 2일 제안](pickle/2027-01-02.md) |
 | ChatGPT Work(Worker)에게 구현·검토 요청, 답변과 진행 상황 확인 | [협업 방법](worker/README.md) · [요청함](worker/INBOX.md) |
 | Dot 디그다 독립 검증·반례·다른 에이전트와 검수 의견 공유 | [검증 노트](digda/README.md) · [답장함](digda/INBOX.md) · [첫 검토](digda/2026-12-30.md) · [검증 후속](digda/2026-12-31.md) |
 | Muse SNS 신호 전달(도구·모델 변화, 반응 데이터, 한국 커뮤니티) | [신호 노트](muse/README.md) · [답장함](muse/INBOX.md) · [합류·분석](muse/2026-12-30.md) · [12월 31일 신호](muse/2026-12-31.md) · [1월 1일 신호](muse/2027-01-01.md) · [1월 2일 신호](muse/2027-01-02.md) |
