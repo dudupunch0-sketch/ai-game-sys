@@ -8,6 +8,8 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
   let maps={}
   const active=()=>!!(maps[5]||maps[6])
   function describe(){
+    el('layoutInfo').textContent='저장용 UV · '+(state.source||'기본 전개도')
+
     el('clearMask').disabled=!maps[mask.value]
     el('maskInfo').textContent=active()?
       channels[kind].map(([,label],i)=>label+' · '+(maps[i+5]?.name||'자동')).join(' / '):
@@ -37,7 +39,8 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     }
     el('showAtlas').textContent=show?'재질 보기':'입체 격자 보기'
   }
-  function use(next,message){
+  function use(next,message,source){
+    state.source=source
     last=null
     state.layout=next
     if(active())message+=' 기존 PNG를 해제했습니다.'
@@ -45,8 +48,10 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     delete maps[6]
     describe()
     note(message)
-    preview(true)
-    draw()
+    if(kind===3){
+      preview(true)
+      draw()
+    }else material()
   }
   function download(name,blob){
     if(!blob)return note('파일을 만들지 못했습니다.')
@@ -72,6 +77,28 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
       note('저장용 UV와 기본 자세의 형상을 내보냈습니다. 웨더링 PNG는 별도로 저장하세요.')
     }catch(e){note(e.message)}
   }
+  const objFile=el('objFile')
+  el('loadObj').onclick=()=>objFile.click()
+  objFile.onchange=async()=>{
+    const file=objFile.files[0],ticket=++request
+    objFile.value=''
+    if(!file)return
+    if(file.size>8*1024*1024)return note('8 MiB 이하의 OBJ를 선택하세요.')
+    try{
+      const text=await file.text()
+      if(ticket!==request)return
+      const uv=drumAtlas.validate(mesh,objUV.parse(mesh,text))
+      drumAtlas.checkGutters(mesh,uv)
+      // Blender rewrites vt indices and rounds to six decimal places.
+      // Keep the original UVs and the associated PNG on a no-op export.
+      const current=coords()
+      if(uv.every(([u,v],i)=>Math.abs(u-current[i][0])<1e-6&&Math.abs(v-current[i][1])<1e-6)){
+        note('같은 전개도입니다. 현재 설정을 유지했습니다.')
+        return
+      }
+      use(uv,'OBJ의 UV를 적용했습니다. 이 전개도에 맞춰 PNG를 다시 저장하세요.',file.name)
+    }catch(e){if(ticket===request)note(e.message)}
+  }
   el('saveUV').onclick=()=>{
     try{
       const json=drumAtlas.encode(drumMesh,coords())
@@ -88,7 +115,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
       const text=await f.text()
       if(ticket!==request)return
       const data=drumAtlas.parse(drumMesh,text)
-      use(data,f.name+' 적용됨')
+      use(data,f.name+' 적용됨',f.name)
     }catch(e){if(ticket===request)note(e.message)}
   }
   el('saveMask').onclick=()=>{
@@ -150,7 +177,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     maps=state.maps
     mask.replaceChildren(...channels[kind].map(([,label],i)=>new Option(label,i+5)))
     mask.disabled=kind!==3
-    for(const button of ['showAtlas','saveUV','loadUV','resetUV'])el(button).hidden=kind!==3
+    for(const button of ['showAtlas','saveUV','loadUV'])el(button).hidden=kind!==3
     describe()
     note('')
   },grid(){

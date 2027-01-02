@@ -131,5 +131,5 @@ const drumAtlas=(()=>{
     }
     return coords
   }
-  return {create,encode,parse,checkGutters}
+  return {create,encode,parse,validate,checkGutters}
 })()

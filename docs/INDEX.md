@@ -63,6 +63,7 @@
 | 2027-01-02 | 모션 | [양손검 내려베기 이식](history/2027/01/2027-01-02-sword-motion.md) |
 | 2027-01-02 | 협업 | [에이전트 제안 선별과 재검토 조건](history/2027/01/2027-01-02-agent-ideas.md) |
 | 2027-01-02 | 모션 | [팔벌려뛰기 실사 추출과 다른 체형 이식](history/2027/01/2027-01-02-motion.md) |
+| 2027-01-02 | 자산 | [Blender 편집 UV 다시 가져오기](history/2027/01/2027-01-02-obj-uv.md) |
 | 2027-01-02 | 자산 | [목판·바위·상자 맵과 Blender OBJ](history/2027/01/2027-01-02-surface-maps.md) · [목판](evidence/mask-wood.jpg) · [바위](evidence/mask-rock.jpg) · [상자](evidence/mask-chest.jpg) |
 | 2027-01-02 | 자산 | [웨더링 PNG 재적용과 배포 증거 검사](history/2027/01/2027-01-02-weather-mask.md) · [드럼통 비교](evidence/weather-mask.jpg) |
 | 2027-01-02 | 연출 | [월영 검과 손 결합 및 관절 검사](history/2027/01/2027-01-02-wolyoung-guard.md) |

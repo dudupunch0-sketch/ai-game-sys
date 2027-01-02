@@ -16,6 +16,7 @@ class Visual(unittest.TestCase):
             ('game/asset-registry.js', ['asset-studio']),
             ('game/brick-wall.js', ['asset-studio']),
             ('game/studio-drum.js', ['asset-studio']),
+            ('game/obj-uv.js', ['asset-studio']),
             ('game/surface-atlas.js', ['asset-studio']),
             ('game/weather-mask.js', ['asset-studio']),
             ('game/drum-atlas.js', ['asset-studio']),

@@ -84,7 +84,7 @@ figcaption small{display:none}
 #atlasTools{margin:10px 0}
 #atlasTools section{align-items:center;flex-wrap:wrap;gap:10px}
 #atlasTools canvas{cursor:auto;touch-action:auto;width:min(100%,270px);background:#26313a;border-radius:8px}
-#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
+#layoutInfo,#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
 #atlasTools output{display:block;text-align:left;overflow-wrap:anywhere}
 #atlasTools .actions{flex:1 1 210px;display:flex;flex-wrap:wrap;gap:7px}
 #finishHint{margin:8px 0}
@@ -132,12 +132,15 @@ figcaption small{display:none}
 <button id="clearMask" disabled>선택 맵 해제</button>
 <small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
 <button id="saveObj">UV 포함 OBJ 저장</button>
+<button id="loadObj">OBJ에서 UV 가져오기</button>
+<input type="file" accept=".obj" id="objFile" hidden>
+<small id="layoutInfo"></small>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
 <input type="file" accept=".json,application/json" id="uvFile" hidden>
 <button id="resetUV">기본 전개도 복원</button>
-<small>미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
+<small>제작실의 OBJ에서 UV만 편집하세요. 전개도를 바꾸면 적용 중인 PNG가 해제됩니다. 미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
 <output role="status" id="atlasStatus"></output>
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>

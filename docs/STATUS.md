@@ -16,6 +16,7 @@
 
 ## 구현과 검증
 
+- [Blender에서 편집한 UV](architecture/asset-pipeline.md#blender-교환)를 원래 자산으로 가져온다. 무수정 저장과 좌우 반전을 목판·바위·드럼통·상자에서 검증했다. [Neon 검수와 실험](history/2027/01/2027-01-02-obj-uv.md)
 - [공통 맵 저장과 적용](architecture/asset-pipeline.md#웨더링-맵-재적용)을 목판·바위·보물상자까지 확장했다. [OBJ 내보내기](architecture/asset-pipeline.md#blender-교환)는 드럼통을 포함해 Blender에서 형상과 UV를 대조했다. [검사 기록](history/2027/01/2027-01-02-surface-maps.md)
 - [드럼통 웨더링 PNG](architecture/asset-pipeline.md#웨더링-맵-재적용)를 각각 적용하고 해제한다. 최소 배율 경계 검사와 배포용 PNG 판독 수정을 로컬에서 확인했다. [개발 기록](history/2027/01/2027-01-02-weather-mask.md)
 - [드럼통 UV 전개도](architecture/asset-pipeline.md#드럼통-전개도)에서 외부 JSON을 적용하고 도장 벗겨짐과 녹을 각각 PNG로 저장한다. [검사 기록](history/2027/01/2027-01-01-atlas.md)
@@ -63,7 +64,7 @@
 
 - [시스템 개선 계획](history/2026/12/2026-12-30-system.md)에 따라 배포 순서를 확인하고 HUD 겹침·공격 연출 시차·프레임 시간을 측정한다.
 
-- [Blender 교환](architecture/asset-pipeline.md#blender-교환)에서 수정한 UV를 다시 가져오는 경로와 게임용 맵 묶음을 검토한다. 바위의 면 경계를 우선 확인한다.
+- [Blender 교환](architecture/asset-pipeline.md#blender-교환)에서 사용한 전개도와 PNG, 재질 수치를 같은 버전으로 묶고 게임에서 읽는 경로를 검토한다. 바위의 면 경계와 기기 간 전개도 차이를 확인한다.
 - 자동차 후미등과 까마귀 고리의 빛 번짐을 HUD와 분리해 구현하고 비교한다.
 - 실제 스마트폰에서 프레임 속도와 터치 조작을 확인하고 장시간 연속 입력을 시험한다.
 - 까마귀의 선회 중 깃털 반사와 숲의 반복감을 개선한다.

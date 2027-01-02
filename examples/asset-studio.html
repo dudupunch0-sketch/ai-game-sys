@@ -84,7 +84,7 @@ figcaption small{display:none}
 #atlasTools{margin:10px 0}
 #atlasTools section{align-items:center;flex-wrap:wrap;gap:10px}
 #atlasTools canvas{cursor:auto;touch-action:auto;width:min(100%,270px);background:#26313a;border-radius:8px}
-#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
+#layoutInfo,#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
 #atlasTools output{display:block;text-align:left;overflow-wrap:anywhere}
 #atlasTools .actions{flex:1 1 210px;display:flex;flex-wrap:wrap;gap:7px}
 #finishHint{margin:8px 0}
@@ -132,12 +132,15 @@ figcaption small{display:none}
 <button id="clearMask" disabled>선택 맵 해제</button>
 <small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
 <button id="saveObj">UV 포함 OBJ 저장</button>
+<button id="loadObj">OBJ에서 UV 가져오기</button>
+<input type="file" accept=".obj" id="objFile" hidden>
+<small id="layoutInfo"></small>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
 <input type="file" accept=".json,application/json" id="uvFile" hidden>
 <button id="resetUV">기본 전개도 복원</button>
-<small>미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
+<small>제작실의 OBJ에서 UV만 편집하세요. 전개도를 바꾸면 적용 중인 PNG가 해제됩니다. 미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
 <output role="status" id="atlasStatus"></output>
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
@@ -564,7 +567,74 @@ const drumAtlas=(()=>{
     }
     return coords
   }
-  return {create,encode,parse,checkGutters}
+  return {create,encode,parse,validate,checkGutters}
+})()
+
+// Read only UVs. The source mesh defines vertex order, topology and winding.
+const objUV=(()=>{
+  function parse({vertices,faces},text){
+    const limit=8*1024*1024
+    if(typeof text!=='string'||text.length>limit||new TextEncoder().encode(text).length>limit)
+      throw Error('OBJ 파일은 8 MiB 이하의 텍스트여야 합니다.')
+
+    const rotations=new Map(),uv=[],coords=[]
+    faces.forEach(([a,b,c],i)=>{
+      rotations.set([a,b,c].join(),3*i)
+      rotations.set([b,c,a].join(),3*i+1)
+      rotations.set([c,a,b].join(),3*i+2)
+    })
+    let positions=0,normals=0,count=0,line=0
+    function fail(reason){throw Error(`OBJ ${line}행 · ${reason}`)}
+    function index(token,size){
+      const n=Number(token)
+      if(!/^[+-]?\d+$/.test(token)||!n||Math.abs(n)>size)
+        fail('면의 정점, UV 또는 법선 인덱스를 확인하세요.')
+      return n<0?size+n:n-1
+    }
+    for(const raw of text.split(/\r\n?|\n/)){
+      line++
+      const row=raw.split('#',1)[0].trim()
+      if(!row)continue
+      const [kind,...args]=row.split(/\s+/,6)
+      // Ignore labels and shading metadata. Never load material libraries.
+      if(['o','g','s','mtllib','usemtl'].includes(kind))continue
+      if(kind==='v'||kind==='vt'||kind==='vn'){
+        const point=args.map(Number)
+        if(args.length!==(kind==='vt'?2:3)||!point.every(Number.isFinite)||
+           args.some(x=>!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(x)))
+          fail('좌표 형식이 올바르지 않습니다.')
+        if(kind==='v'){
+          const expected=vertices[positions++]
+          if(!expected||point.some((x,k)=>Math.abs(x-expected[k])>2e-6))
+            fail('원본 정점의 위치 또는 순서가 달라졌습니다.')
+        }else if(kind==='vt'){
+          if(point.some(x=>x<0||x>1))fail('UV 좌표는 0 이상 1 이하여야 합니다.')
+          uv.push(point)
+        }else normals++
+        continue
+      }
+      if(kind!=='f')fail('지원하지 않는 OBJ 항목입니다.')
+      if(args.length!==3)fail('삼각형 면만 사용할 수 있습니다.')
+      const ids=[],pairs=[]
+      for(const corner of args){
+        const fields=corner.split('/',4)
+        if(fields.length>3||!fields[1])fail('각 꼭짓점에 UV 인덱스가 필요합니다.')
+        ids.push(index(fields[0],positions))
+        pairs.push(uv[index(fields[1],uv.length)])
+        if(fields.length===3)index(fields[2],normals)
+      }
+      const start=rotations.get(ids.join())
+      if(start===undefined)fail('원본과 면 구성 또는 방향이 다릅니다.')
+      if(coords[start])fail('중복된 면입니다.')
+      const base=start-start%3
+      pairs.forEach((pair,k)=>{coords[base+(start+k)%3]=pair.slice()})
+      count++
+    }
+    if(positions!==vertices.length||count!==faces.length)
+      throw Error('OBJ 정점 또는 면 수가 원본과 다릅니다.')
+    return coords
+  }
+  return {parse}
 })()
 
 // Secondary mask UVs, one pair per triangle corner. Keep the material UVs intact.
@@ -782,6 +852,8 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
   let maps={}
   const active=()=>!!(maps[5]||maps[6])
   function describe(){
+    el('layoutInfo').textContent='저장용 UV · '+(state.source||'기본 전개도')
+
     el('clearMask').disabled=!maps[mask.value]
     el('maskInfo').textContent=active()?
       channels[kind].map(([,label],i)=>label+' · '+(maps[i+5]?.name||'자동')).join(' / '):
@@ -811,7 +883,8 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     }
     el('showAtlas').textContent=show?'재질 보기':'입체 격자 보기'
   }
-  function use(next,message){
+  function use(next,message,source){
+    state.source=source
     last=null
     state.layout=next
     if(active())message+=' 기존 PNG를 해제했습니다.'
@@ -819,8 +892,10 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     delete maps[6]
     describe()
     note(message)
-    preview(true)
-    draw()
+    if(kind===3){
+      preview(true)
+      draw()
+    }else material()
   }
   function download(name,blob){
     if(!blob)return note('파일을 만들지 못했습니다.')
@@ -846,6 +921,28 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
       note('저장용 UV와 기본 자세의 형상을 내보냈습니다. 웨더링 PNG는 별도로 저장하세요.')
     }catch(e){note(e.message)}
   }
+  const objFile=el('objFile')
+  el('loadObj').onclick=()=>objFile.click()
+  objFile.onchange=async()=>{
+    const file=objFile.files[0],ticket=++request
+    objFile.value=''
+    if(!file)return
+    if(file.size>8*1024*1024)return note('8 MiB 이하의 OBJ를 선택하세요.')
+    try{
+      const text=await file.text()
+      if(ticket!==request)return
+      const uv=drumAtlas.validate(mesh,objUV.parse(mesh,text))
+      drumAtlas.checkGutters(mesh,uv)
+      // Blender rewrites vt indices and rounds to six decimal places.
+      // Keep the original UVs and the associated PNG on a no-op export.
+      const current=coords()
+      if(uv.every(([u,v],i)=>Math.abs(u-current[i][0])<1e-6&&Math.abs(v-current[i][1])<1e-6)){
+        note('같은 전개도입니다. 현재 설정을 유지했습니다.')
+        return
+      }
+      use(uv,'OBJ의 UV를 적용했습니다. 이 전개도에 맞춰 PNG를 다시 저장하세요.',file.name)
+    }catch(e){if(ticket===request)note(e.message)}
+  }
   el('saveUV').onclick=()=>{
     try{
       const json=drumAtlas.encode(drumMesh,coords())
@@ -862,7 +959,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
       const text=await f.text()
       if(ticket!==request)return
       const data=drumAtlas.parse(drumMesh,text)
-      use(data,f.name+' 적용됨')
+      use(data,f.name+' 적용됨',f.name)
     }catch(e){if(ticket===request)note(e.message)}
   }
   el('saveMask').onclick=()=>{
@@ -924,7 +1021,7 @@ function atlasPanel({el,draw,wear,pass,seam,viewer,chestPass,registered}){
     maps=state.maps
     mask.replaceChildren(...channels[kind].map(([,label],i)=>new Option(label,i+5)))
     mask.disabled=kind!==3
-    for(const button of ['showAtlas','saveUV','loadUV','resetUV'])el(button).hidden=kind!==3
+    for(const button of ['showAtlas','saveUV','loadUV'])el(button).hidden=kind!==3
     describe()
     note('')
   },grid(){

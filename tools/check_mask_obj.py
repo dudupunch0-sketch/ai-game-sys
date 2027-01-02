@@ -1,4 +1,5 @@
 """Run after test_surface_maps with blender -b --factory-startup --python-exit-code 1 -P tools/check_mask_obj.py."""
+import subprocess
 from pathlib import Path
 
 import bpy
@@ -19,3 +20,15 @@ for asset in ('wood', 'rock', 'chest', 'drum'):
     error = max(abs(imported[i].uv[k]-pair[k]) for i, pair in enumerate(uv) for k in range(2))
     assert error < 1e-6, (asset, error)
     print('MASK_OBJ', asset, len(mesh.polygons), 'triangles', error, 'max UV error')
+
+    # Blender shares texture indices on export. Check both an untouched
+    # round trip and an intentional edit with the production importer.
+    for variant in ('same', 'flip'):
+        if variant == 'flip':
+            for corner in imported:
+                corner.uv.x = 1 - corner.uv.x
+        target = folder/(asset+'-'+variant+'.obj')
+        bpy.ops.wm.obj_export(filepath=str(target), export_materials=False,
+                              forward_axis='NEGATIVE_Z', up_axis='Y')
+
+subprocess.run(['node', str(Path(__file__).with_name('check_uv_return.cjs')), str(folder)], check=True)

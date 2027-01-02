@@ -15,6 +15,7 @@ def studio():
     code = '\n'.join([(game / 'asset-presets.js').read_text(encoding='utf8'),
                       (game / 'preset-panel.js').read_text(encoding='utf8'),
                       (game / 'drum-atlas.js').read_text(encoding='utf8'),
+                      (game / 'obj-uv.js').read_text(encoding='utf8'),
                       (game / 'surface-atlas.js').read_text(encoding='utf8'),
                       (game / 'weather-mask.js').read_text(encoding='utf8'),
                       (game / 'atlas-panel.js').read_text(encoding='utf8'),
