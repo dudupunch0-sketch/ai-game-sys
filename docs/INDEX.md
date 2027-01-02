@@ -4,6 +4,8 @@
 
 [PC에서 실행](../README.md#바로-플레이) · [GitHub Pages](../README.md#github-pages) · [빌더 설치와 실행](../README.md#빌더-실행)
 
+[Sunset Ride 승마 기획 초안](games/sunset-ride.md)
+
 [두루미 시뮬레이터 아이디어 노트](games/durumi.md)
 
 [Paradox Arcade](games/paradox-arcade.md) · [첫 추격 실험](history/2026/12/2026-12-30-paradox.md)
@@ -60,6 +62,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2027-01-02 | 기획 | [Sunset Ride 승마 방향](history/2027/01/2027-01-02-sunset-ride.md) |
 | 2027-01-02 | 모션 | [검 추적·접지·관성 및 물리 엔진 검토](history/2027/01/2027-01-02-motion-dynamics.md) |
 | 2027-01-02 | 모션 | [양손검 내려베기 이식](history/2027/01/2027-01-02-sword-motion.md) |
 | 2027-01-02 | 협업 | [에이전트 제안 선별과 재검토 조건](history/2027/01/2027-01-02-agent-ideas.md) |
