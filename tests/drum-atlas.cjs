@@ -52,4 +52,24 @@ for(const b of [[[0,1],[1,1],[.5,0]],[[.4,.2],[.6,.2],[.5,.4]]])
   assert.throws(()=>atlas.encode(two,[...a,...b]),/겹칩니다/)
 const edited=coords.map(([u,v])=>[1-u,v])
 assert.equal(JSON.stringify(atlas.parse(mesh,atlas.encode(mesh,edited))),JSON.stringify(edited))
-console.log('드럼 UV 배치 및 JSON 검증 통과')
+atlas.checkGutters(mesh,coords)
+atlas.checkGutters(mesh,edited)
+atlas.checkGutters({...mesh,faces:mesh.faces.slice().reverse()},
+  mesh.faces.map((_,i)=>coords.slice(i*3,i*3+3)).reverse().flat())
+
+const separate={vertices:[[0,0,0],[1,0,0],[0,1,0],[1,0,1],[0,0,1],[1,-1,1]],
+                faces:[[0,1,2],[3,4,5]]}
+function spaced(px){
+  const y=.5-px/1024
+  return [[0,.5],[1,.5],[0,1],[1,y],[0,y],[1,0]]
+}
+const touching=atlas.parse(separate,atlas.encode(separate,spaced(0)))
+assert.throws(()=>atlas.checkGutters(separate,touching),/6픽셀/)
+assert.throws(()=>atlas.checkGutters(separate,spaced(5)),/6픽셀/)
+atlas.checkGutters(separate,spaced(6))
+const tip=[[0,.5],[1,.5],[0,1],[.5,.499],[0,0],[1,0]]
+assert.throws(()=>atlas.checkGutters(separate,tip),/6픽셀/)
+const joined={...separate,vertices:separate.vertices.map(([x,y])=>[x,y,0])}
+atlas.checkGutters(joined,touching)
+assert.throws(()=>atlas.checkGutters(joined,spaced(5)),/6픽셀/)
+console.log('드럼 UV 배치, PNG 간격 및 JSON 검증 통과')

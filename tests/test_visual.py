@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from PIL import Image
 
+from tools.deploy_gate import valid_sheet
 from builder.visual import affected, checked_capture, compare, dependencies, repeat_evidence
 
 
@@ -15,6 +16,7 @@ class Visual(unittest.TestCase):
             ('game/asset-registry.js', ['asset-studio']),
             ('game/brick-wall.js', ['asset-studio']),
             ('game/studio-drum.js', ['asset-studio']),
+            ('game/weather-mask.js', ['asset-studio']),
             ('game/drum-atlas.js', ['asset-studio']),
             ('game/atlas-panel.js', ['asset-studio']),
             ('game/asset-presets.js', ['asset-studio', 'moonfall']),
@@ -42,6 +44,7 @@ class Visual(unittest.TestCase):
             self.assertFalse(output.exists())
             b.putpixel((4, 6), (0, 0, 1))
             self.assertEqual(compare(a, b, output), 1)
+            self.assertTrue(valid_sheet(output.read_bytes()))
             with Image.open(output) as sheet:
                 self.assertEqual(sheet.getpixel((24, 6)), (255, 255, 255))
 

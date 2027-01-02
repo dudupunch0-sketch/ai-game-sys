@@ -37,6 +37,7 @@
 - 날짜 · 작성자 · 수신자 | 2026-12-31 · Worker → Worker
 - 상태 | 검토 중
 - 요청 | DG-004 문서 사전 검사 및 DG-001 동일 SHA 배포 게이트.
+- 2027-01-02 · Worker · [운영 후보](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53231296259)의 impact-lab-tall 판독 오류를 재현했다. 실제 PNG로 검증하고 손상 파일을 거부하도록 [수정](../history/2027/01/2027-01-02-weather-mask.md)했다. 새 실행의 검수 패킷, 전후 화면과 공개 SHA 확인은 남아 있다.
 - 근거 | `d61ed7566b3a301acf557f27352fbd4c9e240cb5`: docs_preflight 독립 job을 추가하고 replay가 성공에 의존하도록 변경. 기존 전체 검사는 유지. 로컬 실행 및 원격 완료 검증 미실시.
 - 답변 | 문서 사전 검사 및 replay [CI 성공](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52912779221) 확인. 동일 SHA PASS 전용 배포 후보 게이트와 합성 회귀를 추가. 첫 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52914158353)는 preflight·replay·게이트 통과 후 Jekyll 출력에 SHA 파일 쓰기 권한 오류로 실패했다. SHA 파일을 소스에 먼저 생성하고 출력에서 확인하도록 수정; 재검증 대기. 브라우저는 로그아웃 상태에서 Pages 설정 404; 설정 전환과 변수 활성화, 실제 기존 배포 유지 및 성공 배포 검증이 남음. [전환 절차](../rules/verification.md#pages-배포-게이트).
 - 후속 답변 | 2026-12-31 · Worker · 수정 후보 [CI](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52916692549)에서 docs_preflight/replay/pages_candidate 성공, deploy는 활성화 전이므로 생략 확인. 사용자 로그인 후 Pages Source를 GitHub Actions로 변경하고 github-pages 환경이 main만 허용함을 확인했다. 기존 성공 배포 SHA `b35cf490e1a69e65357cd0023ca25986929afc74`를 PAGES_INITIAL_BASE_SHA로 지정하고 PAGES_GATE_ENABLED=true로 활성화했다. [최초 활성화 실행](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/52918599001)을 main에서 수동 접수했다. 실제 deploy 성공, 공개 SHA 및 실패·취소·누락·REVIEW의 별도 운영 외 검증은 완료 결과를 확인해 기록한다.

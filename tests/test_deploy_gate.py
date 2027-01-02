@@ -4,6 +4,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from PIL import Image
+
 from tools.deploy_gate import REQUIRED, approved_comment, review_packet, validate
 
 SHA = 'a' * 40
@@ -73,7 +75,8 @@ class VisualApproval(unittest.TestCase):
                           review=[self.key], pixels={self.key:5,'impact-lab-tall':0}, repro={
                               self.key+'-'+side: dict(first_sha256='a'*64, repeat_sha256='a'*64, repeat_pixels=0)
                               for side in ('head','base')})
-        (self.root/'visual'/(self.key+'.png')).write_bytes(b'\\x89PNG\\r\\n\\x1a\\nexample')
+        self.sheet = self.root/'visual'/(self.key+'.png')
+        Image.new('RGB', (4, 2), 'black').save(self.sheet)
         self.save()
 
     def save(self):
@@ -134,9 +137,21 @@ class VisualApproval(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.packet()
 
+    def test_escaped_png_signature_is_not_a_sheet(self):
+        self.sheet.write_bytes(b'\\x89PNG\\r\\n\\x1a\\nexample')
+        with self.assertRaisesRegex(ValueError, 'invalid visual artifact'):
+            self.packet()
+
+    def test_damaged_sheet_cannot_be_approved(self):
+        png = self.sheet.read_bytes()
+        for damaged in (png[:8], png[:-1], png[:40]+bytes([png[40]^1])+png[41:]):
+            self.sheet.write_bytes(damaged)
+            with self.assertRaisesRegex(ValueError, 'invalid visual artifact'):
+                self.packet()
+
     def test_sheet_change_invalidates_approval(self):
         old=self.packet()
-        (self.root/'visual'/(self.key+'.png')).write_bytes(b'\\x89PNG\\r\\n\\x1a\\nchanged')
+        Image.new('RGB', (4, 2), 'white').save(self.sheet)
         with self.assertRaises(ValueError):
             approved_comment(self.packet(),[self.comment(old)])
 

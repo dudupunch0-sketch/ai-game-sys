@@ -84,6 +84,7 @@ figcaption small{display:none}
 #atlasTools{margin:10px 0}
 #atlasTools section{align-items:center;flex-wrap:wrap;gap:10px}
 #atlasTools canvas{cursor:auto;touch-action:auto;width:min(100%,270px);background:#26313a;border-radius:8px}
+#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
 #atlasTools output{display:block;text-align:left;overflow-wrap:anywhere}
 #atlasTools .actions{flex:1 1 210px;display:flex;flex-wrap:wrap;gap:7px}
 #finishHint{margin:8px 0}
@@ -126,12 +127,16 @@ figcaption small{display:none}
 <div class="actions">
 <select id="mask" aria-label="웨더링 맵 종류"><option value="5">도장 벗겨짐</option><option value="6">녹</option></select>
 <button id="saveMask">맵 PNG 저장</button>
+<button id="applyMask">PNG 적용</button>
+<input id="maskFile" type="file" accept="image/png" hidden>
+<button id="clearMask" disabled>선택 맵 해제</button>
+<small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
 <input type="file" accept=".json,application/json" id="uvFile" hidden>
 <button id="resetUV">기본 전개도 복원</button>
-<small>흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
+<small>미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
 <output role="status" id="atlasStatus"></output>
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
@@ -187,7 +192,7 @@ function viewer(canvas,points){
     layout(location=2) in vec3 normal;
     layout(location=3) in vec2 atlas;
     uniform bool baking;
-    out vec2 atlasUV;
+    centroid out vec2 atlasUV;
     out vec2 texCoord;
     out vec3 smoothNormal;
     uniform float scale;
@@ -209,11 +214,14 @@ function viewer(canvas,points){
     in vec3 p,edge,local;
     uniform mat3 rotation;
     uniform sampler2D reliefMap;
-    in vec2 atlasUV;
+    centroid in vec2 atlasUV;
     in vec2 texCoord;
     in vec3 smoothNormal;
     uniform int kind,drumPass;
     uniform float metallic;
+    #define DRUM_MASKS
+    uniform sampler2D chipMap,rustMap;
+    uniform bool hasChip,hasRust;
     ${drumShader}
     uniform float roughness,weather;
     uniform bool continuousUV;
@@ -273,10 +281,37 @@ function viewer(canvas,points){
     return locations.get(name)
   }
   const side=uniform('side'),lines=uniform('wire')
+  // Keep a single texture per slot. The first mip stays within our padded border.
+  const slots=[{},{}]
+  function setMask(index,name,data){
+    const slot=slots[index]
+    gl.uniform1i(uniform('has'+name),!!data)
+    if(data===slot.data)return
+    slot.data=data
+    if(!data){
+      if(slot.texture)gl.deleteTexture(slot.texture)
+      gl.uniform1i(uniform(name.toLowerCase()+'Map'),0)
+      slot.texture=null
+      return
+    }
+    gl.activeTexture(gl.TEXTURE1+index)
+    slot.texture??=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D,slot.texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,data)
+    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform1i(uniform(name.toLowerCase()+'Map'),index+1)
+    gl.activeTexture(gl.TEXTURE0)
+  }
   let coordinates,buffer
-  return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null)=>{
+  return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null,maps=null)=>{
     const baking=pass===5||pass===6
     gl.useProgram(program)
+    setMask(0,'Chip',maps?.[5]?.data)
+    setMask(1,'Rust',maps?.[6]?.data)
     gl.uniform1i(uniform('baking'),baking)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch)
@@ -389,9 +424,11 @@ function start(){
       wear.disabled=mode===3&&!atlas.grid()
       el('metalValue').textContent=metal.value+'%'
       const r=rough.value/100,w=wear.value/100
-      left(kind,compare?r:.65,compare?w:0,!compare,compare?metal.value/100:1,mode)
+      const imported=drum&&!compare&&mode!==3&&atlas.active()
+      const match=compare||imported
+      left(kind,match?r:.65,match?w:0,!compare,match?metal.value/100:1,mode)
       const grid=drum?atlas.grid():null
-      right(kind,r,w,true,metal.value/100,grid?7:mode,grid)
+      right(kind,r,w,true,metal.value/100,grid?7:mode,grid||(imported&&atlas.coords()),imported?atlas.maps:null)
       if(drum)atlas.refresh()
       stats(current.vertices.length,current.faces.length)
       el('roughValue').textContent=rough.value+'%'
@@ -408,6 +445,11 @@ function start(){
           ['노출된 철의 금속성을 바꿔 보세요. 도장과 녹은 금속 반사가 약합니다.',
            '밝을수록 금속입니다. 벗겨진 철과 주입구, 녹이 덮인 부분을 비교하세요.',
            '밝을수록 거칩니다. 하단과 돌출된 띠의 녹을 확인하세요.'][mode]
+        if(imported){
+          caps[0].textContent='절차적 웨더링'
+          caps[1].textContent='PNG 적용 · '+pass.selectedOptions[0].textContent
+          el('finishHint').textContent='가져온 맵은 고정됩니다. 웨더링은 절차적으로 생성한 부분만 바꿉니다.'
+        }
         if(grid){
           caps[0].textContent='재질 UV'
           caps[1].textContent='저장용 UV'

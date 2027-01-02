@@ -60,6 +60,7 @@
 
 | 한국 날짜 | 주제 | 당시 결정과 결과 |
 | --- | --- | --- |
+| 2027-01-02 | 자산 | [웨더링 PNG 재적용과 배포 증거 검사](history/2027/01/2027-01-02-weather-mask.md) · [드럼통 비교](evidence/weather-mask.jpg) |
 | 2027-01-02 | 연출 | [월영 검과 손 결합 및 관절 검사](history/2027/01/2027-01-02-wolyoung-guard.md) |
 | 2027-01-02 | 연출 | [월영 얼굴과 머리뼈 검증](history/2027/01/2027-01-02-wolyoung-face.md) · [회전 화면](../examples/wolyoung-face.html) |
 | 2027-01-01 | 자산 | [드럼통 외부 UV와 웨더링 맵](history/2027/01/2027-01-01-atlas.md) · [격자 비교](evidence/drum-uv.jpg) |

@@ -89,5 +89,47 @@ const drumAtlas=(()=>{
       throw Error('UV 파일 형식, 드럼 버전 또는 면 수가 맞지 않습니다.')
     return validate(mesh,data.coords)
   }
-  return {create,encode,parse}
+  // PNG padding needs clearance beyond the non-overlap guaranteed by parse.
+  function checkGutters({vertices,faces},coords){
+    const gap=6/1024,edges=new Map(),parent=faces.map((_,i)=>i)
+    function root(i){
+      while(parent[i]!==i)i=parent[i]=parent[parent[i]]
+      return i
+    }
+    faces.forEach((face,i)=>{
+      const uv=face.map((_,k)=>coords[i*3+k].map(Math.fround))
+      // Duplicate vertex IDs at hard normals can still belong to one island.
+      const keys=face.map((id,k)=>vertices[id].join(',')+'@'+uv[k].join(','))
+      for(let k=0;k<3;k++){
+        const j=(k+1)%3,a=uv[k],b=uv[j]
+        const key=[keys[k],keys[j]].sort().join('|')
+        const other=edges.get(key)
+        if(other){
+          parent[root(i)]=root(other.face)
+          edges.delete(key)
+        }else edges.set(key,{a,b,face:i,left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),
+                             bottom:Math.min(a[1],b[1]),top:Math.max(a[1],b[1])})
+      }
+    })
+    // For disjoint triangles the closest pair includes a boundary endpoint.
+    function near(p,{a,b}){
+      const x=b[0]-a[0],y=b[1]-a[1],u=p[0]-a[0],v=p[1]-a[1]
+      const t=Math.max(0,Math.min(1,(u*x+v*y)/(x*x+y*y)))
+      return (u-t*x)**2+(v-t*y)**2<gap*gap
+    }
+    const boundary=[...edges.values()].sort((a,b)=>a.left-b.left)
+    let budget=3000000
+    for(let i=0;i<boundary.length;i++){
+      const a=boundary[i]
+      for(let j=i+1;j<boundary.length&&boundary[j].left<a.right+gap;j++){
+        if(--budget<0)throw Error('UV 간격을 검증하기에 배치가 너무 복잡합니다.')
+        const b=boundary[j]
+        if(a.top+gap<=b.bottom||b.top+gap<=a.bottom||root(a.face)===root(b.face))continue
+        if(near(a.a,b)||near(a.b,b)||near(b.a,a)||near(b.b,a))
+          throw Error('PNG 마스크를 적용하려면 UV 섬 사이에 6픽셀 이상 간격이 필요합니다.')
+      }
+    }
+    return coords
+  }
+  return {create,encode,parse,checkGutters}
 })()

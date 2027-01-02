@@ -87,7 +87,18 @@ const drumShader=`
     float contact=max(lip,max(.73*bead,fitting));
     float damage=.68*grain.a+.33*mottle+.33*fleck+.36*contact+.28*foot;
     float chip=smoothstep(1.62,1.72,damage+.59*wear)*smoothstep(0.,.22,wear);
+    #ifdef DRUM_MASKS
+    vec2 maskUV=vec2(atlasUV.x,1.-atlasUV.y);
+    if(hasChip)chip=texture(chipMap,maskUV).r;
+    #endif
     float rust=chip*smoothstep(.93,1.14,mottle+.29*foot+.27*wear-.13*contact);
+
+    #ifdef DRUM_MASKS
+    if(hasRust){
+      rust=texture(rustMap,maskUV).r;
+      chip=max(chip,rust);
+    }
+    #endif
 
     // Split diamond stencil and a droplet on the front panel.
     vec2 p=vec2((uv.x-.08753522)*4.02,local.y);

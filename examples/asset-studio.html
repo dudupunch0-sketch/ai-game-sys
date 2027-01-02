@@ -84,6 +84,7 @@ figcaption small{display:none}
 #atlasTools{margin:10px 0}
 #atlasTools section{align-items:center;flex-wrap:wrap;gap:10px}
 #atlasTools canvas{cursor:auto;touch-action:auto;width:min(100%,270px);background:#26313a;border-radius:8px}
+#maskInfo{width:100%;overflow-wrap:anywhere;color:#97edc9}
 #atlasTools output{display:block;text-align:left;overflow-wrap:anywhere}
 #atlasTools .actions{flex:1 1 210px;display:flex;flex-wrap:wrap;gap:7px}
 #finishHint{margin:8px 0}
@@ -126,12 +127,16 @@ figcaption small{display:none}
 <div class="actions">
 <select id="mask" aria-label="웨더링 맵 종류"><option value="5">도장 벗겨짐</option><option value="6">녹</option></select>
 <button id="saveMask">맵 PNG 저장</button>
+<button id="applyMask">PNG 적용</button>
+<input id="maskFile" type="file" accept="image/png" hidden>
+<button id="clearMask" disabled>선택 맵 해제</button>
+<small id="maskInfo">위 종류를 선택한 뒤 같은 전개도로 저장한 PNG를 적용하세요.</small>
 <button id="showAtlas">입체 격자 보기</button>
 <button id="saveUV">UV JSON 저장</button>
 <button id="loadUV">UV JSON 가져오기</button>
 <input type="file" accept=".json,application/json" id="uvFile" hidden>
 <button id="resetUV">기본 전개도 복원</button>
-<small>흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
+<small>미리보기와 저장은 원본 웨더링 기준입니다. 흰색일수록 손상이 큽니다. 회색 배경은 투명하게 저장됩니다. 전개도는 현재 제작실에서만 유지됩니다.</small>
 <output role="status" id="atlasStatus"></output>
 </div></section></details>
 <details id="presetTools"><summary style="cursor:pointer">재질 프리셋 저장 · 불러오기</summary>
@@ -516,14 +521,136 @@ const drumAtlas=(()=>{
       throw Error('UV 파일 형식, 드럼 버전 또는 면 수가 맞지 않습니다.')
     return validate(mesh,data.coords)
   }
-  return {create,encode,parse}
+  // PNG padding needs clearance beyond the non-overlap guaranteed by parse.
+  function checkGutters({vertices,faces},coords){
+    const gap=6/1024,edges=new Map(),parent=faces.map((_,i)=>i)
+    function root(i){
+      while(parent[i]!==i)i=parent[i]=parent[parent[i]]
+      return i
+    }
+    faces.forEach((face,i)=>{
+      const uv=face.map((_,k)=>coords[i*3+k].map(Math.fround))
+      // Duplicate vertex IDs at hard normals can still belong to one island.
+      const keys=face.map((id,k)=>vertices[id].join(',')+'@'+uv[k].join(','))
+      for(let k=0;k<3;k++){
+        const j=(k+1)%3,a=uv[k],b=uv[j]
+        const key=[keys[k],keys[j]].sort().join('|')
+        const other=edges.get(key)
+        if(other){
+          parent[root(i)]=root(other.face)
+          edges.delete(key)
+        }else edges.set(key,{a,b,face:i,left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),
+                             bottom:Math.min(a[1],b[1]),top:Math.max(a[1],b[1])})
+      }
+    })
+    // For disjoint triangles the closest pair includes a boundary endpoint.
+    function near(p,{a,b}){
+      const x=b[0]-a[0],y=b[1]-a[1],u=p[0]-a[0],v=p[1]-a[1]
+      const t=Math.max(0,Math.min(1,(u*x+v*y)/(x*x+y*y)))
+      return (u-t*x)**2+(v-t*y)**2<gap*gap
+    }
+    const boundary=[...edges.values()].sort((a,b)=>a.left-b.left)
+    let budget=3000000
+    for(let i=0;i<boundary.length;i++){
+      const a=boundary[i]
+      for(let j=i+1;j<boundary.length&&boundary[j].left<a.right+gap;j++){
+        if(--budget<0)throw Error('UV 간격을 검증하기에 배치가 너무 복잡합니다.')
+        const b=boundary[j]
+        if(a.top+gap<=b.bottom||b.top+gap<=a.bottom||root(a.face)===root(b.face))continue
+        if(near(a.a,b)||near(a.b,b)||near(b.a,a)||near(b.b,a))
+          throw Error('PNG 마스크를 적용하려면 UV 섬 사이에 6픽셀 이상 간격이 필요합니다.')
+      }
+    }
+    return coords
+  }
+  return {create,encode,parse,checkGutters}
 })()
 
-// UV0 drives procedural shading. UV1 only places those samples in the output.
+// Canvas RGBA and the returned single-channel texture both start at the top row.
+const weatherMask=(()=>{
+  const size=1024
+  async function decode(file){
+    if(!file||file.size>8*1024*1024)throw Error('8 MB 이하의 PNG를 선택하세요.')
+    let header
+    try{header=new DataView(await file.slice(0,33).arrayBuffer())}
+    catch{throw Error('PNG 파일을 읽지 못했습니다.')}
+    if(header.byteLength!==33||header.getUint32(0)!==0x89504e47||
+       header.getUint32(4)!==0x0d0a1a0a||header.getUint32(8)!==13||
+       header.getUint32(12)!==0x49484452)throw Error('올바른 PNG 파일을 선택하세요.')
+    if(header.getUint32(16)!==size||header.getUint32(20)!==size)
+      throw Error('1024×1024 PNG가 필요합니다.')
+    let bitmap
+    try{
+      bitmap=await createImageBitmap(file,{colorSpaceConversion:'none'})
+      if(bitmap.width!==size||bitmap.height!==size)throw Error()
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=size
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(bitmap,0,0)
+      return ctx.getImageData(0,0,size,size).data
+    }catch{throw Error('PNG 이미지를 해석하지 못했습니다.')}
+    finally{bitmap?.close()}
+  }
+
+  function prepare(pixels,reference,width,height){
+    const count=width*height
+    if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<=0||height<=0||
+       pixels?.length!==4*count||reference?.length!==4*count)
+      throw Error('마스크와 전개도 크기가 맞지 않습니다.')
+    const out=new Uint8Array(count)
+    let covered=0
+    for(let i=0;i<count;i++){
+      const k=4*i,a=pixels[k+3],b=reference[k+3]
+      if(a!==b){
+        // Only partial coverage on a reference boundary can differ.
+        const x=i%width
+        const edge=(x>0&&!!reference[k-1]!==!!b)||(x+1<width&&!!reference[k+7]!==!!b)||
+          (i>=width&&!!reference[k+3-width*4]!==!!b)||
+          (i+width<count&&!!reference[k+3+width*4]!==!!b)
+        if(!edge||Math.abs(a-b)===255)throw Error('투명 영역이 현재 UV 전개도와 다릅니다.')
+      }
+      if(!a)continue
+      if(pixels[k]!==pixels[k+1]||pixels[k]!==pixels[k+2])
+        throw Error('무채색 마스크 PNG를 선택하세요.')
+      out[i]=pixels[k]
+      if(b)covered++
+    }
+    if(!covered)throw Error('마스크에 유효한 영역이 없습니다.')
+
+    // Search original coverage only, so padding never propagates or wraps.
+    for(let i=0;i<count;i++){
+      if(pixels[4*i+3])continue
+      const x=i%width,y=Math.floor(i/width)
+      const left=Math.max(-3,-x),right=Math.min(3,width-1-x),bottom=Math.min(3,height-1-y)
+      let best=10
+      for(let dy=Math.max(-3,-y);dy<=bottom;dy++){
+        for(let dx=left;dx<=right;dx++){
+          const d=dx*dx+dy*dy,j=i+dy*width+dx
+          if(d<best&&pixels[4*j+3]){
+            best=d
+            out[i]=out[j]
+          }
+        }
+      }
+    }
+    return out
+  }
+  return {decode,prepare}
+})()
+
+// UV0 drives procedural shading. UV1 places and samples the baked masks.
 function atlasPanel({el,draw,wear,pass,seam,viewer}){
   const tools=el('atlasTools'),file=el('uvFile'),canvas=el('bake'),mask=el('mask')
   const note=t=>el('atlasStatus').textContent=t
   let layout,render,last,request=0,show=false
+  const maps={},png=el('maskFile')
+  const active=()=>!!(maps[5]||maps[6])
+  function describe(){
+    el('clearMask').disabled=!maps[mask.value]
+    el('maskInfo').textContent=active()?
+      '도장 벗겨짐 · '+(maps[5]?.name||'자동')+' / 녹 · '+(maps[6]?.name||'자동'):
+      '맵 종류를 고르고 같은 전개도로 저장한 PNG를 적용하세요.'
+  }
   function coords(){return layout??=drumAtlas.create(drumMesh)}
   function refresh(){
     if(tools.hidden||!tools.open)return
@@ -546,6 +673,10 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
   function use(next,message){
     last=null
     layout=next
+    if(active())message+=' 기존 PNG를 해제했습니다.'
+    delete maps[5]
+    delete maps[6]
+    describe()
     note(message)
     preview(true)
     draw()
@@ -592,9 +723,46 @@ function atlasPanel({el,draw,wear,pass,seam,viewer}){
     const name='drum-'+(mask.value==='5'?'chip':'rust')+'-'+wear.value+'.png'
     canvas.toBlob(blob=>download(name,blob))
   }
-  tools.ontoggle=mask.onchange=refresh
+  function material(){
+    preview(false)
+    pass.value='0'
+    seam.checked=false
+    describe()
+    draw()
+  }
+  el('applyMask').onclick=()=>png.click()
+  png.onchange=async()=>{
+    const f=png.files[0],ticket=++request,channel=mask.value
+    png.value=''
+    if(!f)return
+    try{
+      const pixels=await weatherMask.decode(f)
+      if(ticket!==request||!tools.open)return
+      refresh()
+      if(last!==channel+'-'+wear.value)return
+      const ref=document.createElement('canvas')
+      ref.width=canvas.width
+      ref.height=canvas.height
+      const ctx=ref.getContext('2d')
+      ctx.drawImage(canvas,0,0)
+      const rgba=ctx.getImageData(0,0,ref.width,ref.height).data
+      drumAtlas.checkGutters(drumMesh,coords())
+      const data=weatherMask.prepare(pixels,rgba,ref.width,ref.height)
+      maps[channel]={name:f.name,data}
+      material()
+      note('오른쪽에 적용했습니다. 전개도를 교체하거나 복원하면 PNG가 해제됩니다.')
+    }catch(e){if(ticket===request)note(e.message)}
+  }
+  el('clearMask').onclick=()=>{
+    request++
+    delete maps[mask.value]
+    material()
+    note('선택한 맵을 절차적 웨더링으로 복원했습니다.')
+  }
+  tools.ontoggle=refresh
+  mask.onchange=()=>{request++;describe();refresh()}
   for(const input of [pass,seam])input.addEventListener('input',()=>preview(false))
-  return {refresh,select(active){
+  return {refresh,maps,coords,active,select(active){
     request++
     tools.hidden=!active
     preview(false)
@@ -1006,7 +1174,18 @@ const drumShader=`
     float contact=max(lip,max(.73*bead,fitting));
     float damage=.68*grain.a+.33*mottle+.33*fleck+.36*contact+.28*foot;
     float chip=smoothstep(1.62,1.72,damage+.59*wear)*smoothstep(0.,.22,wear);
+    #ifdef DRUM_MASKS
+    vec2 maskUV=vec2(atlasUV.x,1.-atlasUV.y);
+    if(hasChip)chip=texture(chipMap,maskUV).r;
+    #endif
     float rust=chip*smoothstep(.93,1.14,mottle+.29*foot+.27*wear-.13*contact);
+
+    #ifdef DRUM_MASKS
+    if(hasRust){
+      rust=texture(rustMap,maskUV).r;
+      chip=max(chip,rust);
+    }
+    #endif
 
     // Split diamond stencil and a droplet on the front panel.
     vec2 p=vec2((uv.x-.08753522)*4.02,local.y);
@@ -1559,7 +1738,7 @@ function viewer(canvas,points){
     layout(location=2) in vec3 normal;
     layout(location=3) in vec2 atlas;
     uniform bool baking;
-    out vec2 atlasUV;
+    centroid out vec2 atlasUV;
     out vec2 texCoord;
     out vec3 smoothNormal;
     uniform float scale;
@@ -1581,11 +1760,14 @@ function viewer(canvas,points){
     in vec3 p,edge,local;
     uniform mat3 rotation;
     uniform sampler2D reliefMap;
-    in vec2 atlasUV;
+    centroid in vec2 atlasUV;
     in vec2 texCoord;
     in vec3 smoothNormal;
     uniform int kind,drumPass;
     uniform float metallic;
+    #define DRUM_MASKS
+    uniform sampler2D chipMap,rustMap;
+    uniform bool hasChip,hasRust;
     ${drumShader}
     uniform float roughness,weather;
     uniform bool continuousUV;
@@ -1645,10 +1827,37 @@ function viewer(canvas,points){
     return locations.get(name)
   }
   const side=uniform('side'),lines=uniform('wire')
+  // Keep a single texture per slot. The first mip stays within our padded border.
+  const slots=[{},{}]
+  function setMask(index,name,data){
+    const slot=slots[index]
+    gl.uniform1i(uniform('has'+name),!!data)
+    if(data===slot.data)return
+    slot.data=data
+    if(!data){
+      if(slot.texture)gl.deleteTexture(slot.texture)
+      gl.uniform1i(uniform(name.toLowerCase()+'Map'),0)
+      slot.texture=null
+      return
+    }
+    gl.activeTexture(gl.TEXTURE1+index)
+    slot.texture??=gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D,slot.texture)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1024,1024,0,gl.RED,gl.UNSIGNED_BYTE,data)
+    for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,1)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform1i(uniform(name.toLowerCase()+'Map'),index+1)
+    gl.activeTexture(gl.TEXTURE0)
+  }
   let coordinates,buffer
-  return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null)=>{
+  return (kind=0,rough=0,wear=0,continuous=true,metal=1,pass=0,atlas=null,maps=null)=>{
     const baking=pass===5||pass===6
     gl.useProgram(program)
+    setMask(0,'Chip',maps?.[5]?.data)
+    setMask(1,'Rust',maps?.[6]?.data)
     gl.uniform1i(uniform('baking'),baking)
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
     const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch)
@@ -1761,9 +1970,11 @@ function start(){
       wear.disabled=mode===3&&!atlas.grid()
       el('metalValue').textContent=metal.value+'%'
       const r=rough.value/100,w=wear.value/100
-      left(kind,compare?r:.65,compare?w:0,!compare,compare?metal.value/100:1,mode)
+      const imported=drum&&!compare&&mode!==3&&atlas.active()
+      const match=compare||imported
+      left(kind,match?r:.65,match?w:0,!compare,match?metal.value/100:1,mode)
       const grid=drum?atlas.grid():null
-      right(kind,r,w,true,metal.value/100,grid?7:mode,grid)
+      right(kind,r,w,true,metal.value/100,grid?7:mode,grid||(imported&&atlas.coords()),imported?atlas.maps:null)
       if(drum)atlas.refresh()
       stats(current.vertices.length,current.faces.length)
       el('roughValue').textContent=rough.value+'%'
@@ -1780,6 +1991,11 @@ function start(){
           ['노출된 철의 금속성을 바꿔 보세요. 도장과 녹은 금속 반사가 약합니다.',
            '밝을수록 금속입니다. 벗겨진 철과 주입구, 녹이 덮인 부분을 비교하세요.',
            '밝을수록 거칩니다. 하단과 돌출된 띠의 녹을 확인하세요.'][mode]
+        if(imported){
+          caps[0].textContent='절차적 웨더링'
+          caps[1].textContent='PNG 적용 · '+pass.selectedOptions[0].textContent
+          el('finishHint').textContent='가져온 맵은 고정됩니다. 웨더링은 절차적으로 생성한 부분만 바꿉니다.'
+        }
         if(grid){
           caps[0].textContent='재질 UV'
           caps[1].textContent='저장용 UV'

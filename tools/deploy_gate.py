@@ -6,6 +6,7 @@ import subprocess
 import json
 from pathlib import Path
 import re
+import zlib
 
 REQUIRED = frozenset({
     'checkout', 'node', 'python', 'browser_cache', 'install', 'ffmpeg',
@@ -52,6 +53,44 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def valid_sheet(data):
+    """Check the non-interlaced RGB PNGs emitted by builder.visual without Pillow."""
+    if not data.startswith(b'\x89PNG\r\n\x1a\n'):
+        return False
+    pos, stride, size = 8, 0, 0
+    compressed = bytearray()
+    while pos + 12 <= len(data):
+        end = pos + 8 + int.from_bytes(data[pos:pos+4], 'big')
+        if end + 4 > len(data):
+            return False
+        kind, body = data[pos+4:pos+8], data[pos+8:end]
+        if zlib.crc32(data[pos+4:end]) != int.from_bytes(data[end:end+4], 'big'):
+            return False
+        if pos == 8:
+            if kind != b'IHDR' or len(body) != 13 or body[8:] != bytes([8, 2, 0, 0, 0]):
+                return False
+            stride = 1 + 3 * int.from_bytes(body[:4], 'big')
+            size = stride * int.from_bytes(body[4:8], 'big')
+            if stride <= 1 or not 0 < size <= 32 * 1024 * 1024:
+                return False
+        elif kind == b'IDAT':
+            compressed.extend(body)
+        elif kind == b'IEND':
+            if body or end + 4 != len(data):
+                return False
+            decoder = zlib.decompressobj()
+            try:
+                rows = decoder.decompress(compressed, size + 1)
+            except zlib.error:
+                return False
+            return (decoder.eof and not decoder.unused_data and len(rows) == size
+                    and all(f <= 4 for f in rows[::stride]))
+        elif not kind[0] & 32:
+            return False
+        pos = end + 4
+    return False
+
+
 def review_packet(reports, sha, run_id, live_base):
     """Bind an approval to the actual same-run, stable visual artifacts."""
     report = json.loads((reports/'summary.json').read_text(encoding='utf8'))
@@ -95,7 +134,7 @@ def review_packet(reports, sha, run_id, live_base):
                 raise ValueError('repeat hash mismatch: ' + key)
             frame[side+'_rgb_sha256'] = first
         path = reports/'visual'/(key+'.png')
-        if not path.read_bytes().startswith(b'\\x89PNG\\r\\n\\x1a\\n'):
+        if not valid_sheet(path.read_bytes()):
             raise ValueError('invalid visual artifact: ' + key)
         frames[key] = dict(frame, diff_pixels=pixels[key], sheet_sha256=digest(path))
     return dict(version=1, sha=sha, base=live_base, run_id=run_id,
@@ -159,4 +198,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

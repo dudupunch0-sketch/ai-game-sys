@@ -14,6 +14,7 @@
 
 ## 구현과 검증
 
+- [드럼통 웨더링 PNG](architecture/asset-pipeline.md#웨더링-맵-재적용)를 각각 적용하고 해제한다. 최소 배율 경계 검사와 배포용 PNG 판독 수정을 로컬에서 확인했다. [개발 기록](history/2027/01/2027-01-02-weather-mask.md)
 - [드럼통 UV 전개도](architecture/asset-pipeline.md#드럼통-전개도)에서 외부 JSON을 적용하고 도장 벗겨짐과 녹을 각각 PNG로 저장한다. [검사 기록](history/2027/01/2027-01-01-atlas.md)
 - [재질 프리셋](architecture/asset-pipeline.md#재질-프리셋)을 제작실에서 저장하고 월하검무 금고와 입체 작화 연구에서 선택한다. [d8a4921 검사](https://github.com/dudupunch0-sketch/ai-game-sys/actions/runs/53123264219)에서 replay 성공 후 Impact Lab 가로·세로 REVIEW로 배포 보류. [개발 기록](history/2027/01/2027-01-01-presets.md)
 
@@ -59,7 +60,7 @@
 
 - [시스템 개선 계획](history/2026/12/2026-12-30-system.md)에 따라 배포 순서를 확인하고 HUD 겹침·공격 연출 시차·프레임 시간을 측정한다.
 
-- [드럼통 전개도](architecture/asset-pipeline.md#드럼통-전개도)에서 저장한 맵을 재적용해 경계 누출을 검사하고 다른 메시로 확대한다.
+- [웨더링 맵 재적용](architecture/asset-pipeline.md#웨더링-맵-재적용)을 목판·바위·보물상자로 확대하고 Blender UV 교환을 검토한다.
 - 자동차 후미등과 까마귀 고리의 빛 번짐을 HUD와 분리해 구현하고 비교한다.
 - 실제 스마트폰에서 프레임 속도와 터치 조작을 확인하고 장시간 연속 입력을 시험한다.
 - 까마귀의 선회 중 깃털 반사와 숲의 반복감을 개선한다.
